@@ -20,7 +20,8 @@ export interface OwnerKey {
   sign(digest: Uint8Array): Uint8Array;
 }
 
-function fromSeed(seed: Uint8Array): OwnerKey {
+/** Rebuilds an ML-DSA-65 owner key from its 32-byte keygen seed. */
+export function mldsaKeyFromSeed(seed: Uint8Array): OwnerKey {
   const { publicKey, secretKey } = ml_dsa65.keygen(seed);
   return {
     publicKey,
@@ -36,7 +37,7 @@ function fromSeed(seed: Uint8Array): OwnerKey {
 export function loadOrCreateOwnerKey(path: string): { key: OwnerKey; created: boolean } {
   if (existsSync(path)) {
     const { seed } = JSON.parse(readFileSync(path, "utf8")) as { seed: string };
-    return { key: fromSeed(Uint8Array.from(Buffer.from(seed, "hex"))), created: false };
+    return { key: mldsaKeyFromSeed(Uint8Array.from(Buffer.from(seed, "hex"))), created: false };
   }
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   const seed = randomBytes(32);
@@ -44,7 +45,7 @@ export function loadOrCreateOwnerKey(path: string): { key: OwnerKey; created: bo
     mode: 0o600,
   });
   chmodSync(path, 0o600);
-  return { key: fromSeed(seed), created: true };
+  return { key: mldsaKeyFromSeed(seed), created: true };
 }
 
 export function encodeSigData(publicKey: Uint8Array, signature: Uint8Array): Uint8Array {

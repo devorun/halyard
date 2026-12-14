@@ -9,7 +9,8 @@
   },
   "scripts": {
     "spike": "node scripts/spike/spike.ts",
-    "test:digest": "node --test scripts/spike/digest.test.ts",
+    "test:digest": "node --test packages/client/test/digest.test.ts",
+    "test:client": "node --test packages/client/test/client.test.ts",
     "typecheck": "tsc -p .",
     "measure:ledgers": "node scripts/measure-ledgers.ts"
   },

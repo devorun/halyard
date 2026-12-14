@@ -24,8 +24,8 @@ import {
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
-import { authDigest, authDigestPreimage, authPayload } from "./lib/auth.ts";
-import { encodeSigData, loadOrCreateOwnerKey } from "./lib/mldsa.ts";
+import { authDigest, authDigestPreimage, authPayload } from "../../packages/client/src/auth.ts";
+import { encodeSigData, loadOrCreateOwnerKey } from "../../packages/client/src/mldsa.ts";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const RPC_URL = process.env.STELLAR_RPC_URL || "https://soroban-testnet.stellar.org";

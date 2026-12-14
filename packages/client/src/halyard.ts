@@ -1,0 +1,387 @@
+// Client for one Halyard smart account (OpenZeppelin stellar-accounts 0.8.0).
+//
+// Owner operations are signed with the ML-DSA-65 owner key on rule 0 (Default).
+// Agent transfers are signed with the Ed25519 agent key on the agent's rule
+// (CallContract(token), spending limit + recipient allowlist).
+//
+// Flow for every call the account must authorize (same as the day-1 spike):
+//   1. simulate in recording mode: the host returns the account's auth entry (nonce, invocation),
+//   2. authorizeEntry(): the SDK hands us the host's signature_payload; we sign the OZ 0.8.0
+//      digest sha256(xdr(AuthDigestPreimage{account, signature_payload, context_rule_ids})),
+//   3. simulate again in enforcing mode (runs __check_auth, verifier and policies) and submit.
+//
+// submitForced() is for calls that are expected to be rejected: it submits the signed
+// transaction anyway so the rejection happens, and is recorded, on-chain (see its docs).
+import {
+  Address,
+  BASE_FEE,
+  Keypair,
+  StrKey,
+  TransactionBuilder,
+  authorizeEntry,
+  nativeToScVal,
+  rpc,
+  scValToNative,
+  xdr,
+  Operation,
+} from "@stellar/stellar-sdk";
+import { authDigest, authDigestPreimage, authPayload, externalSigner } from "./auth.ts";
+import type { DigestSigner } from "./signers.ts";
+import { Chain, SimulationError, sorobanData, transferOp, unionFootprint, type TxOutcome } from "./tx.ts";
+
+export const OWNER_RULE_ID = 0;
+
+export interface HalyardContracts {
+  /** Starseal ML-DSA verifier (owner signer). */
+  readonly mldsaVerifier: string;
+  /** OpenZeppelin Ed25519 verifier (agent signer). */
+  readonly ed25519Verifier: string;
+  /** OpenZeppelin spending limit policy. */
+  readonly spendingLimitPolicy: string;
+  /** Halyard recipient allowlist policy. */
+  readonly allowlistPolicy: string;
+  /** The Halyard smart account. */
+  readonly account: string;
+  /** Token the agent may move (native XLM SAC). */
+  readonly token: string;
+}
+
+export interface AgentRuleParams {
+  /** 32-byte Ed25519 public key of the agent. */
+  readonly agentPublicKey: Uint8Array;
+  /** Budget per window, in token units (stroops for XLM). */
+  readonly limit: bigint;
+  /** Rolling window length in ledgers (120 ≈ 10 minutes on testnet). */
+  readonly periodLedgers: number;
+  /** Allowed recipients (G or C addresses, at most 20). */
+  readonly recipients: readonly string[];
+  readonly name?: string;
+}
+
+export interface RuleInfo {
+  readonly id: number;
+  readonly name: string;
+  /** "Default" or "CallContract(C...)". */
+  readonly context: string;
+  /** e.g. "External(C..., <hex key_data>)". */
+  readonly signers: string[];
+  readonly policies: string[];
+  readonly validUntil: number | null;
+}
+
+export interface Budget {
+  readonly limit: bigint;
+  readonly periodLedgers: number;
+  /** Spent within the current window as of `atLedger`. */
+  readonly spent: bigint;
+  readonly remaining: bigint;
+  readonly atLedger: number;
+  /** Ledger at which the oldest spend in the window drops out, or null if nothing is spent. */
+  readonly nextReleaseLedger: number | null;
+}
+
+/** Result of a submission that was expected to fail. */
+export interface ForcedOutcome {
+  readonly outcome: TxOutcome;
+  /** Contract error codes from an enforcing-mode simulation of the same signed tx (cross-check only). */
+  readonly simulationCodes: number[];
+  /** True if the enforcing simulation unexpectedly succeeded. */
+  readonly simulationPassed: boolean;
+}
+
+type OpFactory = (auth?: xdr.SorobanAuthorizationEntry[]) => xdr.Operation;
+
+interface Authorization {
+  readonly signer: DigestSigner;
+  readonly verifier: string;
+  readonly ruleIds: readonly number[];
+  /** Compare the local digest with the deployed account's auth_digest view before signing. */
+  readonly checkDigestOnChain?: boolean;
+}
+
+const sym = (s: string) => xdr.ScVal.scvSymbol(s);
+const field = (k: string, v: xdr.ScVal) => new xdr.ScMapEntry({ key: sym(k), val: v });
+const hex = (b: Uint8Array) => Buffer.from(b).toString("hex");
+const AUTH_VALIDITY_LEDGERS = 100;
+
+export class HalyardClient {
+  /**
+   * @param chain RPC access.
+   * @param contracts deployed contract IDs.
+   * @param viewSource any funded G account; read-only calls are simulated with it as source.
+   */
+  readonly chain: Chain;
+  readonly contracts: HalyardContracts;
+  readonly viewSource: string;
+
+  constructor(chain: Chain, contracts: HalyardContracts, viewSource: string) {
+    this.chain = chain;
+    this.contracts = contracts;
+    this.viewSource = viewSource;
+  }
+
+  get account(): string {
+    return this.contracts.account;
+  }
+
+  // ------------------------------------------------------------ owner (ML-DSA)
+
+  /** Owner installs an agent rule. Returns the tx and the new rule's id. */
+  async addAgentRule(owner: DigestSigner, payer: Keypair, p: AgentRuleParams): Promise<{ outcome: TxOutcome; ruleId: number | null }> {
+    if (p.agentPublicKey.length !== 32) throw new TypeError("agent public key must be 32 bytes");
+    const args = [
+      xdr.ScVal.scvVec([sym("CallContract"), Address.fromString(this.contracts.token).toScVal()]),
+      xdr.ScVal.scvString(p.name ?? "agent"),
+      xdr.ScVal.scvVoid(),
+      xdr.ScVal.scvVec([externalSigner(this.contracts.ed25519Verifier, p.agentPublicKey)]),
+      this.agentPolicies(p),
+    ];
+    const outcome = await this.submit(payer, this.accountCall("add_context_rule", args), this.ownerAuth(owner));
+    let ruleId: number | null = null;
+    if (outcome.status === "SUCCESS" && outcome.returnValue) {
+      ruleId = Number((scValToNative(outcome.returnValue) as { id: number }).id);
+    }
+    return { outcome, ruleId };
+  }
+
+  /** Owner removes a rule (revokes an agent). OZ uninstalls the rule's policies with it. */
+  async removeRule(owner: DigestSigner, payer: Keypair, ruleId: number): Promise<TxOutcome> {
+    return this.submit(payer, this.accountCall("remove_context_rule", [xdr.ScVal.scvU32(ruleId)]), this.ownerAuth(owner));
+  }
+
+  /** Owner moves tokens out of the account without agent limits. */
+  async ownerTransfer(owner: DigestSigner, payer: Keypair, to: string, amount: bigint): Promise<TxOutcome> {
+    return this.submit(payer, (auth) => transferOp(this.contracts.token, this.account, to, amount, auth), this.ownerAuth(owner));
+  }
+
+  // ------------------------------------------------------------ agent (Ed25519)
+
+  /** Agent transfer that is expected to pass (enforcing simulation must succeed). */
+  async agentTransfer(agent: DigestSigner, payer: Keypair, ruleId: number, to: string, amount: bigint): Promise<TxOutcome> {
+    return this.submit(payer, this.agentTransferOp(to, amount), this.agentAuth(agent, ruleId));
+  }
+
+  /**
+   * Agent transfer that is expected to be rejected by the account. Submitted on-chain anyway;
+   * `probe` must come from probeAgentTransfer() on a transfer the rule allows.
+   */
+  async agentTransferForced(
+    agent: DigestSigner,
+    payer: Keypair,
+    ruleId: number,
+    to: string,
+    amount: bigint,
+    probe: xdr.SorobanTransactionData,
+  ): Promise<ForcedOutcome> {
+    return this.submitForced(payer, this.agentTransferOp(to, amount), this.agentAuth(agent, ruleId), probe);
+  }
+
+  /**
+   * Signs and simulates (enforcing) an agent transfer that the rule allows, without sending it.
+   * Its footprint and resources cover the account's rule, verifier and policy entries, which
+   * a rejected call reads too.
+   */
+  async probeAgentTransfer(agent: DigestSigner, payerPublicKey: string, ruleId: number, to: string, amount: bigint): Promise<xdr.SorobanTransactionData> {
+    const op = this.agentTransferOp(to, amount);
+    const { entry } = await this.recordAndSign(payerPublicKey, op, this.agentAuth(agent, ruleId));
+    const sim = await this.chain.simulate(await this.chain.buildTx(payerPublicKey, [op([entry])]), "enforce");
+    return sim.transactionData.build();
+  }
+
+  // ------------------------------------------------------------ reads
+
+  async balance(who: string): Promise<bigint> {
+    const v = await this.chain.view(this.viewSource, this.contracts.token, "balance", [Address.fromString(who).toScVal()]);
+    return BigInt(scValToNative(v) as bigint);
+  }
+
+  /** Spending limit, spent and remaining budget of an agent rule. */
+  async budget(ruleId: number): Promise<Budget> {
+    const v = await this.chain.view(this.viewSource, this.contracts.spendingLimitPolicy, "get_spending_limit_data", [
+      xdr.ScVal.scvU32(ruleId),
+      Address.fromString(this.account).toScVal(),
+    ]);
+    const d = scValToNative(v) as {
+      spending_limit: bigint;
+      period_ledgers: number;
+      spending_history: { amount: bigint; ledger_sequence: number }[];
+    };
+    const atLedger = await this.chain.latestLedger();
+    // Same cutoff as OZ cleanup_old_entries: entries at or before (ledger - period) are dropped.
+    const cutoff = atLedger - d.period_ledgers;
+    const live = d.spending_history.filter((s) => s.ledger_sequence > cutoff);
+    const spent = live.reduce((a, s) => a + BigInt(s.amount), 0n);
+    const limit = BigInt(d.spending_limit);
+    return {
+      limit,
+      periodLedgers: d.period_ledgers,
+      spent,
+      remaining: limit - spent,
+      atLedger,
+      nextReleaseLedger: live.length ? live[0].ledger_sequence + d.period_ledgers : null,
+    };
+  }
+
+  /** Recipients stored by the allowlist policy for a rule. */
+  async allowlist(ruleId: number): Promise<{ token: string; recipients: string[] }> {
+    const v = await this.chain.view(this.viewSource, this.contracts.allowlistPolicy, "get_allowlist", [
+      xdr.ScVal.scvU32(ruleId),
+      Address.fromString(this.account).toScVal(),
+    ]);
+    return scValToNative(v) as { token: string; recipients: string[] };
+  }
+
+  /** All active context rules. Ids are sequential; removed ids are skipped. */
+  async rules(maxId = 64): Promise<RuleInfo[]> {
+    const count = Number(scValToNative(await this.chain.view(this.viewSource, this.account, "get_context_rules_count")));
+    const out: RuleInfo[] = [];
+    for (let id = 0; id < maxId && out.length < count; id++) {
+      let v: xdr.ScVal;
+      try {
+        v = await this.chain.view(this.viewSource, this.account, "get_context_rule", [xdr.ScVal.scvU32(id)]);
+      } catch (e) {
+        if (e instanceof SimulationError) continue; // removed rule (ContextRuleNotFound)
+        throw e;
+      }
+      out.push(describeRule(v));
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------ internals
+
+  ownerAuth(owner: DigestSigner): Authorization {
+    return { signer: owner, verifier: this.contracts.mldsaVerifier, ruleIds: [OWNER_RULE_ID], checkDigestOnChain: true };
+  }
+
+  agentAuth(agent: DigestSigner, ruleId: number): Authorization {
+    return { signer: agent, verifier: this.contracts.ed25519Verifier, ruleIds: [ruleId] };
+  }
+
+  agentTransferOp(to: string, amount: bigint): OpFactory {
+    return (auth) => transferOp(this.contracts.token, this.account, to, amount, auth);
+  }
+
+  private accountCall(fn: string, args: xdr.ScVal[]): OpFactory {
+    return (auth) => Operation.invokeContractFunction({ contract: this.account, function: fn, args, auth });
+  }
+
+  /** Policies map for add_context_rule, keys sorted the way Soroban maps require. */
+  private agentPolicies(p: AgentRuleParams): xdr.ScVal {
+    const spending = xdr.ScVal.scvMap([
+      field("period_ledgers", xdr.ScVal.scvU32(p.periodLedgers)),
+      field("spending_limit", nativeToScVal(p.limit, { type: "i128" })),
+    ]);
+    const allowlist = xdr.ScVal.scvMap([
+      field("recipients", xdr.ScVal.scvVec(p.recipients.map((r) => Address.fromString(r).toScVal()))),
+      field("token", Address.fromString(this.contracts.token).toScVal()),
+    ]);
+    const entries: [string, xdr.ScVal][] = [
+      [this.contracts.spendingLimitPolicy, spending],
+      [this.contracts.allowlistPolicy, allowlist],
+    ];
+    entries.sort(([a], [b]) => Buffer.compare(StrKey.decodeContract(a), StrKey.decodeContract(b)));
+    return xdr.ScVal.scvMap(entries.map(([k, v]) => new xdr.ScMapEntry({ key: Address.fromString(k).toScVal(), val: v })));
+  }
+
+  /** Recording simulation, then signs the account's single auth entry. */
+  private async recordAndSign(payerPublicKey: string, op: OpFactory, a: Authorization) {
+    const tx0 = await this.chain.buildTx(payerPublicKey, [op()]);
+    const sim0 = await this.chain.simulate(tx0);
+    const entries = sim0.result?.auth ?? [];
+    if (entries.length !== 1) throw new Error(`expected exactly one auth entry, got ${entries.length}`);
+    const unsigned = entries[0];
+    const c = unsigned.credentials;
+    if (c.type !== "sorobanCredentialsAddress" && c.type !== "sorobanCredentialsAddressV2") throw new Error(`unexpected credentials ${c.type}`);
+    const addr = c.type === "sorobanCredentialsAddress" ? c.address.address : c.addressV2.address;
+    if (Address.fromScAddress(addr).toString() !== this.account) throw new Error("auth entry is not for the Halyard account");
+
+    const expiration = sim0.latestLedger + AUTH_VALIDITY_LEDGERS;
+    const entry = await authorizeEntry(
+      unsigned,
+      async (_preimage, payload) => {
+        const digest = authDigest(this.account, payload, a.ruleIds);
+        if (a.checkDigestOnChain) {
+          const onchain = await this.chain.view(this.viewSource, this.account, "auth_digest", [authDigestPreimage(this.account, payload, a.ruleIds)]);
+          const remote = scValToNative(onchain) as Uint8Array;
+          if (hex(remote) !== hex(digest)) throw new Error(`auth digest mismatch: local ${hex(digest)} on-chain ${hex(remote)}`);
+        }
+        return { signatureScVal: authPayload(a.verifier, a.signer.keyData, a.signer.sign(digest), a.ruleIds) };
+      },
+      expiration,
+      this.chain.config.passphrase,
+    );
+    return { sim0, entry };
+  }
+
+  /** Normal path: the enforcing simulation must succeed, then the tx is sent. */
+  private async submit(payer: Keypair, op: OpFactory, a: Authorization): Promise<TxOutcome> {
+    const { entry } = await this.recordAndSign(payer.publicKey(), op, a);
+    const tx1 = await this.chain.buildTx(payer.publicKey(), [op([entry])]);
+    const sim1 = await this.chain.simulate(tx1, "enforce");
+    return this.chain.send(rpc.assembleTransaction(tx1, sim1).build(), payer);
+  }
+
+  /**
+   * Submits a signed call that the account is expected to reject, so the rejection is on-chain.
+   *
+   * An enforcing simulation of a rejected call returns no footprint, so the transaction is built by hand:
+   * - footprint: the recording simulation of this exact call (token balances, the nonce of this
+   *   auth entry) united with `probe`, an enforcing simulation of an allowed call (the account's
+   *   rules, the verifier, the policies' entries);
+   * - resources and resource fee: the two simulations added up, plus 50%.
+   * The enforcing simulation of the real call still runs, as a cross-check of the error code.
+   */
+  private async submitForced(payer: Keypair, op: OpFactory, a: Authorization, probe: xdr.SorobanTransactionData): Promise<ForcedOutcome> {
+    const { sim0, entry } = await this.recordAndSign(payer.publicKey(), op, a);
+    let simulationCodes: number[] = [];
+    let simulationPassed = false;
+    try {
+      await this.chain.simulate(await this.chain.buildTx(payer.publicKey(), [op([entry])]), "enforce");
+      simulationPassed = true;
+    } catch (e) {
+      if (!(e instanceof SimulationError)) throw e;
+      simulationCodes = e.contractCodes;
+    }
+    const rec = sim0.transactionData.build();
+    const r1 = rec.resources;
+    const r2 = probe.resources;
+    const pad = (n: number) => Math.ceil(n * 1.5);
+    const resourceFee = ((BigInt(sim0.minResourceFee) + BigInt(probe.resourceFee.toString())) * 3n) / 2n;
+    const data = sorobanData(
+      unionFootprint(rec, probe),
+      pad(r1.instructions + r2.instructions),
+      pad(r1.diskReadBytes + r2.diskReadBytes),
+      pad(r1.writeBytes + r2.writeBytes),
+      resourceFee,
+    );
+    const acct = await this.chain.server.getAccount(payer.publicKey());
+    const tx = new TransactionBuilder(acct, {
+      fee: (BigInt(BASE_FEE) + resourceFee).toString(),
+      networkPassphrase: this.chain.config.passphrase,
+    })
+      .addOperation(op([entry]))
+      .setSorobanData(data)
+      .setTimeout(180)
+      .build();
+    const outcome = await this.chain.send(tx, payer);
+    return { outcome, simulationCodes, simulationPassed };
+  }
+}
+
+function describeRule(v: xdr.ScVal): RuleInfo {
+  const r = scValToNative(v) as {
+    id: number;
+    name: string;
+    context_type: unknown[];
+    signers: unknown[][];
+    policies: string[];
+    valid_until: number | null | undefined;
+  };
+  const ctx = r.context_type;
+  const context = ctx[0] === "CallContract" ? `CallContract(${ctx[1]})` : String(ctx[0]);
+  const signers = r.signers.map((s) =>
+    s[0] === "External" ? `External(${s[1]}, ${Buffer.from(s[2] as Uint8Array).toString("hex")})` : `${s[0]}(${s[1]})`,
+  );
+  return { id: Number(r.id), name: String(r.name), context, signers, policies: r.policies.map(String), validUntil: r.valid_until ?? null };
+}

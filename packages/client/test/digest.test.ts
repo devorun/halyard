@@ -7,10 +7,10 @@ import { readFileSync } from "node:fs";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { xdr } from "@stellar/stellar-sdk";
-import { authDigest, authDigestPreimageXdr } from "./lib/auth.ts";
-import { CONTEXT, encodeSigData } from "./lib/mldsa.ts";
+import { authDigest, authDigestPreimageXdr } from "../src/auth.ts";
+import { CONTEXT, encodeSigData } from "../src/mldsa.ts";
 
-const root = new URL("../../test-vectors/starseal/", import.meta.url);
+const root = new URL("../../../test-vectors/starseal/", import.meta.url);
 const digestDoc = JSON.parse(readFileSync(new URL("auth-digest.json", root), "utf8"));
 const mldsaDoc = JSON.parse(readFileSync(new URL("ml-dsa.json", root), "utf8"));
 const hex = (b: Uint8Array) => Buffer.from(b).toString("hex");
