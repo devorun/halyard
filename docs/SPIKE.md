@@ -114,7 +114,7 @@ So the spike builds the entry by hand, following Starseal's `digest.ts` / `encod
 
 1. The brief says OZ issue #995 (SDK 30) is still open. It was **closed on 2026-12-14**, but the change is on `main` only and unreleased. The 0.8.0 + SDK 28 plan is unaffected.
 2. Starseal pins `soroban-sdk =30.0.0-rc.1`. Final `30.0.0` exists and will be used.
-3. OZ `main` added a `recipient_guard` policy (PR #1008, unreleased). The design doc plans our own recipient allowlist policy. This doesn't affect the spike, but matters for day 2+.
+3. OZ `main` added a `recipient_guard` policy (PR #1008, unreleased). The design doc plans our own recipient allowlist policy. This doesn't affect the spike. Day-2 decision: see "Decisions" below.
 4. The design doc lists "soroban-sdk 30.x" as a constraint. The account will be on SDK 28 (OZ 0.8.0), as the brief allows.
 
 ## 2. Build and tests (step D)
@@ -216,8 +216,12 @@ Limits are read from the network's config settings at run time.
 
 Costs are small compared with the limits, and the client code is about 150 lines of TS. Approach B (custom account) has no advantage here.
 
+## Decisions
+
+- **Recipient allowlist (decided 2026-12-15): we write our own policy** on the `stellar-accounts` 0.8.0 `Policy` trait.
+  - OZ's `recipient_guard` (PR #1008, `main` only) is used only as a reference for logic and tests. Any part we follow is credited under its MIT license in THIRD_PARTY_NOTICES.md.
+  - Muxed addresses: on day 2 the policy either rejects them, or they get explicit tests.
+
 ## Open questions
 
-- **Day-2 decision: write our own recipient allowlist policy, or adapt OZ's `recipient_guard` (PR #1008)?**
-  `recipient_guard` is on OZ `main` only (unreleased, SDK 30 line) and was not looked at in this spike.
 - When OZ publishes a `stellar-accounts` release on soroban-sdk 30, move the account to it. Both contracts could then share one workspace.
