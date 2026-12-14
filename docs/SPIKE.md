@@ -275,6 +275,50 @@ transfer.
 - OZ leaves signer checks to the policies when a rule has policies. The spending limit requires at least one
   authenticated rule signer; the allowlist requires all of them.
 
+## 10. Day 2: tests
+
+`(cd contracts && cargo test)`: 5 account wiring tests, 27 allowlist policy unit tests and 14 scenario tests,
+all passing. `(cd contracts/mldsa-verifier && cargo test)`: 11 + 1, unchanged.
+
+How the scenario tests authorize:
+- No `mock_all_auths`. Each call carries a hand-built `SorobanAuthorizationEntry` (`env.set_auths`), so the host
+  runs the account's real `__check_auth`.
+- Agent: real Ed25519 signatures over the 0.8.0 auth digest, real verifier contract.
+- Owner: **mock ML-DSA verifier** (valid iff `sig_data == digest`), because the soroban-sdk 28 test host has no
+  ML-DSA host functions.
+- A failed transaction only shows the host's generic `Error(Context, InvalidAction)`. Each negative scenario
+  therefore also runs the same signature, rule id and context directly through `__check_auth`
+  (`try_invoke_contract_check_auth`) and asserts the exact contract error.
+- Mutation check: disabling the allowlist membership test in the policy makes scenarios 3 and 4 fail.
+
+Setup for every scenario: limit 50, window 120 ledgers, allowlist {A, B}. A is a G account (with a trustline),
+B is a contract, C and the attacker are unlisted.
+
+| # | Scenario | Test (`contracts/account/tests/agent_scenarios.rs`) | Result / reason checked |
+|---|---|---|---|
+| 1 | Agent: A 20 ✅, B 25 ✅ | `s01_agent_pays_listed_recipients_within_limit` | balances and spent = 45 |
+| 2 | Agent: A 10 more ❌ | `s02_agent_over_limit_is_rejected` | `SpendingLimitExceeded` (3221); the remaining 5 still passes |
+| 3 | Agent: C 5 ❌ | `s03_agent_to_unlisted_recipient_is_rejected` | `RecipientNotAllowed` (15) |
+| 4 | Stolen key: all to A ❌, to attacker ❌ | `s04_stolen_agent_key_cannot_drain` | all to A: 3221; all to attacker: 3221 or 15 (both policies reject); 1 to attacker: 15 |
+| 5 | approve ❌, burn ❌, transfer on another token ❌ | `s05_agent_cannot_approve_burn_or_use_another_token` | approve/burn: spending limit `NotAllowed` (3223) or allowlist `WrongFunction` (10); other token: OZ `UnvalidatedContext` (3002) |
+| 6 | Agent alone: add_context_rule, add_signer, remove_context_rule, add_policy, remove_policy (+ update_context_rule_valid_until) ❌ | `s06_agent_cannot_manage_the_account` | each op, claiming the agent rule and the owner rule: 3002; rules unchanged |
+| 7 | Muxed A: M ❌, W ❌ | `s07_muxed_variants_of_listed_recipients_are_rejected` | M: `MuxedOrInvalidRecipient` (13). W: SDK 28 cannot build a `W` address (conversion panics), see below |
+| 8 | amount = 0 ❌ | `s08_zero_amount_is_rejected` | `InvalidAmount` (14); -1 is refused by the SAC before auth |
+| 9 | Window passed → agent spends again ✅ | `s09_agent_can_spend_again_after_the_window` | still 3221 at ledger +119; passes at +120; new window has its own limit |
+| 10 | Owner removes agent rule → agent ❌ | `s10_owner_revokes_the_agent` | `ContextRuleNotFound` (3000); both policies uninstalled; owner rule claim: 3002 |
+| — | Owner withdraws outside the agent limits ✅ | `owner_can_withdraw_outside_the_agent_limits` | mock ML-DSA |
+| — | Agent key on the owner rule ❌ | `agent_key_on_the_owner_rule_cannot_withdraw` | 3002 |
+| — | Corrupted agent signature ❌ | `corrupted_agent_signature_is_rejected` | real Ed25519 verifier |
+| — | Rules after setup | `setup_creates_owner_and_agent_rules` | |
+
+Deviations:
+- **Scenario 7, W variant.** Only contracts have `W` (muxed contract) addresses and only accounts have `M`
+  addresses, so the `W` case uses B (the listed contract), not A. soroban-sdk 28's `ScAddress` has no
+  muxed-contract variant, so `MuxedAddress::from_str` on a `W` strkey (built with `stellar-strkey` 1.0.0)
+  panics. A `W` recipient therefore cannot reach the policy in this test host. The policy rejects any `to` that
+  is not a plain `Address`; a real `W` on Protocol 30 is untested.
+- **Scenario 8.** OZ's spending limit allows `amount = 0` (no-op). The rejection comes from our allowlist.
+
 ## Decisions
 
 - **Recipient allowlist (decided 2026-12-15): we write our own policy** on the `stellar-accounts` 0.8.0 `Policy` trait.
