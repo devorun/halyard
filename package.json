@@ -8,6 +8,7 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "demo": "node scripts/demo.ts",
     "spike": "node scripts/spike/spike.ts",
     "test:digest": "node --test packages/client/test/digest.test.ts",
     "test:client": "node --test packages/client/test/client.test.ts",
