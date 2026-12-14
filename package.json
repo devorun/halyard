@@ -10,7 +10,8 @@
   "scripts": {
     "spike": "node scripts/spike/spike.ts",
     "test:digest": "node --test scripts/spike/digest.test.ts",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "measure:ledgers": "node scripts/measure-ledgers.ts"
   },
   "dependencies": {
     "@noble/hashes": "2.5.0",

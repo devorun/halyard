@@ -216,6 +216,24 @@ Limits are read from the network's config settings at run time.
 
 Costs are small compared with the limits, and the client code is about 150 lines of TS. Approach B (custom account) has no advantage here.
 
+## 8. Day 2: testnet ledger close time
+
+Measured with `npm run measure:ledgers` ([scripts/measure-ledgers.ts](../scripts/measure-ledgers.ts)), read-only RPC calls
+(`getLatestLedger`, `getLedgers`) against `https://soroban-testnet.stellar.org` on 2026-12-14 22:39 UTC.
+
+| Metric | Value |
+|---|---|
+| Ledgers | 6252763 → 6252863 (100 intervals, 22:31:08 → 22:39:28 UTC) |
+| Resolution | **1 s**. `ledgerCloseTime` is the header's close time in whole seconds; RPC has no millisecond field. |
+| Average | **5.000 s** per ledger |
+| Min / max interval | 5 s / 5 s (all 100 intervals were exactly 5 s) |
+| Long-run check | 5.000 s over the RPC's whole retention window (ledgers 6131906 → 6252865, about 7 days) |
+| **Ledgers for a 10-minute window** | **120** (600 s / 5 s) |
+
+- The agent rule's spending-limit window is a parameter of the rule, not a constant in any contract.
+  The demo will use `period_ledgers = 120` (about 10 minutes on testnet).
+- This is a testnet figure. The window is exact in ledgers and approximate in wall-clock time.
+
 ## Decisions
 
 - **Recipient allowlist (decided 2026-12-15): we write our own policy** on the `stellar-accounts` 0.8.0 `Policy` trait.
