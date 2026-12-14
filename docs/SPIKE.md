@@ -328,3 +328,60 @@ Deviations:
 ## Open questions
 
 - When OZ publishes a `stellar-accounts` release on soroban-sdk 30, move the account to it. Both contracts could then share one workspace.
+
+## 11. Day 3: testnet deploy and the one-command demo
+
+`npm run demo` ([scripts/demo.ts](../scripts/demo.ts)) runs the design doc's section 8 story on testnet with the
+TypeScript client in `packages/client` and the rule-based agent in `agent/agent.ts`. Each run deploys everything
+again with new keys and writes `docs/proof/<run id>.json` and `docs/proof/latest.json`. The reference run and its
+table are in the README; `npm run proof:verify` re-checks every hash against Horizon.
+
+### 11.1 Rejections on-chain
+
+- A simulation of a call the account rejects returns an error and no footprint, so it cannot be assembled the
+  normal way. `submitForced` builds the transaction by hand:
+  - footprint = recording-mode simulation of the same call (token balances and the nonce of its auth entry)
+    ∪ enforcing-mode simulation of an allowed agent transfer, 1 stroop to the first allowlisted recipient
+    (account rule entries, verifier, policy entries);
+  - instructions, read bytes, write bytes and resource fee = both simulations added up, plus 50%.
+- After revocation no allowed transfer exists any more; the agent reuses its last probe (taken before the rule
+  was removed).
+- Each ❌ step must come back `FAILED` with `invokeHostFunctionTrapped` (not a resource error) and with the expected
+  `Error(Contract, #code)` raised by the expected contract in the on-chain diagnostic events. The enforcing
+  simulation of the same signed transaction is recorded as a cross-check (`simulationCodes`).
+- The error is raised by the policy (or the account for 3000) and then re-raised by the account and the SAC;
+  the host reports `Error(Auth, InvalidAction)` at the top.
+
+### 11.2 Results
+
+| Step | Expected | Error (contract) |
+|---|---|---|
+| A 10 more | ❌ | 3221 `SpendingLimitExceeded` (spending limit policy) |
+| C 5 | ❌ | 15 `RecipientNotAllowed` (allowlist policy) |
+| A's muxed `M` address | ❌ | 13 `MuxedOrInvalidRecipient` (allowlist policy) |
+| B's muxed `W` address | ❌ | 13 `MuxedOrInvalidRecipient` (allowlist policy) |
+| Stolen key, whole balance to A | ❌ | 3221 (spending limit policy) |
+| Stolen key, whole balance to the attacker | ❌ | 3221 or 15: both policies reject, the first one by address order reports |
+| Agent after revocation | ❌ | 3000 `ContextRuleNotFound` (account) |
+
+- **`W` on Protocol 30 (CAP-84).** The native XLM SAC accepts a muxed contract address as `to`; the transfer
+  reaches `__check_auth` and the allowlist policy, which fails to decode `to` as a plain `Address` and rejects it
+  with 13. Recipient B is a contract (a second Halyard account instance), because only contracts have `W` addresses.
+- **Window.** All limit steps ran within 8 ledgers of the first agent transfer, far inside the 120-ledger window.
+  The demo stops before a limit step if the window has moved on.
+
+### 11.3 Fees (reference run `2026-12-14T23-14-26Z`)
+
+| Transaction | Fee charged (XLM) | Note |
+|---|---|---|
+| Owner adds the agent rule (ML-DSA-65) | 0.1619 | mostly rent: new rule, signer and both policies' entries |
+| Owner removes the agent rule (ML-DSA-65) | 0.0036 | |
+| Agent transfer, first (Ed25519) | 0.1489 | first use: rent for TTL extensions and the new spending-history entry |
+| Agent transfer, second | 0.0433 | |
+| Agent transfer rejected on-chain | 0.0016–0.0018 | non-refundable part only; nothing is written |
+| Migration (G → Halyard, SAC transfer) | 0.0314 | |
+| Wasm upload | 0.0041 average | code already on the ledger from an earlier run; the first run paid 13.40 XLM for the uploads (account wasm 7.82; the ML-DSA verifier code was already on the ledger from the day-1 spike) |
+| Contract deploy | 0.0126 average | |
+
+The three runs on 2026-12-14 (`docs/proof/`) all passed 26/26, and every hash was checked again on Horizon
+(`npm run proof:verify`): `successful` is true for each ✅ step and false for each ❌ step.
