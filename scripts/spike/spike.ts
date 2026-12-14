@@ -347,7 +347,7 @@ async function main() {
     stellar(["contract", "build", "--manifest-path", `contracts/${c}/Cargo.toml`]);
   }
   const verifierWasm = "contracts/mldsa-verifier/target/wasm32v1-none/release/starseal_mldsa_verifier.wasm";
-  const accountWasm = "contracts/account/target/wasm32v1-none/release/halyard_account.wasm";
+  const accountWasm = "contracts/target/wasm32v1-none/release/halyard_account.wasm";
 
   // Deploy
   const hashesIn = (s: string) => [...s.matchAll(/explorer\/testnet\/tx\/([0-9a-f]{64})/g)].map((m) => m[1]);

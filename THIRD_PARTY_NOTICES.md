@@ -41,6 +41,36 @@ SOFTWARE.
 - Source: https://github.com/OpenZeppelin/stellar-contracts (crates.io `stellar-accounts = "=0.8.0"`)
 - License: MIT
 - Used as a Cargo dependency, not vendored.
+- `contracts/allowlist-policy` is our own code. Its enforcement checks (rule token, exact `transfer`,
+  `from` = smart account, positive amount, recipient on the list) and several of its tests follow the logic of
+  OpenZeppelin's `recipient_guard` policy (`packages/accounts/src/policies/recipient_guard.rs`, PR #1008,
+  `main` at `a3725b8`, unreleased). It was used as a reference only. Differences: plain `Address` recipients
+  (muxed rejected), the token is an install parameter, every rule signer must authenticate, and the list is
+  fixed at install time.
+
+```
+MIT License
+
+Copyright (c) 2024 OpenZeppelin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## npm packages (spike script)
 
