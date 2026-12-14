@@ -234,6 +234,47 @@ Measured with `npm run measure:ledgers` ([scripts/measure-ledgers.ts](../scripts
   The demo will use `period_ledgers = 120` (about 10 minutes on testnet).
 - This is a testnet figure. The window is exact in ledgers and approximate in wall-clock time.
 
+## 9. Day 2: agent signer and account rules
+
+### 9.1 Ed25519 signer: `External`, not `Delegated`
+
+**Choice: `Signer::External(ed25519_verifier, agent_public_key)`.**
+
+Checked in `stellar-contracts` at tag `v0.8.0`:
+- `packages/accounts/src/verifiers/ed25519.rs` is a ready Ed25519 verifier module (`verify`, `canonicalize_key`,
+  `batch_canonicalize_key`) on the `ed25519_verify` host function.
+- `examples/multisig-smart-account/ed25519-verifier` wraps it in a contract, and OZ's own testnet walkthrough
+  (`examples/multisig-smart-account/README.md`) uses exactly this for its Ed25519 signers.
+- `contracts/ed25519-verifier` is that example contract, unchanged apart from names (MIT, see THIRD_PARTY_NOTICES.md).
+
+Why not `Delegated(G-address)`:
+- A delegated signer authenticates through `require_auth_for_args(preimage)`, which needs a **second** auth
+  entry for the agent's G account (see OZ `auth_entries.rs`). The agent client then signs two entries.
+- `External` keeps one auth entry per call, the same shape as the owner's ML-DSA signer, so the TS client
+  code for owner and agent is the same apart from the signature bytes.
+- The agent key never needs to be a funded Stellar account. A separate account can pay fees.
+- Tests can use **real** Ed25519 signatures (the SDK 28 test host has the Ed25519 host function), so the agent
+  path is tested without any mock.
+
+Cost: one more stateless contract to deploy (shared by all accounts) and one cross-contract call per agent
+transfer.
+
+### 9.2 Rules
+
+| Rule | Context | Signer | Policies | Created by |
+|---|---|---|---|---|
+| Owner (id 0) | `Default` | `External(ML-DSA verifier, sha256(pk))` | none | constructor |
+| Agent | `CallContract(native XLM SAC)` | `External(Ed25519 verifier, agent pk)` | spending limit `{limit, period_ledgers}` + allowlist `{token, recipients ≤ 20}` | owner, via `add_context_rule` |
+
+- The account's management functions require the account's own auth in the context `CallContract(account)`.
+  Only the `Default` owner rule matches it, so the agent key cannot change rules, signers or policies.
+- Revocation: the owner calls `remove_context_rule(agent_rule_id)`. OZ uninstalls both policies.
+- The spending-limit policy is OZ's example contract, unchanged (`contracts/spending-limit-policy`).
+- OZ's spending limit lets `amount = 0` through without recording it. The allowlist rejects `amount <= 0`, so the
+  agent rule rejects it.
+- OZ leaves signer checks to the policies when a rule has policies. The spending limit requires at least one
+  authenticated rule signer; the allowlist requires all of them.
+
 ## Decisions
 
 - **Recipient allowlist (decided 2026-12-15): we write our own policy** on the `stellar-accounts` 0.8.0 `Policy` trait.

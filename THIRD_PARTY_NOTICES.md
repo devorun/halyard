@@ -41,6 +41,10 @@ SOFTWARE.
 - Source: https://github.com/OpenZeppelin/stellar-contracts (crates.io `stellar-accounts = "=0.8.0"`)
 - License: MIT
 - Used as a Cargo dependency, not vendored.
+- `contracts/ed25519-verifier` and `contracts/spending-limit-policy` are OpenZeppelin's example contracts
+  `examples/multisig-smart-account/ed25519-verifier` and `.../spending-limit-policy` at tag `v0.8.0`, with
+  renamed crates and types and added doc comments. The logic is `stellar_accounts::verifiers::ed25519` and
+  `stellar_accounts::policies::spending_limit`, unchanged.
 - `contracts/allowlist-policy` is our own code. Its enforcement checks (rule token, exact `transfer`,
   `from` = smart account, positive amount, recipient on the list) and several of its tests follow the logic of
   OpenZeppelin's `recipient_guard` policy (`packages/accounts/src/policies/recipient_guard.rs`, PR #1008,

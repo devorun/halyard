@@ -818,12 +818,32 @@ dependencies = [
 name = "halyard-account"
 version = "0.0.1"
 dependencies = [
+ "ed25519-dalek",
+ "halyard-allowlist-policy",
+ "halyard-ed25519-verifier",
+ "halyard-spending-limit-policy",
  "soroban-sdk",
  "stellar-accounts",
 ]
 
 [[package]]
 name = "halyard-allowlist-policy"
+version = "0.0.1"
+dependencies = [
+ "soroban-sdk",
+ "stellar-accounts",
+]
+
+[[package]]
+name = "halyard-ed25519-verifier"
+version = "0.0.1"
+dependencies = [
+ "soroban-sdk",
+ "stellar-accounts",
+]
+
+[[package]]
+name = "halyard-spending-limit-policy"
 version = "0.0.1"
 dependencies = [
  "soroban-sdk",
