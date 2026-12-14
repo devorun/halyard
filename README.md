@@ -16,5 +16,21 @@ on-chain limits.
 
 ## How to run
 
-_Coming soon._ The day-1 spike (ML-DSA-authorized XLM transfer through an
-OpenZeppelin smart account on testnet) will be runnable with `npm run spike`.
+Day-1 spike: an ML-DSA-65 authorized XLM transfer through an OpenZeppelin smart
+account on Stellar **testnet**, plus a corrupted-signature transfer that must fail
+on-chain. Results: [docs/SPIKE.md](docs/SPIKE.md).
+
+Prerequisites: Rust 1.91+ with `wasm32v1-none`, Stellar CLI 30.0.1+, Node 22.18+.
+
+```sh
+npm install
+npm run test:digest                               # off-chain digest/encoding checks
+(cd contracts/mldsa-verifier && cargo test)       # verifier: valid / corrupted signatures
+(cd contracts/account && cargo test)              # account wiring (mock verifier)
+npm run spike                                     # build, deploy, fund, transfer, negative test
+```
+
+`npm run spike` creates two testnet identities with `stellar keys` (funded by
+Friendbot) and an ML-DSA-65 key in `.secrets/` (gitignored). Nothing secret is printed.
+
+Third-party code: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
