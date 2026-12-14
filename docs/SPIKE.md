@@ -4,7 +4,13 @@ Goal: one native XLM transfer out of an OpenZeppelin (OZ) smart account on Stell
 testnet, authorized only by an ML-DSA-65 signature checked by an external verifier
 contract (approach A in the design doc).
 
-Status: research done (step C). Build and testnet results follow in later sections.
+**Result: works.**
+- A transfer signed with ML-DSA-65 moved 10 XLM out of the smart account on testnet.
+- The same transfer with one corrupted signature byte was rejected on-chain by the ML-DSA host function.
+- Both outcomes are proven by tx hashes and by balance checks (section 3).
+- **Recommendation: continue with approach A** (section 7).
+
+Run it: `npm run spike` (see README). The run used for this report was on 2026-12-15, testnet ledgers 6252432–6252436.
 
 ## 1. Research (step C)
 
@@ -111,7 +117,107 @@ So the spike builds the entry by hand, following Starseal's `digest.ts` / `encod
 3. OZ `main` added a `recipient_guard` policy (PR #1008, unreleased). The design doc plans our own recipient allowlist policy. This doesn't affect the spike, but matters for day 2+.
 4. The design doc lists "soroban-sdk 30.x" as a constraint. The account will be on SDK 28 (OZ 0.8.0), as the brief allows.
 
+## 2. Build and tests (step D)
+
+| Check | Result |
+|---|---|
+| `cargo test` in `contracts/mldsa-verifier` (soroban-sdk 30.0.0) | 11 unit tests + 1 vector test pass. Valid signatures at all 3 levels verify. Tampered signature, wrong digest, wrong context and wrong level are rejected. `@noble/post-quantum` vectors (valid / signed without context) behave as expected. Starseal's vectors pass on 30.0.0, so no fallback to `30.0.0-rc.1` was needed. |
+| `cargo test` in `contracts/account` (stellar-accounts 0.8.0, soroban-sdk 28) | 5 tests pass. **Uses a mock verifier**: the SDK 28 test host has no ML-DSA host functions. The tests prove that the account routes `__check_auth` to the external verifier with the 0.8.0 auth digest. They also check that it rejects a signature over the raw payload, a digest for another account, and an unknown rule. |
+| `npm run test:digest` | 12 tests pass. Positive: our TS preimage XDR and digest equal OZ's own `AuthDigestPreimage::digest` output for all 5 Starseal vectors. Negative: changing the payload, rule IDs or account (and the 0.7.x formula) gives a different digest. The ML-DSA-65 `sig_data` bytes equal Starseal's. |
+| `stellar contract build` | Verifier wasm 2,756 bytes (hash `c440809…5dfb`). Account wasm 45,506 bytes (hash `a1740ce…eef8`). |
+
+## 3. Testnet results (step E)
+
+Final run, all hashes confirmed again with RPC `getTransaction`:
+
+| What | ID / hash | Result |
+|---|---|---|
+| Verifier contract | [`CAHCWBKSLMKQCBKBD2UC2TRYXYLUS2XNQ654BOADSAPQMOKVOD5I7EXX`](https://stellar.expert/explorer/testnet/contract/CAHCWBKSLMKQCBKBD2UC2TRYXYLUS2XNQ654BOADSAPQMOKVOD5I7EXX) | deploy tx [`d798e598…`](https://stellar.expert/explorer/testnet/tx/d798e5989fca82e4d432702a0db83a7708e3c62d12a2ab4d84038691ab2a80e7) SUCCESS |
+| Smart account | [`CB4KLW7OJYSW7L2N3Q6CUTSDGHSR4FRZMMOH3ZSR5L24LE5LRFUAXEFP`](https://stellar.expert/explorer/testnet/contract/CB4KLW7OJYSW7L2N3Q6CUTSDGHSR4FRZMMOH3ZSR5L24LE5LRFUAXEFP) | deploy tx [`48b8bcdb…`](https://stellar.expert/explorer/testnet/tx/48b8bcdb152d7baa85877193af2b2975d6fa04ba9d7359e41a9ed297317a7070) SUCCESS |
+| Native XLM SAC | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` | — |
+| Fund account (G → C, 100 XLM) | [`3d112a01…`](https://stellar.expert/explorer/testnet/tx/3d112a01f373a4aaec5cde3d53419489d1bfb6723b11cb5f5c5c632b4a365dd4) | SUCCESS |
+| **ML-DSA transfer, valid signature (C → recipient, 10 XLM)** | [`18423ba3…`](https://stellar.expert/explorer/testnet/tx/18423ba36e8db507691317e1c14da24b92b6969aad8a1081fc7eae837db70de3) | **SUCCESS** |
+| **ML-DSA transfer, corrupted signature** | [`c3390599…`](https://stellar.expert/explorer/testnet/tx/c33905998e03b252df557f97fd98e0077b999ad552bd33a13e44659ab2235d59) | **FAILED on-chain**. Host error `Error(Crypto, InvalidInput)`, `"failed verification", "ML_DSA_65"`. |
+
+- **Owner key:** `key_data = sha256(pk) = f344f1bc9afbdf1ebfc5efb25465b9f3bbfc4a62fc2f037f866f3c6fa586fa0c`
+- **Fee payer:** `GAASHAPAODHJYP3VM7CW2ZFHJ5XM2QV2ARCESMYVDJ2IWNFT6H3KLKFF`
+- **Recipient:** `GCZAWFHR6RNAOKR5BZOOQUMWYQA5SJCDUYT4CN63R4KUZAJFKUPKXQFQ`
+
+**Balance check** (SAC `balance`, stroops):
+- Account: 1,000,000,000 → 900,000,000 after the valid tx → unchanged after the corrupted one.
+- Recipient: +100,000,000 after the valid tx → unchanged after the corrupted one.
+
+**Digest cross-check:** before signing, the TS digest is compared with the deployed account's `auth_digest` view (OZ code). It matched in every run.
+
+Two earlier runs of the same script also passed (all on testnet):
+
+| Run | Valid-signature tx | Corrupted-signature tx |
+|---|---|---|
+| 1 | [`72305128…`](https://stellar.expert/explorer/testnet/tx/723051285c15a5b4560aed33bce32f36a1bbdf2498a6ef69302185100df19bb2) | [`4dd717ea…`](https://stellar.expert/explorer/testnet/tx/4dd717ea98c7a8561265e0dc61460f8a446c5b5d781fcdac9af51b4b329c58d1) |
+| 2 | [`de7f9ea2…`](https://stellar.expert/explorer/testnet/tx/de7f9ea2bf3203b8940ae10d23619b1b6a8735821449ab22ef60ba05daa06d63) | [`32160581…`](https://stellar.expert/explorer/testnet/tx/32160581e0e21ba2b8e7d787f3d67609f6e18c3339e43928d958a85826f87aae) |
+
+## 4. Measurements
+
+Valid-signature transfer, final run. CPU and memory come from the on-chain `core_metrics` diagnostic events.
+Limits are read from the network's config settings at run time.
+
+| Metric | Value | Testnet per-tx limit | Used |
+|---|---|---|---|
+| Tx envelope size | 6,708 bytes (auth entry 5,748; `sig_data` 5,332) | 132,096 bytes | 5.1% |
+| CPU instructions (on-chain) | 4,680,093 (declared by simulation: 4,910,051) | 400,000,000 | 1.2% |
+| Memory (on-chain) | 2,666,245 bytes | 41,943,040 bytes | 6.4% |
+| Disk read bytes (declared) | 144 | 200,000 | 0.1% |
+| Write bytes (declared) | 440 | 132,096 | 0.3% |
+| Footprint | 7 read-only + 3 read-write entries | 200 / 200 | — |
+| Fee charged | **584,967 stroops (0.0585 XLM)** | | |
+| …non-refundable resource fee | 21,441 | | |
+| …rent | 562,957 | | |
+
+- **Where the fee goes.** 96% of the fee is **rent**, not ML-DSA.
+  - OZ's `get_persistent_entry` extends the TTL of the account's persistent entries when it reads them.
+  - On the first use after deploy, two entries still had their minimum deploy TTL, and both were extended.
+  - In the negative run (simulated right after the positive one, when the TTLs were already extended), the minimum resource fee was only 29,067 stroops. That is the expected steady-state cost of an ML-DSA authorized transfer (~0.003 XLM).
+- **Cost of the corrupted-signature tx.** It still costs its non-refundable part (21,540 stroops charged). The host runs the full ML-DSA check (4,435,506 instructions) before rejecting it.
+- **Headroom.** ML-DSA-65 is far from every per-tx limit. The largest share is tx size, at 5%.
+
+## 5. Versions used
+
+| Component | Version |
+|---|---|
+| Rust / cargo | 1.97.1 (target `wasm32v1-none`) |
+| Stellar CLI | 30.0.1 (`f2a7b74`) |
+| Verifier | soroban-sdk 30.0.0, Starseal `55f5a15`, fips204 0.5.1 (tests only) |
+| Account | stellar-accounts 0.8.0, soroban-sdk 28.0.0 |
+| Node | 22.22.1 (runs `.ts` directly via type stripping) |
+| npm (project-local) | @stellar/stellar-sdk 17.5.0, @noble/post-quantum 0.8.0, @noble/hashes 2.5.0; dev: typescript 7.0.2, @types/node 22 |
+| Network | Stellar testnet, Protocol 30 |
+
+## 6. Issues and observations
+
+1. **Simulation returns CAP-71 `SOROBAN_CREDENTIALS_ADDRESS_V2` credentials** on Protocol 30, not the legacy `ADDRESS` type.
+   - V2 binds the address into the host payload (`ENVELOPE_TYPE_SOROBAN_AUTHORIZATION_WITH_ADDRESS`).
+   - The spike does not hand-build the host payload. It uses the SDK's `authorizeEntry()` with a callback that receives the payload and returns our `AuthPayload` ScVal. This handles V1 and V2 the same way.
+   - OZ's digest wraps whatever payload the host gives `__check_auth`, so nothing changes on the contract side.
+2. **`@stellar/stellar-sdk` 17 has a new immutable XDR API** (readonly properties, not getter methods). OZ's TS docs example and Starseal's README snippet are written in the older style.
+3. **The account test uses a mock verifier.**
+   - The real verifier needs Protocol 30 host functions, which the soroban-sdk 28 test host lacks.
+   - Real verification is covered by the verifier's own tests and by the testnet run.
+   - Fix later: once OZ releases on SDK 30, both contracts can share one workspace and one integration test.
+4. **First-use rent is large**, as explained in section 4. Worth showing in the UI, or pre-extending TTLs at deploy time.
+5. **The RPC no longer returns `cost` in simulation results.** CPU and memory are taken from on-chain `core_metrics` events instead.
+6. No digest mismatch or other blocker was hit, so the "3 attempts then stop" rule was never triggered.
+
+## 7. Recommendation
+
+**Continue with approach A.** The risky part of the plan works end to end on testnet with audited code paths:
+- OZ `stellar-accounts` 0.8.0, unmodified.
+- Starseal's verifier, unmodified apart from the SDK pin.
+- ML-DSA verification in Stellar Core.
+
+Costs are small compared with the limits, and the client code is about 150 lines of TS. Approach B (custom account) has no advantage here.
+
 ## Open questions
 
 - **Day-2 decision: write our own recipient allowlist policy, or adapt OZ's `recipient_guard` (PR #1008)?**
   `recipient_guard` is on OZ `main` only (unreleased, SDK 30 line) and was not looked at in this spike.
+- When OZ publishes a `stellar-accounts` release on soroban-sdk 30, move the account to it. Both contracts could then share one workspace.
