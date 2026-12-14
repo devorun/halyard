@@ -1,6 +1,8 @@
 # Halyard
 
-> Work in progress. Testnet only. Not audited.
+> Testnet only. Not audited. Not for real funds.
+>
+> Work in progress.
 
 ## What
 
@@ -34,3 +36,7 @@ npm run spike                                     # build, deploy, fund, transfe
 Friendbot) and an ML-DSA-65 key in `.secrets/` (gitignored). Nothing secret is printed.
 
 Third-party code: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Repository notes
+
+- [CLAUDE.md](CLAUDE.md): development rules for the AI coding assistant.
