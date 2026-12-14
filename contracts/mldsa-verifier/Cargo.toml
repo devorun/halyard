@@ -1,0 +1,38 @@
+# ML-DSA verifier, vendored from Starseal (MIT). See THIRD_PARTY_NOTICES.md.
+#
+# Own workspace: this contract uses soroban-sdk 30 (Protocol 30 ML-DSA host
+# functions) while the account uses stellar-accounts 0.8.0, which pins
+# soroban-sdk 28. The two only talk through cross-contract calls.
+[workspace]
+
+[package]
+name = "starseal-mldsa-verifier"
+description = "OpenZeppelin-compatible ML-DSA (FIPS 204) verifier for Soroban smart accounts (vendored from Starseal)"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.91.0"
+publish = false
+
+[lib]
+crate-type = ["lib", "cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = "=30.0.0"
+
+[dev-dependencies]
+soroban-sdk = { version = "=30.0.0", features = ["testutils"] }
+fips204 = { version = "0.5.0", default-features = false, features = ["ml-dsa-44", "ml-dsa-65", "ml-dsa-87"] }
+hex = "0.4"
+serde_json = "1"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
