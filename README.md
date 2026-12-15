@@ -60,6 +60,38 @@ Environment variables (all optional, testnet defaults; to change them, copy [.en
 **If testnet is reset**, the reference contract IDs and tx hashes below disappear from the network, but
 `npm run demo` sets everything up again from scratch. Past runs stay archived in [docs/proof/](docs/proof/).
 
+### Web panel (`app/`)
+
+The panel runs the whole scenario in the browser, with no wallet: create a vault (ML-DSA-65 key and a
+temporary Friendbot-funded fee payer, generated in the tab), migrate XLM into it, download an encrypted backup,
+give a demo agent a limited rule, run the agent (✅ / ❌ on-chain, with the contract error in plain words) and
+revoke it. Every action is a real testnet transaction with an explorer link.
+
+```sh
+npm install
+npm run app:dev         # http://localhost:5173/app (Vite dev server)
+npm run app:build       # static build in app/dist; /app is a separate lazy-loaded chunk
+npm run preview -w app  # serves app/dist with the same security headers as vercel.json
+npm run app:test        # Vitest: backup encryption, minutes → ledgers, error codes, M/W refusal
+npm run app:typecheck
+```
+
+Configuration (all optional, all public; see `.env.example`): `VITE_RPC_URL`, `VITE_HORIZON_URL`,
+`VITE_FRIENDBOT_URL`, `VITE_MLDSA_VERIFIER`, `VITE_ED25519_VERIFIER`, `VITE_SPENDING_LIMIT_POLICY`,
+`VITE_ALLOWLIST_POLICY`, `VITE_ACCOUNT_WASM_HASH`. Defaults are the reference deployment below: the shared
+verifiers and policies are reused, and each user's vault is a new instance of the account wasm already on the
+ledger. If you change the RPC, Horizon or Friendbot URL, change `connect-src` in `vercel.json` too.
+
+How it handles keys: the ML-DSA-65 seed, the fee payer and the demo agent key exist only in the tab's memory;
+nothing goes to localStorage, a server, a log or a URL. Reloading the page forgets them, and the panel says so.
+The backup file is encrypted in the browser with WebCrypto (PBKDF2-SHA256, 600,000 iterations, AES-256-GCM,
+header bound as additional data); there is no extra crypto package. The panel uses this repository's own
+client (`packages/client`), not Smart Account Kit, because Smart Account Kit's compatibility with an ML-DSA
+signer is not verified and it would add an unaudited dependency.
+
+Hosting: a static build on Vercel's free plan (`vercel.json`: SPA rewrite, CSP limited to the testnet RPC,
+Horizon and Friendbot, `frame-ancestors 'none'`, no analytics). Any static host works.
+
 ### Contracts and tests (no network)
 
 ```sh
@@ -161,8 +193,12 @@ Fees charged in this run (XLM, average per transaction):
 ## Limits (what is mocked or not done yet)
 
 - **Not audited.** Testnet only.
-- **No web panel yet.** Owner and agent actions run from the TypeScript client and the demo script.
-  ML-DSA keys are generated and stored by the script (in `.secrets/`), not in a browser.
+- **Web panel.** Nothing on-chain is mocked; every button sends a real testnet transaction. What is simplified:
+  the "old account" that migrates into the vault is the panel's temporary Friendbot-funded fee payer, not a
+  wallet you connect; the demo agent is rule-based (no AI model) and runs in the same tab, with its own fee
+  payer; recipients A, B, C and the "attacker" are fresh testnet accounts the panel creates. The landing page
+  (`/`) and the proof page (`/proof`) are placeholders. The demo script (`npm run demo`) still generates and
+  stores its own keys in `.secrets/`.
 - **How rejected transactions reach the chain.** A simulation of a call the account rejects returns no
   resource footprint, so `submitForced` in `packages/client/src/halyard.ts` builds it by hand: the footprint of
   the same call simulated in recording mode (token balances, the auth entry's nonce) united with the footprint

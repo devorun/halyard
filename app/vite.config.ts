@@ -13,9 +13,13 @@ const securityHeaders = Object.fromEntries(vercel.headers[0].headers.map((h) => 
 
 export default defineConfig({
   plugins: [react()],
+  // .env / .env.example live at the repository root.
+  envDir: "..",
   build: {
     target: "es2022",
     sourcemap: false,
+    // Never inline assets as data: URIs (the CSP allows fonts and scripts from self only).
+    assetsInlineLimit: 0,
     // The /app chunk carries the Stellar SDK and ML-DSA; it is loaded only on /app.
     chunkSizeWarningLimit: 1500,
   },
