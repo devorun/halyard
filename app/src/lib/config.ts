@@ -1,19 +1,15 @@
-// Public, non-secret panel configuration. Every value can be overridden with a VITE_ variable
-// at build time (see .env.example); the defaults are the reference testnet deployment
-// (docs/proof/latest.json, run 2026-12-14T23-14-26Z).
+// Public, non-secret panel configuration. The defaults come from config/testnet.json in the repository
+// (generated from the reference run in docs/proof/latest.json by `npm run config:gen`), so a build needs
+// no environment variables. Each value can still be overridden with an optional VITE_ variable at build
+// time (see .env.example).
 import { Asset } from "@stellar/stellar-sdk";
 import { TESTNET_PASSPHRASE, type NetworkConfig } from "../../../packages/client/src/index.ts";
+import testnet from "../../../config/testnet.json";
 
-const env = import.meta.env;
+if (testnet.network.passphrase !== TESTNET_PASSPHRASE) throw new Error("config/testnet.json: Halyard is testnet only");
 
-export const REFERENCE = {
-  runId: "2026-12-14T23-14-26Z",
-  mldsaVerifier: "CAM3WAGHLTZ7PGJA26VUN3BAXZ5CHFCLNMB65HZDB6CU7NJK6RDKLVHV",
-  ed25519Verifier: "CAJ3M6BYG7BN5J2RRGRNYNOI72S4DGBX7FOJS7ELMSQXYQXVKNJAR4HL",
-  spendingLimitPolicy: "CDE2GYP4ZM3DS2IYUTGB6Q4GEXSFRSOLC2SEJ6SDTU5BRVYMTCJETU5R",
-  allowlistPolicy: "CCXBRDZTPWH6IFKRSPOEJFPLYNTGYLYNLK4BPJVMECHRBNCS4ZKVMPFX",
-  accountWasmHash: "e5eefebe1b18abfe248563c4d03df8f452cb96fc1b1b32459fe6bb8855cce198",
-} as const;
+/** The reference deployment the panel reuses (shared verifiers and policies, account wasm hash). */
+export const REFERENCE = testnet.reference;
 
 export interface PanelConfig {
   readonly network: NetworkConfig;
@@ -27,17 +23,22 @@ export interface PanelConfig {
   readonly token: string;
 }
 
-export const config: PanelConfig = {
-  network: {
-    rpcUrl: env.VITE_RPC_URL || "https://soroban-testnet.stellar.org",
-    passphrase: TESTNET_PASSPHRASE,
-    friendbotUrl: env.VITE_FRIENDBOT_URL || "https://friendbot.stellar.org",
-    horizonUrl: env.VITE_HORIZON_URL || "https://horizon-testnet.stellar.org",
-  },
-  mldsaVerifier: env.VITE_MLDSA_VERIFIER || REFERENCE.mldsaVerifier,
-  ed25519Verifier: env.VITE_ED25519_VERIFIER || REFERENCE.ed25519Verifier,
-  spendingLimitPolicy: env.VITE_SPENDING_LIMIT_POLICY || REFERENCE.spendingLimitPolicy,
-  allowlistPolicy: env.VITE_ALLOWLIST_POLICY || REFERENCE.allowlistPolicy,
-  accountWasmHash: env.VITE_ACCOUNT_WASM_HASH || REFERENCE.accountWasmHash,
-  token: Asset.native().contractId(TESTNET_PASSPHRASE),
-};
+/** config/testnet.json, with any non-empty VITE_ value taking precedence. */
+export function panelConfig(env: ImportMetaEnv): PanelConfig {
+  return {
+    network: {
+      rpcUrl: env.VITE_RPC_URL || testnet.network.rpcUrl,
+      passphrase: TESTNET_PASSPHRASE,
+      friendbotUrl: env.VITE_FRIENDBOT_URL || testnet.network.friendbotUrl,
+      horizonUrl: env.VITE_HORIZON_URL || testnet.network.horizonUrl,
+    },
+    mldsaVerifier: env.VITE_MLDSA_VERIFIER || REFERENCE.mldsaVerifier,
+    ed25519Verifier: env.VITE_ED25519_VERIFIER || REFERENCE.ed25519Verifier,
+    spendingLimitPolicy: env.VITE_SPENDING_LIMIT_POLICY || REFERENCE.spendingLimitPolicy,
+    allowlistPolicy: env.VITE_ALLOWLIST_POLICY || REFERENCE.allowlistPolicy,
+    accountWasmHash: env.VITE_ACCOUNT_WASM_HASH || REFERENCE.accountWasmHash,
+    token: Asset.native().contractId(TESTNET_PASSPHRASE),
+  };
+}
+
+export const config: PanelConfig = panelConfig(import.meta.env);

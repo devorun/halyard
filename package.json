@@ -11,6 +11,8 @@
     "demo": "node --env-file-if-exists=.env scripts/demo.ts",
     "proof:verify": "node --env-file-if-exists=.env scripts/verify-proof.ts",
     "proof:readme": "node scripts/proof-readme.ts",
+    "config:gen": "node scripts/config-gen.ts",
+    "config:check": "node scripts/config-gen.ts --check",
     "spike": "node scripts/spike/spike.ts",
     "test:digest": "node --test packages/client/test/digest.test.ts",
     "test:client": "node --test packages/client/test/client.test.ts",

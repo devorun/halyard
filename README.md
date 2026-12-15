@@ -76,11 +76,15 @@ npm run app:test        # Vitest: backup encryption, minutes → ledgers, error 
 npm run app:typecheck
 ```
 
-Configuration (all optional, all public; see `.env.example`): `VITE_RPC_URL`, `VITE_HORIZON_URL`,
-`VITE_FRIENDBOT_URL`, `VITE_MLDSA_VERIFIER`, `VITE_ED25519_VERIFIER`, `VITE_SPENDING_LIMIT_POLICY`,
-`VITE_ALLOWLIST_POLICY`, `VITE_ACCOUNT_WASM_HASH`. Defaults are the reference deployment below: the shared
-verifiers and policies are reused, and each user's vault is a new instance of the account wasm already on the
-ledger. If you change the RPC, Horizon or Friendbot URL, change `connect-src` in `vercel.json` too.
+Configuration: the panel reads [config/testnet.json](config/testnet.json) at build time (public: contract IDs,
+the account wasm hash, RPC, Horizon and Friendbot URLs, the testnet passphrase), so a build needs no
+environment variables. The file is generated from the reference run below by `npm run config:gen`;
+`npm run config:check` fails if it is stale or if `connect-src` in `vercel.json` misses one of the URLs.
+Optional build-time overrides (see `.env.example`): `VITE_RPC_URL`, `VITE_HORIZON_URL`, `VITE_FRIENDBOT_URL`,
+`VITE_MLDSA_VERIFIER`, `VITE_ED25519_VERIFIER`, `VITE_SPENDING_LIMIT_POLICY`, `VITE_ALLOWLIST_POLICY`,
+`VITE_ACCOUNT_WASM_HASH`. The shared verifiers and policies are reused, and each user's vault is a new
+instance of the account wasm already on the ledger. If you change the RPC, Horizon or Friendbot URL, change
+`connect-src` in `vercel.json` too.
 
 How it handles keys: the ML-DSA-65 seed, the fee payer and the demo agent key exist only in the tab's memory;
 nothing goes to localStorage, a server, a log or a URL. Reloading the page forgets them, and the panel says so.

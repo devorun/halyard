@@ -1,0 +1,46 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, test } from "vitest";
+import { panelConfig, REFERENCE } from "./config.ts";
+
+const root = new URL("../../../", import.meta.url);
+const read = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
+
+describe("public config", () => {
+  test("no environment variables: values come from config/testnet.json", () => {
+    const c = panelConfig({} as ImportMetaEnv);
+    const file = read("config/testnet.json");
+    expect(c.network.rpcUrl).toBe(file.network.rpcUrl);
+    expect(c.network.horizonUrl).toBe(file.network.horizonUrl);
+    expect(c.network.friendbotUrl).toBe(file.network.friendbotUrl);
+    expect(c.network.passphrase).toBe(file.network.passphrase);
+    expect(c.mldsaVerifier).toBe(file.reference.mldsaVerifier);
+    expect(c.accountWasmHash).toBe(file.reference.accountWasmHash);
+  });
+
+  test("empty VITE_ values fall back, non-empty ones override", () => {
+    const other = "CA".padEnd(56, "A");
+    const c = panelConfig({ VITE_MLDSA_VERIFIER: "", VITE_ALLOWLIST_POLICY: other } as ImportMetaEnv);
+    expect(c.mldsaVerifier).toBe(REFERENCE.mldsaVerifier);
+    expect(c.allowlistPolicy).toBe(other);
+  });
+
+  test("config/testnet.json matches the reference run in docs/proof/latest.json", () => {
+    const proof = read("docs/proof/latest.json");
+    expect(REFERENCE.runId).toBe(proof.runId);
+    expect(REFERENCE.mldsaVerifier).toBe(proof.contracts.mldsaVerifier);
+    expect(REFERENCE.ed25519Verifier).toBe(proof.contracts.ed25519Verifier);
+    expect(REFERENCE.spendingLimitPolicy).toBe(proof.contracts.spendingLimitPolicy);
+    expect(REFERENCE.allowlistPolicy).toBe(proof.contracts.allowlistPolicy);
+    expect(REFERENCE.accountWasmHash).toBe(proof.wasm.account.hash);
+  });
+
+  test("vercel.json connect-src lists the RPC, Horizon and Friendbot origins", () => {
+    const vercel = read("vercel.json");
+    const csp: string = vercel.headers[0].headers.find((h: { key: string }) => h.key === "Content-Security-Policy").value;
+    const connect = csp.split(";").map((d) => d.trim()).find((d) => d.startsWith("connect-src"))!.split(/\s+/);
+    const c = panelConfig({} as ImportMetaEnv);
+    for (const url of [c.network.rpcUrl, c.network.horizonUrl, c.network.friendbotUrl]) {
+      expect(connect).toContain(new URL(url).origin);
+    }
+  });
+});
