@@ -1,6 +1,6 @@
 # HANDOFF
 
-Written 2026-12-15 at the end of session 4 (day 4 done: web panel).
+Written 2026-12-15 at the end of session 4 (day 4 done: web panel); updated after day 4.5 (pre-deploy fixes).
 Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md` and `docs/SPIKE.md` first.
 
 ## Done
@@ -24,7 +24,21 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md` and `d
   ❌ 3221 `8db6358f…`, ❌ stolen key `e2500717…`, ❌ 13 `30dd0288…`, revoke `558fda17…`, ❌ 3000 `250af3b7…`.
   Backup → restore in a second tab worked; a wrong password gave the right message.
 
+- **Day 4.5** (pre-deploy fixes, no new features), all pushed:
+  - `d5b62a1`: public `config/testnet.json` (reference IDs, account wasm hash, RPC / Horizon / Friendbot URLs,
+    passphrase) generated from `docs/proof/latest.json` by `npm run config:gen`; `npm run config:check` and a
+    Vitest file guard it against `latest.json` and `vercel.json` `connect-src`. `VITE_` = optional overrides; a
+    clean clone builds with `env -i` (no variables at all).
+  - `d338168`: `npm run demo -- --regression` writes only `docs/proof/regression-<run id>.json`; first regression
+    run after the client refactor (`regression-2026-12-15T10-23-00Z.json`) 26/26. Panel e2e record
+    `docs/proof/panel-e2e-2026-12-15.json`; `proof:verify` accepts it and checks ❌ error codes via the RPC.
+  - `60fe266`: CLAUDE.md rule: no dev server on 0.0.0.0 / no open port without asking the owner.
+  - `b73705f`: `docs/WEB_PLAN.md` Vercel root note. The owner's own plan text has not reached a session yet;
+    the day-4 draft is still the main text.
+
 ## Next steps (wait for the owner's brief)
+
+- Replace the main text of `docs/WEB_PLAN.md` with the owner's plan when it arrives (keep the 7 additions).
 
 - Landing page (`/`) and proof page (`/proof`, reads `docs/proof/latest.json`, live Horizon check, falls back to
   "testnet data cannot be reached").
@@ -39,22 +53,29 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md` and `d
 ```sh
 # WSL Ubuntu, in ~/halyard
 npm install
-npm run app:dev -- --host 0.0.0.0 --port 5391   # see "Open issues" for why --host
-npm run app:build && npm run preview -w app -- --host 0.0.0.0 --port 4391   # production build + CSP headers
+npm run app:dev                                 # localhost only; 0.0.0.0 needs the owner's OK (CLAUDE.md)
+npm run app:build && npm run preview -w app     # production build + CSP headers (localhost)
+npm run config:gen / config:check               # public panel config from docs/proof/latest.json
 npm run app:test && npm run app:typecheck
 npm run test:digest && npm run test:client && npm run typecheck
 (cd contracts && cargo test)                    # 5 + 14 + 27
 (cd contracts/mldsa-verifier && cargo test)     # 11 + 1
-npm run demo / proof:verify / proof:readme      # unchanged from day 3
+npm run demo / proof:verify / proof:readme      # demo rewrites latest.json; then config:gen + proof:readme
+npm run demo -- --regression                    # writes only docs/proof/regression-<run id>.json
+npm run proof:verify -- docs/proof/panel-e2e-2026-12-15.json
 ```
 
 ## Open issues
 
 - **WSL networking** here is `virtioproxy`: binding Vite to `127.0.0.1` or `localhost` fails with EADDRINUSE,
-  `--host 0.0.0.0` works (and also exposes the dev server on the LAN while it runs).
-- **`npm run demo` was not re-run after the client refactor** (it would overwrite `docs/proof/latest.json`).
-  Typecheck and unit tests pass. If the demo is re-run, the panel defaults in `app/src/lib/config.ts` still point
-  at the 2026-12-14T23-14-26Z reference run; update both together if the reference changes.
+  only `--host 0.0.0.0` worked on day 4, and that exposes the dev server on the LAN. The CLAUDE.md rule now
+  forbids it without the owner's OK: if localhost fails, stop and ask.
+- The reference run is still 2026-12-14T23-14-26Z. A plain `npm run demo` replaces it: then run
+  `npm run config:gen` (the Vitest config test fails until you do) and `npm run proof:readme`.
+- Stolen-key transfer to the attacker: 15 in the reference run and the panel run, 3221 in the regression run;
+  the demo accepts either (both policies refuse; which one reports first is not fixed).
+- `proof:verify` error-code check depends on the public RPC's retention window (about a week); older
+  transactions are reported as "not checked" and Horizon remains the check of record.
 - `/app` chunk is ~645 kB (140 kB gzip): Stellar SDK + ML-DSA. The landing chunk does not load it.
 - The panel's "old account" is its own temporary fee payer (no wallet connection, by design for day 4).
 - `app/.gitkeep` is still there (harmless; removal was left to the owner).
