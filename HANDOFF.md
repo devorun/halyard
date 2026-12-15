@@ -1,6 +1,9 @@
 # HANDOFF
 
-Written 2026-12-15 at the end of session 4 (day 4 done: web panel); updated after day 4.5 (pre-deploy fixes).
+Written 2026-12-15 at the end of session 4 (day 4 done: web panel); updated after day 4.5 (pre-deploy fixes)
+and after the first Vercel deploy.
+
+**Live site:** https://halyard-stellar.vercel.app (production = `main`).
 Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md` and `docs/SPIKE.md` first.
 
 ## Done
@@ -33,17 +36,23 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md` and `d
     run after the client refactor (`regression-2026-12-15T10-23-00Z.json`) 26/26. Panel e2e record
     `docs/proof/panel-e2e-2026-12-15.json`; `proof:verify` accepts it and checks ❌ error codes via the RPC.
   - `60fe266`: CLAUDE.md rule: no dev server on 0.0.0.0 / no open port without asking the owner.
-  - `b73705f`: `docs/WEB_PLAN.md` Vercel root note. The owner's own plan text has not reached a session yet;
-    the day-4 draft is still the main text.
+  - `b73705f`: `docs/WEB_PLAN.md` Vercel root note.
+  - `67519d2`: the owner's web plan is now the main text of `docs/WEB_PLAN.md`; the day-4 notes are kept under
+    "Ekler" (7 additions, config, panel decisions) and win where they differ from the main text.
 
-## Next steps (wait for the owner's brief)
+- **Vercel** (free Hobby plan, project `halyard-stellar`, team `devorun`): root directory = repo root, build
+  and output from `vercel.json`, no environment variables. Connected to `devorun/halyard` on GitHub: every
+  push to `main` deploys to production, pull requests get preview deploys. `/`, `/app`, `/proof` return 200
+  (SPA rewrite); CSP, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, X-Frame-Options and COOP
+  are served as set in `vercel.json`; the panel loads on the live site with no console errors.
 
-- Replace the main text of `docs/WEB_PLAN.md` with the owner's plan when it arrives (keep the 7 additions).
+## Next steps
 
 - Landing page (`/`) and proof page (`/proof`, reads `docs/proof/latest.json`, live Horizon check, falls back to
   "testnet data cannot be reached").
-- Owner: connect Vercel to the GitHub repo once (free plan, root directory = repo root; `vercel.json` sets
-  build and output). Then check the CSP on a Vercel preview deploy.
+- Test every CSP change on a Vercel preview deploy (open a PR) before merging to `main`.
+- Post-deploy checks from `docs/WEB_PLAN.md` (KONTROL): private window and mobile, console, every `/proof`
+  link, Network tab.
 - Before writing a CAP number for ML-DSA on the site, check it against the CAP text.
 - Demo video (then add `https://www.youtube-nocookie.com` to `frame-src`).
 - Consider extending the TTL of the shared reference contracts and the account wasm before judging.
@@ -67,6 +76,11 @@ npm run proof:verify -- docs/proof/panel-e2e-2026-12-15.json
 
 ## Open issues
 
+- Vercel CLI (`npx vercel@69.2.0`, logged in through the browser) is linked in `~/halyard/.vercel/`
+  (gitignored). Do not run `vercel deploy` from the working tree: it would upload ignored files such as
+  `.secrets/`. Deploys come from GitHub pushes; a manual deploy, if ever needed, goes from a clean
+  `git clone` with `.vercel/project.json` copied in. `vercel link` also writes `.env.local` (OIDC token):
+  delete it unopened.
 - **WSL networking** here is `virtioproxy`: binding Vite to `127.0.0.1` or `localhost` fails with EADDRINUSE,
   only `--host 0.0.0.0` worked on day 4, and that exposes the dev server on the LAN. The CLAUDE.md rule now
   forbids it without the owner's OK: if localhost fails, stop and ask.

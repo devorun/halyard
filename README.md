@@ -1,5 +1,7 @@
 # Halyard
 
+**Live site (Stellar testnet):** https://halyard-stellar.vercel.app (`/` · `/app` panel · `/proof`)
+
 > Testnet only. Not audited. Not for real funds.
 >
 > Work in progress.

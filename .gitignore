@@ -19,3 +19,6 @@ test_snapshots/
 
 # Partial output of a demo run that stopped early
 docs/proof/failed-run.json
+
+# Vercel CLI project link (local only)
+.vercel/
