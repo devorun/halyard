@@ -1,8 +1,10 @@
-// Vite config for the Halyard panel. `vite preview` serves the same security headers as
-// vercel.json, so the CSP can be checked locally before a Vercel preview deploy.
-import { readFileSync } from "node:fs";
+// Vite config for the Halyard site. `vite preview` serves the same security headers as vercel.json, so
+// the CSP can be checked locally before a Vercel preview deploy.
+import { readdirSync, readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
+import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import { demoRun, panelRun, summary } from "./src/lib/proof-runs.ts";
 
 interface VercelJson {
   headers: { source: string; headers: { key: string; value: string }[] }[];
@@ -11,8 +13,46 @@ interface VercelJson {
 const vercel = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8")) as VercelJson;
 const securityHeaders = Object.fromEntries(vercel.headers[0].headers.map((h) => [h.key, h.value]));
 
+const proofDir = new URL("../docs/proof/", import.meta.url);
+const readProof = (name: string) => JSON.parse(readFileSync(new URL(name, proofDir), "utf8"));
+const newest = (prefix: string) =>
+  readdirSync(proofDir)
+    .filter((f) => f.startsWith(prefix) && f.endsWith(".json"))
+    .sort()
+    .at(-1);
+
+/**
+ * Build-time proof data from docs/proof/: `virtual:proof-summary` (landing page: summary and the
+ * hero feed, a few kB) and `virtual:proof-runs` (the /proof page: every row of the reference, regression
+ * and panel e2e runs). The pages never import the raw records or the Stellar SDK.
+ */
+function proofData(): Plugin {
+  const ids = { summary: "virtual:proof-summary", runs: "virtual:proof-runs" };
+  return {
+    name: "halyard-proof-data",
+    resolveId(id) {
+      return id === ids.summary || id === ids.runs ? `\0${id}` : null;
+    },
+    load(id) {
+      if (id === `\0${ids.summary}`) {
+        this.addWatchFile(new URL("latest.json", proofDir).pathname);
+        return `export default ${JSON.stringify(summary(readProof("latest.json"), "latest.json"))};`;
+      }
+      if (id === `\0${ids.runs}`) {
+        const runs = [demoRun(readProof("latest.json"), "reference", "latest.json")];
+        const reg = newest("regression-");
+        if (reg) runs.push(demoRun(readProof(reg), "regression", reg));
+        const panel = newest("panel-e2e-");
+        if (panel) runs.push(panelRun(readProof(panel), panel));
+        return `export default ${JSON.stringify(runs)};`;
+      }
+      return null;
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), proofData()],
   // .env / .env.example live at the repository root.
   envDir: "..",
   build: {

@@ -1,0 +1,187 @@
+# Halyard design system
+
+Day 5. One system for the landing page (`/`), the proof page (`/proof`) and the panel (`/app`). Dark, quiet,
+precise: a security product that shows real testnet data, not a template. Every number and hash on the site
+comes from `docs/proof/*.json`, `docs/SPIKE.md` or a live testnet read.
+
+Source of truth in code: `app/src/styles/tokens.css` (tokens), `app/src/styles/base.css` (reset, type,
+components), `app/src/styles/site.css` (landing and proof sections), `app/src/panel/panel.css` (panel only, ships
+in the `/app` chunk). The brand symbol lives in one file, `app/src/brand/symbol.ts`; the header, the favicons, the
+apple-touch icon and the Open Graph image are generated from it (`npm run brand:gen`).
+
+## 1. Colour tokens
+
+| Token | Value | Use | Contrast on `--bg` |
+|---|---|---|---|
+| `--bg` | `#0A0B0D` | page background | — |
+| `--surface` | `#111317` | cards, table, header on scroll | — |
+| `--surface-2` | `#16191E` | inputs, hover rows, code blocks | — |
+| `--border` | `rgba(255,255,255,0.08)` | 1 px card and divider lines | — |
+| `--border-strong` | `rgba(255,255,255,0.14)` | hover borders, inputs | — |
+| `--text` | `#F5F7F8` | primary text, H2 first sentence | 18.4 : 1 |
+| `--text-2` | `#8A9099` | secondary text, H2 second sentence, labels | 6.1 : 1 (5.8 : 1 on `--surface`) |
+| `--accent` | `#2DD4BF` | the one brand colour: links, focus ring, highlight word, symbol | 10.5 : 1 |
+| `--accent-hover` | `#5EEAD4` | hover tone of accent | 13.6 : 1 |
+| `--accent-ink` | `#04201C` | text on accent fills | 9.9 : 1 on `--accent` |
+| `--accent-soft` | `rgba(45,212,191,0.10)` | accent tints (badges, selected tab) | — |
+| `--ok` | `#34D399` (emerald) | ✅ meaning only | 10.2 : 1 |
+| `--bad` | `#FB7185` (rose) | ❌ meaning only | 7.3 : 1 |
+| `--warn` | `#FBBF24` | the "keys live in memory" warning only | 11.5 : 1 |
+
+Rules: one accent. Emerald and rose appear only next to an on-chain result (✅ / ❌) or an error, never as
+decoration. No gradients except the hero's radial fade (accent at ≤ 8 % opacity). Light pill buttons on the dark
+background (`--text` fill, `--bg` text) are the primary call to action; the accent is not used as a large fill.
+
+## 2. Typography
+
+- **Inter Variable** (self-hosted, `@fontsource-variable/inter`, OFL) for body and headings.
+- **JetBrains Mono** 400 (self-hosted, OFL) for hashes, addresses, contract IDs, numbers in tables, code.
+- `font-feature-settings: "cv11", "ss01"` off; tabular numbers (`font-variant-numeric: tabular-nums`) in tables
+  and the number band.
+
+| Role | Size | Weight | Line height | Tracking |
+|---|---|---|---|---|
+| H1 | `clamp(40px, 6vw, 72px)` | 600 | 1.04 | -0.02em (-0.03em above 64 px) |
+| H2 (two-tone) | `clamp(28px, 3.5vw, 44px)` | 600 | 1.12 | -0.02em |
+| H3 | 18 px | 600 | 1.35 | -0.01em |
+| Body large (hero sub) | 18–20 px | 400 | 1.55 | 0 |
+| Body | 15 px | 400 | 1.6 | 0 |
+| Small | 13 px | 400 | 1.5 | 0 |
+| Eyebrow / section label | 12 px mono | 500 | 1.4 | 0.14em, uppercase |
+| Big number | `clamp(40px, 5vw, 64px)` | 600 | 1 | -0.03em |
+| Mono data | 13 px | 400 | 1.5 | 0 |
+
+**Two-tone H2:** `<h2>Limits live on-chain. <span class="tone">The agent cannot change them.</span></h2>`: the
+first sentence in `--text`, the second in `--text-2`.
+
+## 3. Spacing, layout, radius
+
+- Spacing scale (px): 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96, 120, 160 (`--s-1` … `--s-14`).
+- Container: `max-width: 1200px`, side padding 24 px (16 px under 480 px).
+- Section rhythm: `padding-block: 140px` desktop, `120px` at ≤ 1024 px, `80px` at ≤ 640 px.
+- Grid: 12 columns conceptually; in practice CSS grid with `gap: 16px` (cards) or `24px` (sections).
+- Radius: `--r-sm 8px` (inputs, small buttons, tags), `--r-md 12px` (cards), `--r-lg 16px` (hero product
+  card, large panels), `--r-pill 999px` (pill buttons, badges).
+- Cards: `--surface`, 1 px `--border`, `--r-md`, padding 24 px (20 px mobile). No shadows except the hero
+  product card (`0 30px 80px -40px rgba(0,0,0,.8)`).
+
+## 4. Motion
+
+- Transitions: 150 ms (colour, border), 200 ms (background), 250 ms (transform). Easing `cubic-bezier(.2,.7,.2,1)`.
+- Reveal on scroll: `.reveal` starts at `opacity 0; translateY(12px)` and becomes visible in 500 ms ease-out when
+  an IntersectionObserver sees it (threshold 0.15, once). No scroll-jacking, no parallax.
+- Hero transaction feed: one new card every 2.4 s, slides in from 8 px below in 400 ms; the list keeps 5 cards.
+  It pauses on hover and focus, and when the tab is hidden.
+- `prefers-reduced-motion: reduce`: no reveal (content visible), no feed animation (static list of the same
+  steps), no smooth scroll, spinner stays.
+- No animation library.
+
+## 5. Components
+
+| Component | Where | Notes |
+|---|---|---|
+| `Header` | all routes | wordmark + symbol, nav (Overview, Panel, Proof, GitHub), TESTNET badge; sticky, blurred `--bg` at 80 % after 8 px scroll |
+| `Footer` | all routes | GitHub, MIT, "Built for Stellar Hacks: Full Orbit", attributions |
+| `Symbol` / `Wordmark` | header, footer | SVG from `brand/symbol.ts`; wordmark is live Inter text, not an image |
+| `Button` | everywhere | `primary` (light pill), `secondary` (outline pill), `ghost`, `danger`; sizes `md`, `sm`; same classes as panel buttons |
+| `Badge` | hero, header, tables | `testnet` (accent, dot), `ok`, `bad`, neutral |
+| `Eyebrow` | each section | mono uppercase label above H2 |
+| `SectionHead` | each section | eyebrow + two-tone H2 + optional lede |
+| `Card` | everywhere | surface card; `.card-hover` lifts border on hover |
+| `FeatureCard` | problem section | lucide icon in a 36 px tinted square, title, text, optional source link |
+| `TxCard` | hero feed, live status | ✅/❌ mark, action, amount, short recipient, reason code, mono hash → stellar.expert |
+| `Hash` | proof, technical, panel | mono, shortened `abcd1234…wxyz`, full value in `title` and copy button |
+| `CopyButton` | hashes, contract IDs | `navigator.clipboard`, "Copied" state for 1.5 s, `aria-live` |
+| `Stat` | number band | big number + mono label + source link |
+| `Skeleton` | live status | shimmering block (static under reduced motion) |
+| `Tabs` | proof | roving tabindex, arrow keys, `role="tablist"` |
+| `Segmented` | proof filter | All / ✅ only / ❌ only (`aria-pressed`) |
+| `DataTable` → cards | proof | table ≥ 768 px; each row becomes a card below |
+| `Field`, `FileField` | panel | label + input; `FileField` hides the native input behind a "Choose backup file" button and shows the file name |
+| `Banner` | panel | warn / bad / info |
+| `StepList`, `Result` | panel | unchanged behaviour, restyled |
+
+Focus: every interactive element gets `outline: 2px solid var(--accent); outline-offset: 2px` on
+`:focus-visible`. Skip link "Skip to content" first in the tab order.
+
+## 6. Sections of `/` (ASCII sketches)
+
+```
+1 HERO
+┌──────────────────────────────────────────────────────────────────────┐
+│ [◢ Halyard]   Overview  Panel  Proof  GitHub            ● TESTNET    │
+│ · · · · · · · faint grid, radial fade from top-right · · · · · · · · │
+│ ● TESTNET · Stellar Protocol 30          ┌─ Live from the proof run ┐│
+│ Give your AI agent                       │ ✅ Agent pays A   20 XLM ││
+│ a budget, not your keys.                 │    GAON…H5TV  6253301 ↗  ││
+│ (“budget” in teal)                       │ ❌ Pays C 5 XLM          ││
+│ sub: a vault owned by an ML-DSA-65 key…  │    15 RecipientNotAllowed││
+│ ( Try the live demo )  ( See proof → )   │ ❌ Stolen key: 955 XLM   ││
+│                                          │    3221 SpendingLimit…   ││
+│                                          └──────────────────────────┘│
+└──────────────────────────────────────────────────────────────────────┘
+2 TRUST LINE   Protocol 30 · OpenZeppelin smart accounts · ML-DSA-65 (FIPS 204)
+
+3 PROBLEM      EYEBROW  /  two-tone H2
+┌───────────────┐ ┌───────────────┐ ┌───────────────┐
+│ [key]  title  │ │ [clock] NIST  │ │ [flame] stolen│
+│ text          │ │ IR 8547 ↗     │ │ key text      │
+└───────────────┘ └───────────────┘ └───────────────┘
+
+4 HOW IT WORKS (desktop: sticky diagram left, steps scroll right)
+┌──────────────────────────┐   01 Vault        ← active step: text --text,
+│   [sticky SVG diagram]   │   02 Limited right   others --text-2;
+│  owner ─▶ vault ─▶ agent │   03 Revoke with one signature
+│  highlights current step │   (mobile: diagram on top, steps stacked)
+└──────────────────────────┘
+
+5 NUMBERS     ┌────────┬────────┬────────┬────────┐
+              │  19    │   7    │ 3,309  │ 1.2 %  │
+              │ STEPS  │ ATTACKS│ BYTES  │ CPU    │  each → source
+              └────────┴────────┴────────┴────────┘
+
+6 LIVE STATUS  ┌ vault balance ┐┌ agent budget left ┐┌ recent tx ──────┐
+               │ skeleton→data ││ skeleton→data     ││ list (Horizon)  │
+               └───────────────┘└───────────────────┘└─────────────────┘
+               error → "Testnet data cannot be reached" + link to /proof
+
+7 TRY IT BAND  ┌──────── Create a vault in 20 seconds. ( Open the panel ) ────────┐
+
+8 TECHNICAL    two columns: stack list (CAP-87 …) | contract IDs (mono, copy, ↗)
+
+9 HONESTY      bordered note: Testnet only. Not audited. Not for real funds. + bullets
+
+10 FOOTER      symbol · GitHub · MIT · Built for Stellar Hacks: Full Orbit · attributions
+```
+
+No video section until a video exists (no empty box).
+
+## 7. `/proof`
+
+```
+EYEBROW ON-CHAIN PROOF / two-tone H2
+[ Reference run | Regression run | Panel e2e ]           (tabs)
+┌ run info: run ID · date · network · result 26/26 · contracts (mono, copy, ↗) ┐
+[ All | ✅ only | ❌ only ]                                  (filter)
+┌──┬───────────────┬──────┬──────┬──────────────────┬──────────────┬────────┬──────┐
+│ #│ step          │ exp. │ act. │ reason / code    │ tx hash  ⧉ ↗ │ ledger │ time │
+└──┴───────────────┴──────┴──────┴──────────────────┴──────────────┴────────┴──────┘
+mobile: one card per row: "#19 ❌ expected ❌" / step / reason / hash / ledger · time
+```
+
+Data is imported at build time from `docs/proof/latest.json`, `regression-*.json` and `panel-e2e-*.json`
+(JSON only, no SDK). The panel e2e record has no per-step "actual" field; the page shows its expected result and
+error code and says so (checked with `npm run proof:verify`).
+
+## 8. `/app`
+
+Same tokens and components; the flows, texts and behaviour stay as built on day 4. Cards, buttons, inputs, banners,
+step lists and results take the new classes. The restore form's file input is visually hidden and driven by a
+"Choose backup file" button (a `<label>` bound to the input, keyboard reachable) that shows the chosen file name.
+
+## 9. Weight budget
+
+- The landing route ships React, React Router, the route code and inline SVG icons. No Stellar SDK, no ML-DSA,
+  no `packages/client` import: live status uses plain `fetch` JSON-RPC (`getLatestLedger`, `simulateTransaction`
+  is not needed) and Horizon REST.
+- The panel CSS ships in the panel chunk.

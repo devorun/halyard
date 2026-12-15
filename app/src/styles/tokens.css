@@ -1,0 +1,80 @@
+/* Halyard design tokens. See docs/DESIGN.md. Every colour pair used for text passes WCAG AA. */
+:root {
+  /* colour */
+  --bg: #0a0b0d;
+  --surface: #111317;
+  --surface-2: #16191e;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text: #f5f7f8;
+  --text-2: #8a9099;
+  --accent: #2dd4bf;
+  --accent-hover: #5eead4;
+  --accent-ink: #04201c;
+  --accent-soft: rgba(45, 212, 191, 0.1);
+  --accent-line: rgba(45, 212, 191, 0.35);
+  --ok: #34d399;
+  --ok-soft: rgba(52, 211, 153, 0.1);
+  --bad: #fb7185;
+  --bad-soft: rgba(251, 113, 133, 0.1);
+  --bad-line: rgba(251, 113, 133, 0.35);
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, 0.08);
+  --warn-line: rgba(251, 191, 36, 0.3);
+
+  /* type */
+  --sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --fs-h1: clamp(40px, 6vw, 72px);
+  --fs-h2: clamp(28px, 3.5vw, 44px);
+  --fs-h3: 18px;
+  --fs-lead: clamp(17px, 1.6vw, 20px);
+  --fs-body: 15px;
+  --fs-small: 13px;
+  --fs-label: 12px;
+  --fs-stat: clamp(40px, 5vw, 64px);
+
+  /* spacing scale */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 32px;
+  --s-8: 40px;
+  --s-9: 48px;
+  --s-10: 64px;
+  --s-11: 80px;
+  --s-12: 96px;
+  --s-13: 120px;
+  --s-14: 160px;
+  --section: 140px;
+  --container: 1200px;
+  --gutter: 24px;
+
+  /* radius */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-pill: 999px;
+
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --t-fast: 150ms;
+  --t-mid: 200ms;
+  --t-slow: 250ms;
+  --t-reveal: 500ms;
+
+  color-scheme: dark;
+}
+
+@media (max-width: 1024px) {
+  :root { --section: 120px; }
+}
+@media (max-width: 640px) {
+  :root { --section: 80px; --gutter: 20px; }
+}
+@media (max-width: 480px) {
+  :root { --gutter: 16px; }
+}

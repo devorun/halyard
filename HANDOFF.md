@@ -1,10 +1,10 @@
 # HANDOFF
 
-Written 2026-12-15 at the end of session 4 (day 4 done: web panel); updated after day 4.5 (pre-deploy fixes)
-and after the first Vercel deploy.
+Written 2026-12-15 at the end of session 4 (day 4 done: web panel); updated after day 4.5 (pre-deploy fixes),
+after the first Vercel deploy and after day 5 (design, branch `design/site`, PR #1, not merged yet).
 
 **Live site:** https://halyard-stellar.vercel.app (production = `main`).
-Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md` and `docs/SPIKE.md` first.
+Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs/DESIGN.md` and `docs/SPIKE.md` first.
 
 ## Done
 
@@ -46,14 +46,32 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md` and `d
   (SPA rewrite); CSP, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, X-Frame-Options and COOP
   are served as set in `vercel.json`; the panel loads on the live site with no console errors.
 
+- **Day 5** (design, branch `design/site`, PR https://github.com/devorun/halyard/pull/1, waiting for the owner's
+  review; merge only on the owner's OK):
+  - `0b5eb09` `docs/DESIGN.md`: tokens, type, spacing, radius, motion, components, ASCII sketches.
+  - `e6af9f6` design system: `app/src/styles/{tokens,base}.css`, header / footer / skip link in `App.tsx`,
+    `site/ui.tsx` (CopyButton, TxHash, AddressId, SectionHead, useReveal); Inter Variable
+    (`@fontsource-variable/inter`); `engines.node` = `22.x` (Vercel build log confirms Node 22).
+  - `f3e40dd` landing: hero replay of the reference run (`site/TxFeed.tsx`), problem cards (NIST IR 8547 final,
+    wording checked against the PDF), sticky diagram (`site/HowItWorks.tsx`), number band, live status
+    (`site/LiveStatus.tsx` + `lib/live.ts`: plain fetch, hand-written XDR for the SAC balance, tested against the
+    SDK in `lib/site.test.ts`), technical (CAP-87 / CAP-84 checked against the CAP files), honesty, try band.
+    Proof data comes from a Vite plugin (`virtual:proof-summary`, `virtual:proof-runs`, built by `lib/proof-runs.ts`).
+  - `4fa9f25` `/proof`: tabs (reference / regression / panel e2e), ✅ / ❌ filter (`?filter=rejected`), cards < 1024 px.
+  - `4ebaed8` panel restyle (`panel/panel.css`, panel chunk only); "Choose backup file" button over a hidden input.
+  - `03423b7` brand: `app/src/brand/symbol.ts` is the one source; `npm run brand:gen` writes the favicon, the
+    symbol SVGs and the HTML sources of `og.png` / `apple-touch-icon.png` (PNG = headless Chromium screenshot, see
+    the script header). Concept PNG kept unchanged in `assets/brand/source/`; provenance in THIRD_PARTY_NOTICES.
+  - Sizes (gzip): landing JS 84.69 kB (placeholder) → 97.50 kB; landing CSS 6.78 kB; `/proof` chunk 8.25 kB;
+    panel 139.17 kB + 1.54 kB CSS. Fonts: Inter Variable latin woff2 ~48 kB instead of three static weights.
+
 ## Next steps
 
-- Landing page (`/`) and proof page (`/proof`, reads `docs/proof/latest.json`, live Horizon check, falls back to
-  "testnet data cannot be reached").
+- Apply the owner's fix list from the PR #1 preview (desktop and mobile), push to `design/site`, re-check the preview.
+- After the owner approves: merge PR #1 to `main` (production deploy), then the KONTROL list below on the live site.
 - Test every CSP change on a Vercel preview deploy (open a PR) before merging to `main`.
 - Post-deploy checks from `docs/WEB_PLAN.md` (KONTROL): private window and mobile, console, every `/proof`
   link, Network tab.
-- Before writing a CAP number for ML-DSA on the site, check it against the CAP text.
 - Demo video (then add `https://www.youtube-nocookie.com` to `frame-src`).
 - Consider extending the TTL of the shared reference contracts and the account wasm before judging.
 
@@ -65,6 +83,7 @@ npm install
 npm run app:dev                                 # localhost only; 0.0.0.0 needs the owner's OK (CLAUDE.md)
 npm run app:build && npm run preview -w app     # production build + CSP headers (localhost)
 npm run config:gen / config:check               # public panel config from docs/proof/latest.json
+npm run brand:gen                               # favicon, symbol SVGs, OG / touch-icon HTML from app/src/brand/symbol.ts
 npm run app:test && npm run app:typecheck
 npm run test:digest && npm run test:client && npm run typecheck
 (cd contracts && cargo test)                    # 5 + 14 + 27
@@ -75,6 +94,13 @@ npm run proof:verify -- docs/proof/panel-e2e-2026-12-15.json
 ```
 
 ## Open issues
+
+- Vercel preview URLs are behind Vercel Authentication (302 to vercel.com/sso): the owner opens them while logged
+  in. Changing that setting is the owner's call.
+- The landing page's "agent budget left" is 0: the reference run revoked its rule, so no live budget exists to read.
+  A live budget would need a vault with an active rule (owner's decision; it means new on-chain actions).
+- Local preview: built site served by a small 127.0.0.1-only static server with the vercel.json headers (Vite on
+  WSL still cannot bind localhost).
 
 - Vercel CLI (`npx vercel@69.2.0`, logged in through the browser) is linked in `~/halyard/.vercel/`
   (gitignored). Do not run `vercel deploy` from the working tree: it would upload ignored files such as

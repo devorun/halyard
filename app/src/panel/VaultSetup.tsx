@@ -1,6 +1,6 @@
 // Step B of the panel: create or restore a vault, migrate XLM into it, encrypted backup.
 import { useState, type FormEvent } from "react";
-import { Download, KeyRound, ShieldCheck, ShieldAlert, Upload, Vault as VaultIcon } from "lucide-react";
+import { Download, FileUp, KeyRound, ShieldCheck, ShieldAlert, Upload, Vault as VaultIcon } from "lucide-react";
 import { formatXlm } from "../../../packages/client/src/index.ts";
 import { MIN_PASSWORD_LENGTH, decryptBackup, encryptBackup, type VaultSecrets } from "../lib/backup.ts";
 import { humanError } from "../lib/errors.ts";
@@ -83,8 +83,14 @@ function RestoreCard({ onRestored, log, disabled }: { onRestored: (v: Vault, s: 
       <p className="muted small">Keys are decrypted in this browser and kept in memory only.</p>
       <form onSubmit={submit}>
         <div className="field">
-          <label htmlFor="restore-file">Backup file</label>
-          <input id="restore-file" type="file" accept="application/json,.json" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          <span className="field-label">Backup file</span>
+          <div className="file-field">
+            <input id="restore-file" type="file" accept="application/json,.json" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <label htmlFor="restore-file" className="btn btn-sm">
+              <FileUp size={14} aria-hidden /> Choose backup file
+            </label>
+            <span className={`file-name${file ? " chosen" : ""}`} aria-live="polite">{file ? file.name : "No file chosen"}</span>
+          </div>
         </div>
         <div className="field">
           <label htmlFor="restore-password">Password</label>

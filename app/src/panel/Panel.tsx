@@ -9,6 +9,7 @@ import { checkTestnet, payerBalance, type Health, type Step, type Vault } from "
 import { AddressLink, Banner, StepList, TxLink } from "./ui.tsx";
 import { AgentSection } from "./AgentSection.tsx";
 import { BackupCard, MigrateCard, StartCard } from "./VaultSetup.tsx";
+import "./panel.css";
 
 interface LogEntry {
   readonly at: string;
@@ -81,10 +82,12 @@ export default function Panel() {
 
   const unreachable = health !== null && !health.ok;
   return (
+    <div className="container panel">
     <div className="stack">
-      <div className="row">
+      <div className="panel-head">
+        <p className="eyebrow">Live demo</p>
         <h1>Panel</h1>
-        <span className="tag accent">Stellar testnet</span>
+        <span className="badge badge-testnet">Stellar testnet</span>
       </div>
 
       {health === null && <p className="muted small">Checking the testnet…</p>}
@@ -156,6 +159,7 @@ export default function Panel() {
           </div>
         </section>
       )}
+    </div>
     </div>
   );
 }

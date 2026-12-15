@@ -14,3 +14,13 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+// Build-time proof data from docs/proof/ (see the halyard-proof-data plugin in vite.config.ts).
+declare module "virtual:proof-summary" {
+  const summary: import("./lib/proof-runs.ts").ProofSummary;
+  export default summary;
+}
+declare module "virtual:proof-runs" {
+  const runs: readonly import("./lib/proof-runs.ts").ProofRun[];
+  export default runs;
+}
