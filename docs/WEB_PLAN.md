@@ -47,8 +47,9 @@ No video, no wallet connection, no x402 on day 4.
 - The ML-DSA key lives in memory only. Encrypted backup with WebCrypto (PBKDF2-SHA256, 600,000 iterations,
   AES-256-GCM); no extra crypto package. No key in localStorage, on a server, in a log or in a URL.
 - Shared contracts (ML-DSA verifier, Ed25519 verifier, both policies) come from the reference deployment. Only the
-  account contract is deployed per user, from its on-chain wasm hash. IDs come from public `VITE_` variables
-  (defaults: the reference run); nothing secret.
+  account contract is deployed per user, from its on-chain wasm hash. IDs, the wasm hash, URLs and the passphrase
+  live in the public `config/testnet.json` (generated from the reference run by `npm run config:gen`); `VITE_`
+  variables are optional overrides only, so Vercel needs no environment variables. Nothing secret.
 - Hosting: Vercel free plan (static build), or any static host.
 
 ## Design language
@@ -70,6 +71,8 @@ Dark theme, one accent colour (teal `#5eead4`), Inter and JetBrains Mono self-ho
    the site.
 6. **Honesty section.** Lists only the dependencies that are really used (check `package.json` and the build).
 7. **Vercel ↔ GitHub.** The owner connects Vercel to the GitHub repository once, personally. No token is shared.
+   The Vercel root directory is the repository root, not `app/`, because the panel imports `packages/client` from
+   outside `app/` and the npm workspace installs `node_modules` at the root.
 
 ## Out of scope (day 4)
 
