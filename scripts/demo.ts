@@ -13,6 +13,10 @@
 // docs/proof/<run id>.json and docs/proof/latest.json. Exit code 1 if any step differs
 // from its expectation.
 //
+// Regression run:  npm run demo -- --regression
+// writes only docs/proof/regression-<run id>.json. latest.json, README.md and the panel
+// config (config/testnet.json) are left untouched.
+//
 // Secrets: generated here, written to .secrets/demo/<run id>.json (mode 0600), never printed.
 import { execFileSync } from "node:child_process";
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
@@ -77,6 +81,9 @@ const ERROR_NAMES: Record<number, string> = {
 
 const log = (...a: unknown[]) => console.log("[demo]", ...a);
 const short = (h: string | null) => (h ? `${h.slice(0, 8)}…` : "-");
+
+/** `--regression`: write only docs/proof/regression-<run id>.json (reference proof untouched). */
+const REGRESSION = process.argv.slice(2).includes("--regression");
 
 // ------------------------------------------------------------------ proof records
 
@@ -446,8 +453,8 @@ async function main() {
 
   mkdirSync(`${ROOT}docs/proof`, { recursive: true });
   const json = JSON.stringify(proof, bigintJson, 2) + "\n";
-  writeFileSync(`${ROOT}docs/proof/${runId}.json`, json);
-  writeFileSync(`${ROOT}docs/proof/latest.json`, json);
+  const proofFiles = REGRESSION ? [`docs/proof/regression-${runId}.json`] : [`docs/proof/${runId}.json`, "docs/proof/latest.json"];
+  for (const f of proofFiles) writeFileSync(`${ROOT}${f}`, json);
 
   console.log("\n===== HALYARD DEMO =====");
   console.log("| # | Step | Expected | Actual | Code | Tx |");
@@ -456,7 +463,7 @@ async function main() {
     console.log(`| ${s.n} | ${s.step} | ${s.expected} | ${s.actual}${s.matches ? "" : " ⚠"} | ${s.errorCode ?? ""} | ${short(s.txHash)} |`);
   }
   console.log(`\nBalances (XLM): account ${formatXlm(balances.account)}, A ${formatXlm(balances.recipientA)}, B ${formatXlm(balances.recipientB)}, C ${formatXlm(balances.recipientC)}`);
-  console.log(`Proof: docs/proof/${runId}.json (and docs/proof/latest.json)`);
+  console.log(`Proof: ${proofFiles.join(" and ")}`);
   if (!allMatched) {
     console.error("DEMO FAILED: at least one step or balance differs from the expectation");
     process.exit(1);

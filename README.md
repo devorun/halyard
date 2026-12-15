@@ -26,7 +26,8 @@ No account, key or secret is needed: the demo creates its own testnet keys.
 ```sh
 npm install
 npm run demo            # builds the 5 contracts, deploys them on testnet, runs the whole scenario
-npm run proof:verify    # checks every tx hash of the run against Horizon
+npm run proof:verify    # checks every tx hash of the run against Horizon (and ❌ error codes via the RPC)
+npm run demo -- --regression   # same run, written only to docs/proof/regression-<run id>.json
 ```
 
 `npm run demo`:
@@ -59,6 +60,10 @@ Environment variables (all optional, testnet defaults; to change them, copy [.en
 
 **If testnet is reset**, the reference contract IDs and tx hashes below disappear from the network, but
 `npm run demo` sets everything up again from scratch. Past runs stay archived in [docs/proof/](docs/proof/).
+Regression runs (`--regression`) leave `latest.json`, this README and `config/testnet.json` untouched. The web
+panel's end-to-end testnet run is recorded in
+[docs/proof/panel-e2e-2026-12-15.json](docs/proof/panel-e2e-2026-12-15.json)
+(`npm run proof:verify -- docs/proof/panel-e2e-2026-12-15.json`).
 
 ### Web panel (`app/`)
 

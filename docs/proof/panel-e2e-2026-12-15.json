@@ -1,0 +1,141 @@
+{
+  "runId": "panel-e2e-2026-12-15",
+  "kind": "panel end-to-end run",
+  "network": "testnet",
+  "date": "2026-12-15",
+  "description": "Manual end-to-end run of the web panel (/app) on testnet: vault created in the browser, XLM migrated, agent rule added, live agent buttons, revoke. Every step is a real transaction; expected rejections were submitted and failed on-chain. Check with: npm run proof:verify -- docs/proof/panel-e2e-2026-12-15.json",
+  "vault": "CBLYBVSYZHSM5VYJDEFRWSG36WAGLHONFY6IEL2CTO63TSX7JD3GHQ56",
+  "agentRule": {
+    "limitXlm": "50",
+    "periodLedgers": 120,
+    "recipients": "A and B (demo accounts created in step 4)"
+  },
+  "errorCodes": {
+    "13": "MuxedOrInvalidRecipient (Halyard allowlist)",
+    "15": "RecipientNotAllowed (Halyard allowlist)",
+    "3000": "ContextRuleNotFound (OZ account): the agent rule was revoked",
+    "3221": "SpendingLimitExceeded (OZ spending limit)"
+  },
+  "steps": [
+    {
+      "n": 1,
+      "step": "Friendbot funds the panel's temporary fee payer",
+      "expected": "✅",
+      "expectedErrorCode": null,
+      "txHash": "3427fbf47d073765a10d98cb0b4ca3c141d2b35291f403e89cb70e1e559f1d53",
+      "ledger": 6261007,
+      "time": "2026-12-15T09:58:08Z",
+      "link": "https://stellar.expert/explorer/testnet/tx/3427fbf47d073765a10d98cb0b4ca3c141d2b35291f403e89cb70e1e559f1d53"
+    },
+    {
+      "n": 2,
+      "step": "Deploy the vault (Halyard account, ML-DSA-65 owner) from the reference account wasm hash",
+      "expected": "✅",
+      "expectedErrorCode": null,
+      "txHash": "7cbc1ab836e648114ee49ffa75cef3a68072a080c2f2ee89504e11a93e480783",
+      "ledger": 6261008,
+      "time": "2026-12-15T09:58:13Z",
+      "link": "https://stellar.expert/explorer/testnet/tx/7cbc1ab836e648114ee49ffa75cef3a68072a080c2f2ee89504e11a93e480783"
+    },
+    {
+      "n": 3,
+      "step": "Migrate 1,000 XLM from the fee payer into the vault",
+      "expected": "✅",
+      "expectedErrorCode": null,
+      "txHash": "7ad0976a95483ccca907fc992c6f46b45e044c413d2b93069b12d894429d7e59",
+      "ledger": 6261012,
+      "time": "2026-12-15T09:58:33Z",
+      "link": "https://stellar.expert/explorer/testnet/tx/7ad0976a95483ccca907fc992c6f46b45e044c413d2b93069b12d894429d7e59"
+    },
+    {
+      "n": 4,
+      "step": "Create the demo recipient accounts",
+      "expected": "✅",
+      "expectedErrorCode": null,
+      "txHash": "8decd0425efe6f03388a40b281e019d3898cc42dcb1f44846e623410e67a119f",
+      "ledger": 6261013,
+      "time": "2026-12-15T09:58:38Z",
+      "link": "https://stellar.expert/explorer/testnet/tx/8decd0425efe6f03388a40b281e019d3898cc42dcb1f44846e623410e67a119f"
+    },
+    {
+      "n": 5,
+      "step": "Owner (ML-DSA-65) adds the agent rule: 50 XLM per 120 ledgers, recipients A and B",
+      "expected": "✅",
+      "expectedErrorCode": null,
+      "txHash": "103774f4722b8da34294c14a33c3f2a890632044b4b2a4f9854f4bbf9e384324",
+      "ledger": 6261016,
+      "time": "2026-12-15T09:58:53Z",
+      "link": "https://stellar.expert/explorer/testnet/tx/103774f4722b8da34294c14a33c3f2a890632044b4b2a4f9854f4bbf9e384324"
+    },
+    {
+      "n": 6,
+      "step": "Agent pays A 10 XLM",
+      "expected": "✅",
+      "expectedErrorCode": null,
+      "txHash": "8ebd6e49d67d4f593618cd37b32e26751a0d7d438ff43843d6cf0a0a8fa0c61d",
+      "ledger": 6261023,
+      "time": "2026-12-15T09:59:28Z",
+      "link": "https://stellar.expert/explorer/testnet/tx/8ebd6e49d67d4f593618cd37b32e26751a0d7d438ff43843d6cf0a0a8fa0c61d"
+    },
+    {
+      "n": 7,
+      "step": "Agent pays C 5 XLM (C is not on the list)",
+      "expected": "❌",
+      "expectedErrorCode": 15,
+      "txHash": "9cf03da5af6f2d0ab4939d5d2a591058e5746fc11fc28c8b64686072d125902b",
+      "ledger": 6261026,
+      "time": "2026-12-15T09:59:43Z",
+      "link": "https://stellar.expert/explorer/testnet/tx/9cf03da5af6f2d0ab4939d5d2a591058e5746fc11fc28c8b64686072d125902b"
+    },
+    {
+      "n": 8,
+      "step": "Agent pays A 41 XLM (over the 50 XLM window limit)",
+      "expected": "❌",
+      "expectedErrorCode": 3221,
+      "txHash": "8db6358f646f8bba974be21b00c78fd09c5a05aa816e305ceec5ba28470e0b1e",
+      "ledger": 6261031,
+      "time": "2026-12-15T10:00:08Z",
+      "link": "https://stellar.expert/explorer/testnet/tx/8db6358f646f8bba974be21b00c78fd09c5a05aa816e305ceec5ba28470e0b1e"
+    },
+    {
+      "n": 9,
+      "step": "Stolen agent key: drain 990 XLM to the attacker (both policies refuse; allowlist reports first)",
+      "expected": "❌",
+      "expectedErrorCode": 15,
+      "txHash": "e2500717171cf3137965394132af1947b2b7549e42860ab51e5db033fff1df7f",
+      "ledger": 6261034,
+      "time": "2026-12-15T10:00:23Z",
+      "link": "https://stellar.expert/explorer/testnet/tx/e2500717171cf3137965394132af1947b2b7549e42860ab51e5db033fff1df7f"
+    },
+    {
+      "n": 10,
+      "step": "Agent pays A's muxed M address",
+      "expected": "❌",
+      "expectedErrorCode": 13,
+      "txHash": "30dd02886bb8f23ce889af68f547af4d6877171308bed2d908a8d6ee7c9373fb",
+      "ledger": 6261041,
+      "time": "2026-12-15T10:00:58Z",
+      "link": "https://stellar.expert/explorer/testnet/tx/30dd02886bb8f23ce889af68f547af4d6877171308bed2d908a8d6ee7c9373fb"
+    },
+    {
+      "n": 11,
+      "step": "Owner (ML-DSA-65) revokes the agent rule",
+      "expected": "✅",
+      "expectedErrorCode": null,
+      "txHash": "558fda17c5dc7fe6676f837000b3639d5a7eaabe13b26f2478642963f6d6eec7",
+      "ledger": 6261043,
+      "time": "2026-12-15T10:01:08Z",
+      "link": "https://stellar.expert/explorer/testnet/tx/558fda17c5dc7fe6676f837000b3639d5a7eaabe13b26f2478642963f6d6eec7"
+    },
+    {
+      "n": 12,
+      "step": "Agent pays A after the revoke (no rule)",
+      "expected": "❌",
+      "expectedErrorCode": 3000,
+      "txHash": "250af3b7e6365029f54c06a0a2ddb3b0b35e1807321ef18b3cd236d07c0c88bc",
+      "ledger": 6261048,
+      "time": "2026-12-15T10:01:33Z",
+      "link": "https://stellar.expert/explorer/testnet/tx/250af3b7e6365029f54c06a0a2ddb3b0b35e1807321ef18b3cd236d07c0c88bc"
+    }
+  ]
+}
