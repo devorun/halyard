@@ -15,6 +15,7 @@ These rules apply to every session in this repository.
 - .env and .secrets/ are gitignored. Before every commit, scan staged changes with git diff --cached for secrets.
 - Ask the owner before any system-level or heavy install (Rust, CLIs, Node, etc.).
 - Read any external code or script before running it.
+- Never bind a dev server to 0.0.0.0 or expose any port to the network without asking the owner first.
 
 ## Legal and reputation
 - The README starts with: "Testnet only. Not audited. Not for real funds."
