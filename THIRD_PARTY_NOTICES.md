@@ -90,11 +90,23 @@ Bundled into the site:
 | `react`, `react-dom` | MIT | UI |
 | `react-router` | MIT | routes `/`, `/app`, `/proof` |
 | `lucide-react` (Lucide icons) | ISC | icons |
-| `@fontsource/inter` (Inter, The Inter Project Authors) | SIL OFL 1.1 (fonts), MIT (CSS) | UI font, self-hosted |
+| `@fontsource-variable/inter` (Inter Variable, The Inter Project Authors) | SIL OFL 1.1 (fonts), MIT (CSS) | UI font, self-hosted |
 | `@fontsource/jetbrains-mono` (JetBrains Mono, The JetBrains Mono Project Authors) | SIL OFL 1.1 (fonts), MIT (CSS) | monospace font, self-hosted |
 | `@stellar/stellar-sdk` | Apache-2.0 | transactions and RPC (shared with `packages/client`) |
 | `@noble/post-quantum`, `@noble/hashes` | MIT | ML-DSA-65 and SHA-256 (shared with `packages/client`) |
 
 Build and test only (not shipped): `vite` (MIT), `@vitejs/plugin-react` (MIT), `vitest` (MIT), `@types/react`,
-`@types/react-dom` (MIT). The font files keep their OFL license text in `node_modules/@fontsource/*/LICENSE`;
+`@types/react-dom` (MIT). The font files keep their OFL license text in `node_modules/@fontsource/*/LICENSE` and
+`node_modules/@fontsource-variable/*/LICENSE`;
 the fonts are used unmodified.
+
+## Brand assets (`assets/brand/`, `app/public/`)
+
+Logo concept generated with ChatGPT (OpenAI) on 2026-12-15 and redrawn as SVG for this project.
+
+- `assets/brand/source/halyard-logo-concept.png`: the generated concept image, kept unchanged as the reference.
+- `app/src/brand/symbol.ts`: the symbol redrawn by hand as three flat SVG paths. The favicon, the apple-touch
+  icon, the Open Graph image and `assets/brand/halyard-symbol-*.svg` are generated from it (`npm run brand:gen`).
+- The wordmark is live text set in Inter (SIL OFL 1.1, above), not an image. The Open Graph image renders Inter and
+  JetBrains Mono (SIL OFL 1.1) into a PNG.
+- Released with the project under the MIT license.
