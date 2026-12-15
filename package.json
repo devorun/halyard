@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=22.18"
+    "node": "22.x"
   },
   "scripts": {
     "demo": "node --env-file-if-exists=.env scripts/demo.ts",
@@ -13,6 +13,7 @@
     "proof:readme": "node scripts/proof-readme.ts",
     "config:gen": "node scripts/config-gen.ts",
     "config:check": "node scripts/config-gen.ts --check",
+    "brand:gen": "node scripts/brand-gen.ts",
     "spike": "node scripts/spike/spike.ts",
     "test:digest": "node --test packages/client/test/digest.test.ts",
     "test:client": "node --test packages/client/test/client.test.ts",
