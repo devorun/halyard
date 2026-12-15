@@ -1,23 +1,28 @@
 // In-memory vault session. Keys exist only in this object (browser memory) and in the
 // encrypted backup the user downloads. Nothing here writes to storage, logs keys or puts them in a URL.
-import { Address, Keypair, xdr } from "@stellar/stellar-sdk";
+import { Address, Keypair, Operation, xdr } from "@stellar/stellar-sdk";
+import { DemoAgent, type PaymentResult } from "../../../agent/agent.ts";
 import {
   Chain,
   HalyardClient,
   deployContract,
   fromHex,
   mldsaKeyFromSeed,
+  ownerSigner,
   randomBytes,
   toBase64,
   toHex,
   transferOp,
   xlm,
+  type Budget,
   type HalyardContracts,
+  type RuleInfo,
   type OwnerKey,
   type TxOutcome,
 } from "../../../packages/client/src/index.ts";
 import type { VaultSecrets } from "./backup.ts";
 import { config } from "./config.ts";
+import { describeRejection, type CodeInfo } from "./errors.ts";
 
 export const chain = new Chain(config.network);
 
@@ -78,6 +83,15 @@ export class Vault {
   readonly payer: Keypair;
   readonly account: string;
   readonly client: HalyardClient;
+  /** Demo agent, its fee payer and demo recipients (created in this browser). */
+  demo: DemoSetup | null = null;
+  /** Active agent rule, or null (none yet, or revoked). */
+  ruleId: number | null = null;
+  /** Allowlist of the active rule, as read from the policy. */
+  allowlist: string[] = [];
+  /** The demo agent and the "attacker" holding a copy of its key. Kept after revocation to show ❌ 3000. */
+  agent: DemoAgent | null = null;
+  thief: DemoAgent | null = null;
 
   constructor(ownerSeed: Uint8Array, payer: Keypair, account: string) {
     this.ownerSeed = ownerSeed;
@@ -93,6 +107,15 @@ export class Vault {
       ownerSeed: toHex(this.ownerSeed),
       payerSecret: this.payer.secret(),
       account: this.account,
+      agentRuleId: this.ruleId,
+      ...(this.demo
+        ? {
+            agentSecret: this.demo.agentKey.secret(),
+            agentPayerSecret: this.demo.agentPayer.secret(),
+            attackerSecret: this.demo.attacker.secret(),
+            demo: { a: this.demo.a, b: this.demo.b, c: this.demo.c, attacker: this.demo.attacker.publicKey() },
+          }
+        : {}),
       contracts: {
         mldsaVerifier: config.mldsaVerifier,
         ed25519Verifier: config.ed25519Verifier,
@@ -205,6 +228,18 @@ export async function restoreVault(s: VaultSecrets): Promise<Vault> {
   if (!ownerRule || !ownerRule.signers.some((x) => x.includes(toHex(v.owner.keyData)))) {
     throw new Error("the owner key in this backup does not match the vault's owner rule");
   }
+  if (s.agentSecret && s.agentPayerSecret && s.attackerSecret && s.demo) {
+    v.demo = {
+      agentKey: Keypair.fromSecret(s.agentSecret),
+      agentPayer: Keypair.fromSecret(s.agentPayerSecret),
+      attacker: Keypair.fromSecret(s.attackerSecret),
+      a: s.demo.a,
+      b: s.demo.b,
+      c: s.demo.c,
+    };
+    const id = s.agentRuleId;
+    if (typeof id === "number" && rules.some((r) => r.id === id)) await attachAgents(v, id, () => {});
+  }
   return v;
 }
 
@@ -232,4 +267,184 @@ export async function migrate(v: Vault, amountXlm: string): Promise<TxOutcome> {
   const outcome = await chain.invoke(v.payer, [transferOp(config.token, v.payer.publicKey(), v.account, amount)]);
   if (outcome.status !== "SUCCESS") throw new Error(`migration failed: ${outcome.status} ${outcome.txResult}`);
   return outcome;
+}
+
+// ------------------------------------------------------------------ demo agent
+
+export interface DemoSetup {
+  /** Ed25519 key of the demo agent (signs the agent's transfers; not a Stellar account). */
+  readonly agentKey: Keypair;
+  /** G account that pays the agent's fees. */
+  readonly agentPayer: Keypair;
+  /** Holds a copy of the agent key in the "stolen key" scenario and pays its own fees. */
+  readonly attacker: Keypair;
+  /** Demo recipients A and B (suggested for the allowlist) and C (left off it). */
+  readonly a: string;
+  readonly b: string;
+  readonly c: string;
+}
+
+const AGENT_PAYER_XLM = "30";
+const RECIPIENT_XLM = "2";
+const ATTACKER_XLM = "20";
+
+/** Generates the demo agent key and creates its fee payer, recipients A, B, C and an attacker account (one tx). */
+export async function prepareDemo(v: Vault, onSteps: StepsListener): Promise<DemoSetup> {
+  const r = new StepRunner(
+    [
+      ["agent", "Generate the demo agent's Ed25519 key in this browser"],
+      ["accounts", "Create demo accounts: agent fee payer, recipients A, B, C and an attacker"],
+    ],
+    onSteps,
+  );
+  const agentKey = await r.run("agent", async () => Keypair.random(), (k) => ({ note: `demo agent ${k.publicKey()}` }));
+  const agentPayer = Keypair.random();
+  const attacker = Keypair.random();
+  const [a, b, c] = [Keypair.random(), Keypair.random(), Keypair.random()].map((k) => k.publicKey());
+  await r.run(
+    "accounts",
+    async () => {
+      const o = await chain.invoke(v.payer, [
+        Operation.createAccount({ destination: agentPayer.publicKey(), startingBalance: AGENT_PAYER_XLM }),
+        Operation.createAccount({ destination: a, startingBalance: RECIPIENT_XLM }),
+        Operation.createAccount({ destination: b, startingBalance: RECIPIENT_XLM }),
+        Operation.createAccount({ destination: c, startingBalance: RECIPIENT_XLM }),
+        Operation.createAccount({ destination: attacker.publicKey(), startingBalance: ATTACKER_XLM }),
+      ]);
+      if (o.status !== "SUCCESS") throw new Error(`creating the demo accounts failed: ${o.status} ${o.txResult}`);
+      return o;
+    },
+    (o) => ({ tx: o.hash }),
+  );
+  v.demo = { agentKey, agentPayer, attacker, a, b, c };
+  return v.demo;
+}
+
+/** Creates the agent and the "thief" for a rule and lets both prepare their resource probes. */
+async function attachAgents(v: Vault, ruleId: number, log: (m: string) => void): Promise<void> {
+  if (!v.demo) throw new Error("create the demo agent first");
+  v.ruleId = ruleId;
+  v.allowlist = (await v.client.allowlist(ruleId)).recipients;
+  v.agent = new DemoAgent({ client: v.client, agentKey: v.demo.agentKey, feePayer: v.demo.agentPayer, ruleId, log: (m) => log(`agent: ${m}`) });
+  v.thief = new DemoAgent({ client: v.client, agentKey: v.demo.agentKey, feePayer: v.demo.attacker, ruleId, log: (m) => log(`attacker: ${m}`) });
+  await v.agent.init();
+  await v.thief.init();
+}
+
+export interface RuleForm {
+  readonly limit: bigint;
+  readonly periodLedgers: number;
+  readonly recipients: readonly string[];
+}
+
+/** The owner (ML-DSA-65) installs the agent rule: spending limit + allowlist, scoped to XLM transfers. */
+export async function addAgentRule(v: Vault, f: RuleForm, onSteps: StepsListener, log: (m: string) => void): Promise<number> {
+  if (!v.demo) throw new Error("create the demo agent first");
+  const demo = v.demo;
+  const r = new StepRunner(
+    [
+      ["sign", "Owner signs add_context_rule with ML-DSA-65 and submits it"],
+      ["agent", "Demo agent reads its rule and prepares"],
+    ],
+    onSteps,
+  );
+  const added = await r.run(
+    "sign",
+    async () => {
+      const res = await v.client.addAgentRule(ownerSignerOf(v), v.payer, {
+        agentPublicKey: new Uint8Array(demo.agentKey.rawPublicKey()),
+        limit: f.limit,
+        periodLedgers: f.periodLedgers,
+        recipients: f.recipients,
+        name: "demo agent",
+      });
+      if (res.outcome.status !== "SUCCESS" || res.ruleId === null) throw new Error(`adding the rule failed: ${res.outcome.status} ${res.outcome.txResult}`);
+      return res;
+    },
+    (res) => ({ tx: res.outcome.hash, note: `rule id ${res.ruleId}` }),
+  );
+  const ruleId = added.ruleId as number;
+  await r.run("agent", () => attachAgents(v, ruleId, log));
+  return ruleId;
+}
+
+/** The owner (ML-DSA-65) removes the agent rule. The agents stay, so their next payments show the rejection. */
+export async function revokeAgent(v: Vault): Promise<TxOutcome> {
+  if (v.ruleId === null) throw new Error("no active agent rule");
+  const o = await v.client.removeRule(ownerSignerOf(v), v.payer, v.ruleId);
+  if (o.status !== "SUCCESS") throw new Error(`revoking failed: ${o.status} ${o.txResult}`);
+  v.ruleId = null;
+  return o;
+}
+
+function ownerSignerOf(v: Vault) {
+  return ownerSigner(v.owner);
+}
+
+export interface PayAttempt {
+  readonly id: number;
+  readonly label: string;
+  readonly actor: "demo agent" | "attacker (stolen agent key)";
+  readonly to: string;
+  readonly amount: bigint;
+  readonly ok: boolean;
+  readonly hash: string | null;
+  readonly status: string;
+  /** For ❌: on-chain contract error codes and their meaning. */
+  readonly codes: number[];
+  readonly reason: CodeInfo | null;
+  /** True when a ❌ failed inside the contract (invokeHostFunctionTrapped), not for a resource or fee reason. */
+  readonly trapped: boolean;
+  readonly remainingBefore: bigint | null;
+}
+
+let attempts = 0;
+
+/** Sends an agent payment. Rejected payments are submitted anyway, so the rejection is on-chain. */
+export async function agentPay(v: Vault, who: "agent" | "attacker", label: string, to: string, amount: bigint): Promise<PayAttempt> {
+  const runner = who === "agent" ? v.agent : v.thief;
+  if (!runner) throw new Error("add an agent rule first");
+  if (amount <= 0n) throw new Error("the amount must be positive");
+  let remaining: bigint | null = null;
+  if (v.ruleId !== null) {
+    try {
+      remaining = (await v.client.budget(v.ruleId)).remaining;
+    } catch {
+      remaining = null;
+    }
+  }
+  const ctx = { notListed: v.ruleId === null || !v.allowlist.includes(to), overLimit: remaining !== null && amount > remaining };
+  const r: PaymentResult = await runner.pay({ label, to, amount });
+  const o = r.outcome;
+  if (!o) throw new Error("nothing was submitted");
+  const codes = [...new Set(o.contractErrors.map((e) => e.code))];
+  const ok = o.status === "SUCCESS";
+  return {
+    id: ++attempts,
+    label,
+    actor: who === "agent" ? "demo agent" : "attacker (stolen agent key)",
+    to,
+    amount,
+    ok,
+    hash: o.hash || null,
+    status: o.status,
+    codes,
+    reason: ok ? null : describeRejection(codes, ctx),
+    trapped: o.opResult === "invokeHostFunctionTrapped",
+    remainingBefore: r.remainingBefore,
+  };
+}
+
+export interface VaultStatus {
+  readonly balance: bigint;
+  readonly ledger: number;
+  readonly rules: RuleInfo[];
+  readonly budget: Budget | null;
+}
+
+export async function vaultStatus(v: Vault): Promise<VaultStatus> {
+  const [balance, rules, ledger] = await Promise.all([v.client.balance(v.account), v.client.rules(), chain.latestLedger()]);
+  let budget: Budget | null = null;
+  if (v.ruleId !== null && rules.some((r) => r.id === v.ruleId)) budget = await v.client.budget(v.ruleId);
+  return { balance, ledger, rules, budget };
 }

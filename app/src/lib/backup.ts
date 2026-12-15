@@ -26,6 +26,8 @@ export interface VaultSecrets {
   readonly agentSecret?: string;
   /** Agent fee payer secret, if one was created. */
   readonly agentPayerSecret?: string;
+  /** "Attacker" account secret (stolen-key scenario), if one was created. */
+  readonly attackerSecret?: string;
   /** Active agent rule id, if any. */
   readonly agentRuleId?: number | null;
   /** Demo recipients (public addresses only). */

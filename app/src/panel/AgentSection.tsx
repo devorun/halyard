@@ -1,0 +1,384 @@
+// Step C of the panel: demo agent, agent rule (ML-DSA signed), live agent console, status, revoke.
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Bot, Ban, Gauge, Play, ShieldX, Skull } from "lucide-react";
+import { formatXlm, xlm } from "../../../packages/client/src/index.ts";
+import { isTransferRecipient, MAX_RECIPIENTS, parseRecipients } from "../lib/address.ts";
+import { humanError } from "../lib/errors.ts";
+import { formatDuration, ledgersToSeconds, minutesToLedgers, SECONDS_PER_LEDGER } from "../lib/ledger.ts";
+import { addAgentRule, agentPay, prepareDemo, revokeAgent, vaultStatus, type PayAttempt, type Step, type Vault, type VaultStatus } from "../lib/vault.ts";
+import { AddressLink, ErrorText, StepList, TxLink } from "./ui.tsx";
+
+type Log = (text: string, tx?: string) => void;
+
+export function AgentSection({ vault, log, onChange }: { vault: Vault; log: Log; onChange: () => void }) {
+  const [, setTick] = useState(0);
+  const bump = useCallback(() => {
+    setTick((t) => t + 1);
+    onChange();
+  }, [onChange]);
+  const [status, setStatus] = useState<VaultStatus | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
+  const [statusAt, setStatusAt] = useState(Date.now());
+
+  const refresh = useCallback(async () => {
+    try {
+      setStatus(await vaultStatus(vault));
+      setStatusAt(Date.now());
+      setStatusError(null);
+    } catch (e) {
+      setStatusError(humanError(e));
+    }
+  }, [vault]);
+
+  useEffect(() => {
+    void refresh();
+    const t = setInterval(() => void refresh(), 15_000);
+    return () => clearInterval(t);
+  }, [refresh]);
+
+  const changed = useCallback(() => {
+    bump();
+    void refresh();
+  }, [bump, refresh]);
+
+  return (
+    <>
+      <div className="grid">
+        <DemoCard vault={vault} log={log} onChange={changed} />
+        <StatusCard vault={vault} status={status} statusAt={statusAt} error={statusError} onRefresh={() => void refresh()} />
+      </div>
+      {vault.demo && (
+        <div className="grid">
+          <RuleCard vault={vault} log={log} onChange={changed} />
+          <RevokeCard vault={vault} log={log} onChange={changed} />
+        </div>
+      )}
+      {vault.agent && <AgentConsole vault={vault} status={status} log={log} onChange={changed} />}
+    </>
+  );
+}
+
+function DemoCard({ vault, log, onChange }: { vault: Vault; log: Log; onChange: () => void }) {
+  const [steps, setSteps] = useState<Step[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const d = vault.demo;
+
+  async function create() {
+    setBusy(true);
+    setError(null);
+    try {
+      let last: Step[] = [];
+      await prepareDemo(vault, (s) => {
+        last = s;
+        setSteps(s);
+      });
+      for (const s of last) if (s.tx) log(s.label, s.tx);
+      onChange();
+    } catch (e) {
+      setError(humanError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="card">
+      <h2 className="row"><Bot size={18} aria-hidden /> Demo agent</h2>
+      <p className="muted small">
+        A rule-based demo agent (no AI model). Its Ed25519 key is generated in this browser; a separate testnet G
+        account pays its fees. It is <strong>not trusted</strong>: the limits are enforced by the vault on-chain.
+      </p>
+      {!d && (
+        <button className="primary" onClick={create} disabled={busy}>
+          {busy ? "Creating…" : "Create demo agent and recipients"}
+        </button>
+      )}
+      <StepList steps={steps} />
+      <ErrorText error={error} />
+      {d && (
+        <dl className="kv small">
+          <dt>Demo agent key</dt>
+          <dd><span className="mono">{d.agentKey.publicKey().slice(0, 10)}…</span> <span className="tag accent">demo agent</span></dd>
+          <dt>Agent fee payer</dt>
+          <dd><AddressLink id={d.agentPayer.publicKey()} /></dd>
+          <dt>Recipient A</dt>
+          <dd><AddressLink id={d.a} /></dd>
+          <dt>Recipient B</dt>
+          <dd><AddressLink id={d.b} /></dd>
+          <dt>Recipient C</dt>
+          <dd><AddressLink id={d.c} /> <span className="muted">(left off the list)</span></dd>
+          <dt>Attacker</dt>
+          <dd><AddressLink id={d.attacker.publicKey()} /></dd>
+        </dl>
+      )}
+    </section>
+  );
+}
+
+function RuleCard({ vault, log, onChange }: { vault: Vault; log: Log; onChange: () => void }) {
+  const d = vault.demo!;
+  const [limit, setLimit] = useState("50");
+  const [minutes, setMinutes] = useState("10");
+  const [list, setList] = useState(`${d.a}\n${d.b}`);
+  const [steps, setSteps] = useState<Step[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const parsed = useMemo(() => parseRecipients(list), [list]);
+  const ledgers = useMemo(() => {
+    try {
+      return minutesToLedgers(Number(minutes));
+    } catch {
+      return null;
+    }
+  }, [minutes]);
+  let limitStroops: bigint | null = null;
+  try {
+    limitStroops = xlm(limit.trim());
+  } catch {
+    limitStroops = null;
+  }
+  const active = vault.ruleId !== null;
+  const invalid = parsed.errors.length > 0 || ledgers === null || limitStroops === null || limitStroops <= 0n;
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (invalid || ledgers === null || limitStroops === null) return;
+    setBusy(true);
+    setError(null);
+    try {
+      let last: Step[] = [];
+      const id = await addAgentRule(vault, { limit: limitStroops, periodLedgers: ledgers, recipients: parsed.recipients }, (s) => {
+        last = s;
+        setSteps(s);
+      }, (m) => log(m));
+      for (const s of last) if (s.tx) log(`${s.label} (rule ${id})`, s.tx);
+      onChange();
+    } catch (err) {
+      setError(humanError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="card">
+      <h2 className="row"><Gauge size={18} aria-hidden /> Give the agent a limited right</h2>
+      <form onSubmit={submit}>
+        <div className="fields-2">
+          <div>
+            <label htmlFor="rule-limit">Budget per window (XLM)</label>
+            <input id="rule-limit" inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} disabled={active} />
+          </div>
+          <div>
+            <label htmlFor="rule-minutes">Window (minutes)</label>
+            <input id="rule-minutes" inputMode="decimal" value={minutes} onChange={(e) => setMinutes(e.target.value)} disabled={active} />
+          </div>
+        </div>
+        <p className="small muted">
+          {ledgers === null
+            ? "Enter a positive number of minutes."
+            : `= ${ledgers} ledgers (≈ ${formatDuration(ledgersToSeconds(ledgers))} at ${SECONDS_PER_LEDGER} s per testnet ledger). The window rolls: each spend counts for this many ledgers.`}
+        </p>
+        <div className="field">
+          <label htmlFor="rule-list">Allowed recipients (G or C, one per line, at most {MAX_RECIPIENTS})</label>
+          <textarea id="rule-list" value={list} onChange={(e) => setList(e.target.value)} disabled={active} spellCheck={false} />
+          {parsed.errors.map((x) => (
+            <div key={x} className="small bad-text">{x}</div>
+          ))}
+        </div>
+        <div className="field">
+          <button className="primary" type="submit" disabled={busy || invalid || active}>
+            {busy ? "Signing with ML-DSA-65…" : active ? `Rule ${vault.ruleId} is active` : "Sign with ML-DSA-65 and add the rule"}
+          </button>
+        </div>
+      </form>
+      <StepList steps={steps} />
+      <ErrorText error={error} />
+    </section>
+  );
+}
+
+function RevokeCard({ vault, log, onChange }: { vault: Vault; log: Log; onChange: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [tx, setTx] = useState<string | null>(null);
+
+  async function revoke() {
+    setBusy(true);
+    setError(null);
+    try {
+      const id = vault.ruleId;
+      const o = await revokeAgent(vault);
+      setTx(o.hash);
+      log(`Owner revoked agent rule ${id} (ML-DSA-65 signature)`, o.hash);
+      onChange();
+    } catch (e) {
+      setError(humanError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="card">
+      <h2 className="row"><ShieldX size={18} aria-hidden /> Revoke the agent</h2>
+      <p className="muted small">One transaction, signed by the ML-DSA-65 owner key. The agent key keeps existing but no rule accepts it any more.</p>
+      <button className="danger" onClick={revoke} disabled={busy || vault.ruleId === null}>
+        <Ban size={16} aria-hidden /> {busy ? "Signing with ML-DSA-65…" : "Revoke agent"}
+      </button>
+      {tx && <p className="small ok-text">Revoked · <TxLink hash={tx} /></p>}
+      {vault.ruleId === null && vault.agent && !tx && <p className="small muted">No active agent rule.</p>}
+      <ErrorText error={error} />
+    </section>
+  );
+}
+
+function StatusCard({ vault, status, statusAt, error, onRefresh }: { vault: Vault; status: VaultStatus | null; statusAt: number; error: string | null; onRefresh: () => void }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const b = status?.budget ?? null;
+  let reset: string | null = null;
+  if (b && b.nextReleaseLedger !== null) {
+    const left = ledgersToSeconds(b.nextReleaseLedger - b.atLedger) - (now - statusAt) / 1000;
+    reset = left > 0 ? `≈ ${formatDuration(left)} (ledger ${b.nextReleaseLedger})` : "now (refreshing…)";
+  }
+  return (
+    <section className="card">
+      <div className="row">
+        <h2>Status</h2>
+        <button onClick={onRefresh} className="small">Refresh</button>
+      </div>
+      {!status && !error && <p className="muted small">Reading the vault…</p>}
+      {error && <p className="small bad-text">{error}</p>}
+      {status && (
+        <dl className="kv">
+          <dt>Vault balance</dt>
+          <dd className="big">{formatXlm(status.balance)} XLM</dd>
+          <dt>Remaining budget</dt>
+          <dd>{b ? `${formatXlm(b.remaining)} / ${formatXlm(b.limit)} XLM per ${b.periodLedgers} ledgers` : vault.ruleId === null ? "no active agent rule" : "…"}</dd>
+          <dt>Window releases</dt>
+          <dd>{b ? reset ?? "nothing spent in the window" : "-"}</dd>
+          <dt>Active rules</dt>
+          <dd>
+            {status.rules.map((r) => (
+              <div key={r.id} className="small">
+                #{r.id} {r.name} · {r.context === "Default" ? "everything (owner, ML-DSA-65)" : "XLM transfers only, 2 policies"}
+              </div>
+            ))}
+          </dd>
+          <dt>Ledger</dt>
+          <dd className="small muted">{status.ledger}</dd>
+        </dl>
+      )}
+    </section>
+  );
+}
+
+function AgentConsole({ vault, status, log, onChange }: { vault: Vault; status: VaultStatus | null; log: Log; onChange: () => void }) {
+  const d = vault.demo!;
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [results, setResults] = useState<PayAttempt[]>([]);
+  const [amount, setAmount] = useState("5");
+  const [to, setTo] = useState(d.a);
+
+  async function run(key: string, who: "agent" | "attacker", label: string, dest: string, amt: () => Promise<bigint>) {
+    setBusy(key);
+    setError(null);
+    try {
+      const value = await amt();
+      const r = await agentPay(vault, who, label, dest, value);
+      setResults((xs) => [r, ...xs]);
+      log(`${r.ok ? "✅" : "❌"} ${label}${r.reason ? ` (${r.reason.code}: ${r.reason.title})` : ""}`, r.hash ?? undefined);
+      onChange();
+    } catch (e) {
+      setError(humanError(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const remaining = async () => {
+    if (vault.ruleId === null) return xlm(1);
+    const b = await vault.client.budget(vault.ruleId);
+    return (b.remaining > 0n ? b.remaining : 0n) + xlm(1);
+  };
+  const balance = async () => {
+    const bal = await vault.client.balance(vault.account);
+    if (bal <= 0n) throw new Error("the vault is empty: migrate XLM into it first");
+    return bal;
+  };
+
+  let freeAmount: bigint | null = null;
+  try {
+    freeAmount = xlm(amount.trim());
+  } catch {
+    freeAmount = null;
+  }
+  const freeOk = freeAmount !== null && freeAmount > 0n && isTransferRecipient(to);
+  const off = busy !== null;
+
+  return (
+    <section className="card">
+      <h2 className="row"><Play size={18} aria-hidden /> Run the agent</h2>
+      <p className="muted small">
+        Every button sends a real testnet transaction signed with the demo agent's Ed25519 key. Payments the vault
+        rejects are submitted anyway, so the rejection is recorded on-chain with its own tx hash.
+        {status?.budget && <> Budget left: {formatXlm(status.budget.remaining)} XLM.</>}
+      </p>
+      <div className="row">
+        <button onClick={() => run("a", "agent", "Agent pays A 10 XLM", d.a, async () => xlm(10))} disabled={off}>Pay A 10 XLM</button>
+        <button onClick={() => run("c", "agent", "Agent pays C 5 XLM (not on the list)", d.c, async () => xlm(5))} disabled={off}>Pay an address not on the list</button>
+        <button onClick={() => run("limit", "agent", "Agent pays A more than the budget left", d.a, remaining)} disabled={off}>Exceed the limit</button>
+        <button className="danger" onClick={() => run("drain", "attacker", "Stolen agent key: drain the vault to the attacker", d.attacker.publicKey(), balance)} disabled={off}>
+          <Skull size={16} aria-hidden /> Stolen key: drain everything
+        </button>
+      </div>
+      <div className="sep" />
+      <form
+        className="row end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (freeOk && freeAmount !== null) void run("free", "agent", `Agent pays ${amount} XLM to ${to.slice(0, 6)}…`, to.trim(), async () => freeAmount as bigint);
+        }}
+      >
+        <div>
+          <label htmlFor="free-amount">Amount (XLM)</label>
+          <input id="free-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </div>
+        <div className="grow">
+          <label htmlFor="free-to">Recipient (G, C, M or W)</label>
+          <input id="free-to" value={to} onChange={(e) => setTo(e.target.value)} spellCheck={false} className="mono" />
+        </div>
+        <button type="submit" disabled={off || !freeOk}>Send as agent</button>
+      </form>
+      {busy && <p className="small muted">Signing, simulating and submitting… (a rejected payment takes a few seconds longer)</p>}
+      <ErrorText error={error} />
+      <div className="stack">
+        {results.map((r) => (
+          <div key={r.id} className={`result ${r.ok ? "ok" : "bad"}`}>
+            <div>
+              <span className="mark">{r.ok ? "✅" : "❌"}</span>
+              <strong>{r.label}</strong> <span className="muted small">· {formatXlm(r.amount)} XLM · {r.actor}</span>
+            </div>
+            <div className="small">
+              {r.hash && <TxLink hash={r.hash} />} <span className="muted">{r.status}</span>
+              {r.remainingBefore !== null && <span className="muted"> · budget before: {formatXlm(r.remainingBefore)} XLM</span>}
+            </div>
+            {r.reason && (
+              <div className="small">
+                <span className="bad-text">{r.reason.code ? `${r.reason.code} · ` : ""}{r.reason.title}.</span> <span className="muted">{r.reason.detail}</span>
+                {!r.trapped && <div className="bad-text">Warning: the transaction failed outside the contract (not a policy rejection).</div>}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

@@ -7,6 +7,7 @@ import { config } from "../lib/config.ts";
 import { humanError } from "../lib/errors.ts";
 import { checkTestnet, payerBalance, type Health, type Step, type Vault } from "../lib/vault.ts";
 import { AddressLink, Banner, StepList, TxLink } from "./ui.tsx";
+import { AgentSection } from "./AgentSection.tsx";
 import { BackupCard, MigrateCard, StartCard } from "./VaultSetup.tsx";
 
 interface LogEntry {
@@ -60,6 +61,11 @@ export default function Panel() {
   }, [vault]);
 
   useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const onAgentChange = useCallback(() => {
+    setBackedUp(false);
     void refresh();
   }, [refresh]);
 
@@ -133,6 +139,7 @@ export default function Panel() {
             <MigrateCard vault={vault} payerXlm={payerXlm} onDone={() => void refresh()} log={log} />
             <BackupCard secrets={() => vault.secrets()} onDownloaded={() => setBackedUp(true)} />
           </div>
+          <AgentSection vault={vault} log={log} onChange={onAgentChange} />
         </>
       )}
 
