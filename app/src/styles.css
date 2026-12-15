@@ -44,7 +44,11 @@ footer { padding: 18px 28px; border-top: 1px solid var(--border); color: var(--m
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
 .stack > * + * { margin-top: 16px; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.row.end { align-items: flex-end; }
+.grow { flex: 1; min-width: 160px; }
 .muted { color: var(--muted); }
+.bad-text { color: var(--bad); }
+.ok-text { color: var(--ok); }
 .small { font-size: 0.84rem; }
 .sep { height: 1px; background: var(--border); margin: 14px 0; }
 
