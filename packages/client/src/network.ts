@@ -9,7 +9,7 @@ export interface NetworkConfig {
 }
 
 /** Reads STELLAR_RPC_URL, STELLAR_NETWORK_PASSPHRASE, FRIENDBOT_URL and HORIZON_URL, with testnet defaults. */
-export function testnetConfig(env: NodeJS.ProcessEnv = process.env): NetworkConfig {
+export function testnetConfig(env: Readonly<Record<string, string | undefined>> = processEnv()): NetworkConfig {
   const passphrase = env.STELLAR_NETWORK_PASSPHRASE || TESTNET_PASSPHRASE;
   if (passphrase !== TESTNET_PASSPHRASE) throw new Error("Halyard is testnet only: STELLAR_NETWORK_PASSPHRASE must be the testnet passphrase");
   if (env.STELLAR_NETWORK && env.STELLAR_NETWORK !== "testnet") throw new Error("Halyard is testnet only: STELLAR_NETWORK must be 'testnet'");
@@ -19,6 +19,10 @@ export function testnetConfig(env: NodeJS.ProcessEnv = process.env): NetworkConf
     friendbotUrl: env.FRIENDBOT_URL || "https://friendbot.stellar.org",
     horizonUrl: env.HORIZON_URL || "https://horizon-testnet.stellar.org",
   };
+}
+
+function processEnv(): Record<string, string | undefined> {
+  return (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 }
 
 export const explorer = {

@@ -15,6 +15,7 @@ import {
   xdr,
   type Transaction,
 } from "@stellar/stellar-sdk";
+import { toBase64 } from "./bytes.ts";
 import type { NetworkConfig } from "./network.ts";
 
 /** A contract error seen in the diagnostic events: `Error(Contract, #code)` raised by `contract`. */
@@ -48,7 +49,7 @@ export interface TxOutcome {
 
 export type SimSuccess = rpc.Api.SimulateTransactionSuccessResponse;
 
-const bytesOf = (v: { toXDR(): Uint8Array }) => Buffer.from(v.toXDR());
+const keyId = (v: { toXDR(): Uint8Array }) => toBase64(v.toXDR());
 
 function scErrorString(err: xdr.ScError): string {
   if (err.type === "sceContract") return `Contract#${err.contractCode}`;
@@ -66,7 +67,7 @@ export function errorsFromEvents(events: readonly xdr.DiagnosticEvent[] | undefi
   for (const d of events ?? []) {
     const body = d.event.body;
     if (body.type !== "v0") continue;
-    const contract = d.event.contractId ? StrKey.encodeContract(Buffer.from(d.event.contractId.value)) : null;
+    const contract = d.event.contractId ? StrKey.encodeContract(d.event.contractId.value) : null;
     const vals = [...body.v0.topics, body.v0.data];
     for (const v of vals) {
       const items = v.type === "scvVec" && v.vec ? [...v.vec] : [v];
@@ -146,9 +147,9 @@ function outcomeOf(
 export function unionFootprint(a: xdr.SorobanTransactionData, b: xdr.SorobanTransactionData) {
   const rw = new Map<string, xdr.LedgerKey>();
   const ro = new Map<string, xdr.LedgerKey>();
-  for (const k of [...a.resources.footprint.readWrite, ...b.resources.footprint.readWrite]) rw.set(bytesOf(k).toString("base64"), k);
+  for (const k of [...a.resources.footprint.readWrite, ...b.resources.footprint.readWrite]) rw.set(keyId(k), k);
   for (const k of [...a.resources.footprint.readOnly, ...b.resources.footprint.readOnly]) {
-    const id = bytesOf(k).toString("base64");
+    const id = keyId(k);
     if (!rw.has(id)) ro.set(id, k);
   }
   return { readOnly: [...ro.values()], readWrite: [...rw.values()] };

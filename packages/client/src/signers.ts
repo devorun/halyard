@@ -25,6 +25,6 @@ export function ownerSigner(owner: OwnerKey): DigestSigner {
 export function agentSigner(agent: Keypair): DigestSigner {
   return {
     keyData: new Uint8Array(agent.rawPublicKey()),
-    sign: (digest) => new Uint8Array(agent.sign(Buffer.from(digest))),
+    sign: (digest) => new Uint8Array(agent.sign(digest)),
   };
 }

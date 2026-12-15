@@ -36,7 +36,7 @@ export function authDigestPreimage(
   return xdr.ScVal.scvMap([
     field("account", Address.fromString(account).toScVal()),
     field("context_rule_ids", xdr.ScVal.scvVec(contextRuleIds.map((id) => xdr.ScVal.scvU32(id)))),
-    field("signature_payload", xdr.ScVal.scvBytes(Buffer.from(signaturePayload))),
+    field("signature_payload", xdr.ScVal.scvBytes(signaturePayload)),
   ]);
 }
 
@@ -63,7 +63,7 @@ export function externalSigner(verifier: string, keyData: Uint8Array): xdr.ScVal
   return xdr.ScVal.scvVec([
     xdr.ScVal.scvSymbol("External"),
     Address.fromString(verifier).toScVal(),
-    xdr.ScVal.scvBytes(Buffer.from(keyData)),
+    xdr.ScVal.scvBytes(keyData),
   ]);
 }
 
@@ -80,7 +80,7 @@ export function authPayload(
     field(
       "signers",
       xdr.ScVal.scvMap([
-        new xdr.ScMapEntry({ key: externalSigner(verifier, keyData), val: xdr.ScVal.scvBytes(Buffer.from(sigData)) }),
+        new xdr.ScMapEntry({ key: externalSigner(verifier, keyData), val: xdr.ScVal.scvBytes(sigData) }),
       ]),
     ),
   ]);

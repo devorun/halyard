@@ -25,7 +25,8 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { authDigest, authDigestPreimage, authPayload } from "../../packages/client/src/auth.ts";
-import { encodeSigData, loadOrCreateOwnerKey } from "../../packages/client/src/mldsa.ts";
+import { encodeSigData } from "../../packages/client/src/mldsa.ts";
+import { loadOrCreateOwnerKey } from "../../packages/client/src/node.ts";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const RPC_URL = process.env.STELLAR_RPC_URL || "https://soroban-testnet.stellar.org";

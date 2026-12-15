@@ -80,3 +80,21 @@ SOFTWARE.
 
 - `@stellar/stellar-sdk` — Apache-2.0
 - `@noble/post-quantum`, `@noble/hashes` — MIT
+
+## Web panel (`app/`) — npm packages
+
+Bundled into the site:
+
+| Package | License | Use |
+|---|---|---|
+| `react`, `react-dom` | MIT | UI |
+| `react-router` | MIT | routes `/`, `/app`, `/proof` |
+| `lucide-react` (Lucide icons) | ISC | icons |
+| `@fontsource/inter` (Inter, The Inter Project Authors) | SIL OFL 1.1 (fonts), MIT (CSS) | UI font, self-hosted |
+| `@fontsource/jetbrains-mono` (JetBrains Mono, The JetBrains Mono Project Authors) | SIL OFL 1.1 (fonts), MIT (CSS) | monospace font, self-hosted |
+| `@stellar/stellar-sdk` | Apache-2.0 | transactions and RPC (shared with `packages/client`) |
+| `@noble/post-quantum`, `@noble/hashes` | MIT | ML-DSA-65 and SHA-256 (shared with `packages/client`) |
+
+Build and test only (not shipped): `vite` (MIT), `@vitejs/plugin-react` (MIT), `vitest` (MIT), `@types/react`,
+`@types/react-dom` (MIT). The font files keep their OFL license text in `node_modules/@fontsource/*/LICENSE`;
+the fonts are used unmodified.

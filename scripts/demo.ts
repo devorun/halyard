@@ -38,12 +38,12 @@ import {
   ownerSigner,
   testnetConfig,
   transferOp,
-  uploadWasm,
   xlm,
   type ContractError,
   type HalyardContracts,
   type TxOutcome,
 } from "../packages/client/src/index.ts";
+import { uploadWasm } from "../packages/client/src/node.ts";
 import { DemoAgent, type PaymentResult } from "../agent/agent.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));

@@ -15,7 +15,11 @@
     "test:digest": "node --test packages/client/test/digest.test.ts",
     "test:client": "node --test packages/client/test/client.test.ts",
     "typecheck": "tsc -p .",
-    "measure:ledgers": "node scripts/measure-ledgers.ts"
+    "measure:ledgers": "node scripts/measure-ledgers.ts",
+    "app:dev": "npm run dev -w app",
+    "app:build": "npm run build -w app",
+    "app:test": "npm run test -w app",
+    "app:typecheck": "npm run typecheck -w app"
   },
   "dependencies": {
     "@noble/hashes": "2.5.0",
@@ -25,5 +29,8 @@
   "devDependencies": {
     "@types/node": "22.20.8",
     "typescript": "7.0.2"
-  }
+  },
+  "workspaces": [
+    "app"
+  ]
 }

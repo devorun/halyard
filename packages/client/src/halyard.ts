@@ -25,6 +25,7 @@ import {
   xdr,
   Operation,
 } from "@stellar/stellar-sdk";
+import { compareBytes, toHex } from "./bytes.ts";
 import { authDigest, authDigestPreimage, authPayload, externalSigner } from "./auth.ts";
 import type { DigestSigner } from "./signers.ts";
 import { Chain, SimulationError, sorobanData, transferOp, unionFootprint, type TxOutcome } from "./tx.ts";
@@ -101,7 +102,7 @@ interface Authorization {
 
 const sym = (s: string) => xdr.ScVal.scvSymbol(s);
 const field = (k: string, v: xdr.ScVal) => new xdr.ScMapEntry({ key: sym(k), val: v });
-const hex = (b: Uint8Array) => Buffer.from(b).toString("hex");
+const hex = toHex;
 const AUTH_VALIDITY_LEDGERS = 100;
 
 export class HalyardClient {
@@ -280,7 +281,7 @@ export class HalyardClient {
       [this.contracts.spendingLimitPolicy, spending],
       [this.contracts.allowlistPolicy, allowlist],
     ];
-    entries.sort(([a], [b]) => Buffer.compare(StrKey.decodeContract(a), StrKey.decodeContract(b)));
+    entries.sort(([a], [b]) => compareBytes(StrKey.decodeContract(a), StrKey.decodeContract(b)));
     return xdr.ScVal.scvMap(entries.map(([k, v]) => new xdr.ScMapEntry({ key: Address.fromString(k).toScVal(), val: v })));
   }
 
@@ -381,7 +382,7 @@ function describeRule(v: xdr.ScVal): RuleInfo {
   const ctx = r.context_type;
   const context = ctx[0] === "CallContract" ? `CallContract(${ctx[1]})` : String(ctx[0]);
   const signers = r.signers.map((s) =>
-    s[0] === "External" ? `External(${s[1]}, ${Buffer.from(s[2] as Uint8Array).toString("hex")})` : `${s[0]}(${s[1]})`,
+    s[0] === "External" ? `External(${s[1]}, ${toHex(s[2] as Uint8Array)})` : `${s[0]}(${s[1]})`,
   );
   return { id: Number(r.id), name: String(r.name), context, signers, policies: r.policies.map(String), validUntil: r.valid_until ?? null };
 }

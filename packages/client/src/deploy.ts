@@ -1,9 +1,9 @@
 // Contract deployment with the SDK (no stellar-cli keys involved): upload the wasm,
 // then create an instance with its constructor arguments. A G account pays and deploys.
-import { randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
+// Browser-safe; uploadWasm (from a file path) is in node.ts.
 import { Address, Keypair, Operation, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { sha256 } from "@noble/hashes/sha2.js";
+import { fromHex, randomBytes, toHex } from "./bytes.ts";
 import type { Chain, TxOutcome } from "./tx.ts";
 
 export interface Upload {
@@ -17,13 +17,12 @@ export interface Deployment {
   readonly outcome: TxOutcome;
 }
 
-/** Uploads a wasm file. Uploading code that is already on the ledger is allowed and still produces a tx. */
-export async function uploadWasm(chain: Chain, payer: Keypair, wasmPath: string): Promise<Upload> {
-  const wasm = readFileSync(wasmPath);
+/** Uploads wasm bytes. Uploading code that is already on the ledger is allowed and still produces a tx. */
+export async function uploadWasmBytes(chain: Chain, payer: Keypair, wasm: Uint8Array, label = "wasm"): Promise<Upload> {
   const outcome = await chain.invoke(payer, [Operation.uploadContractWasm({ wasm })]);
-  if (outcome.status !== "SUCCESS") throw new Error(`upload of ${wasmPath} failed: ${outcome.status} ${outcome.txResult}`);
-  const wasmHash = Buffer.from(sha256(wasm)).toString("hex");
-  const returned = outcome.returnValue ? Buffer.from(scValToNative(outcome.returnValue) as Uint8Array).toString("hex") : wasmHash;
+  if (outcome.status !== "SUCCESS") throw new Error(`upload of ${label} failed: ${outcome.status} ${outcome.txResult}`);
+  const wasmHash = toHex(sha256(wasm));
+  const returned = outcome.returnValue ? toHex(scValToNative(outcome.returnValue) as Uint8Array) : wasmHash;
   if (returned !== wasmHash) throw new Error(`upload returned hash ${returned}, expected ${wasmHash}`);
   return { wasmHash, wasmBytes: wasm.length, outcome };
 }
@@ -32,7 +31,7 @@ export async function uploadWasm(chain: Chain, payer: Keypair, wasmPath: string)
 export async function deployContract(chain: Chain, payer: Keypair, wasmHash: string, constructorArgs: xdr.ScVal[] = []): Promise<Deployment> {
   const op = Operation.createCustomContract({
     address: Address.fromString(payer.publicKey()),
-    wasmHash: Buffer.from(wasmHash, "hex"),
+    wasmHash: fromHex(wasmHash),
     salt: randomBytes(32),
     constructorArgs,
   });
