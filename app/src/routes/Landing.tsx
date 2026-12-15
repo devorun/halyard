@@ -1,16 +1,278 @@
+// The landing page (/). Light by design: no Stellar SDK, no ML-DSA. Proof data comes from a build-time
+// summary of docs/proof/latest.json (virtual:proof-summary); live data from plain fetch (lib/live.ts).
 import { Link } from "react-router";
+import { ArrowRight, ExternalLink, Flame, Hourglass, KeyRound } from "lucide-react";
+import summary from "virtual:proof-summary";
+import { HowItWorks } from "../site/HowItWorks.tsx";
+import { LiveStatus } from "../site/LiveStatus.tsx";
+import { TxFeed } from "../site/TxFeed.tsx";
+import { AddressId, Ext, REPO, repoFile, SectionHead, useReveal } from "../site/ui.tsx";
 
-// Placeholder: the landing page is written later (day 5+). Kept light: no SDK, no crypto.
-export function Landing() {
+const NIST_IR_8547 = "https://csrc.nist.gov/pubs/ir/8547/final";
+const CAP_87 = "https://github.com/stellar/stellar-protocol/blob/master/core/cap-0087.md";
+const CAP_84 = "https://github.com/stellar/stellar-protocol/blob/master/core/cap-0084.md";
+const SPIKE = "docs/SPIKE.md";
+
+function Hero() {
   return (
-    <section className="hero">
-      <h1>Halyard</h1>
-      <p>
-        A Stellar smart account vault owned by a post-quantum ML-DSA-65 key, with limited, revocable spending rules for
-        Ed25519 agents. Testnet only.
-      </p>
-      <p className="small">This page is a placeholder. The working product is the panel.</p>
-      <Link className="button" to="/app">Open the panel</Link>
+    <section className="hero" aria-labelledby="hero-title">
+      <div className="hero-bg" aria-hidden />
+      <div className="container hero-grid">
+        <div className="hero-copy">
+          <p className="hero-badges">
+            <span className="badge badge-testnet">Testnet</span>
+            <span className="badge">Stellar Protocol {summary.protocol}</span>
+          </p>
+          <h1 id="hero-title">
+            Give your AI agent a <span className="accent">budget</span>, not your keys.
+          </h1>
+          <p className="hero-sub">
+            Halyard is a Stellar smart account owned by a post-quantum ML-DSA-65 key. Your agent gets its own key with a
+            spending limit and a recipient list, enforced on-chain and revocable with one signature.
+          </p>
+          <div className="hero-cta">
+            <Link to="/app" className="btn btn-primary btn-lg">
+              Try the live demo <ArrowRight size={16} aria-hidden />
+            </Link>
+            <Link to="/proof" className="btn btn-lg">See on-chain proof</Link>
+          </div>
+          <p className="hero-fine">Stellar testnet only. Not audited. Not for real funds.</p>
+        </div>
+        <div className="hero-product">
+          <TxFeed items={summary.feed} runId={summary.runId} />
+        </div>
+      </div>
     </section>
+  );
+}
+
+function TrustLine() {
+  return (
+    <div className="trust" role="note" aria-label="Built on">
+      <div className="container">
+        <span>Protocol 30</span>
+        <span aria-hidden>·</span>
+        <span>OpenZeppelin smart accounts</span>
+        <span aria-hidden>·</span>
+        <span>ML-DSA-65 (FIPS 204)</span>
+      </div>
+    </div>
+  );
+}
+
+function Problem() {
+  return (
+    <section className="section" aria-labelledby="problem-title">
+      <div className="container">
+        <SectionHead id="problem-title" eyebrow="The problem" title="Agents need to pay." tone="Handing them a key hands them everything." />
+        <div className="cards-3">
+          <article className="feature card reveal">
+            <span className="feature-icon"><KeyRound size={18} aria-hidden /></span>
+            <h3>A key is all or nothing.</h3>
+            <p>An agent holding your Stellar secret key can sign any payment: the whole balance, to anyone, at any time. The key has no notion of a limit.</p>
+          </article>
+          <article className="feature card reveal">
+            <span className="feature-icon"><Hourglass size={18} aria-hidden /></span>
+            <h3>Ed25519 has an end date.</h3>
+            <p>
+              NIST IR 8547 (final, 2026) deprecates quantum-vulnerable digital signatures, EdDSA included, after 2030 and
+              disallows them under NIST standards and guidelines after 2035. Stellar accounts sign with Ed25519.
+            </p>
+            <Ext href={NIST_IR_8547} className="feature-link">
+              NIST IR 8547 on csrc.nist.gov <ExternalLink size={12} aria-hidden />
+            </Ext>
+          </article>
+          <article className="feature card reveal">
+            <span className="feature-icon"><Flame size={18} aria-hidden /></span>
+            <h3>A leaked key has no ceiling.</h3>
+            <p>Agents run on servers, in containers, next to prompts and logs. When an agent's key leaks, the loss is whatever the account holds.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function How() {
+  return (
+    <section className="section section-how" aria-labelledby="how-title">
+      <div className="container">
+        <SectionHead id="how-title" eyebrow="How it works" title="Limits live on-chain." tone="The agent cannot change them." />
+        <HowItWorks />
+      </div>
+    </section>
+  );
+}
+
+function Numbers() {
+  const stats = [
+    { value: `${summary.matched}/${summary.steps}`, label: "steps matched on testnet", to: "/proof", source: "Reference run" },
+    { value: String(summary.rejections), label: "out-of-policy payments rejected on-chain", to: "/proof?filter=rejected", source: "Rejected rows" },
+    { value: "3,309", label: "bytes per ML-DSA-65 signature", href: repoFile(SPIKE, "#12-starseal-verifier"), source: "SPIKE §1.2" },
+    { value: "1.2%", label: "of the per-tx CPU limit for an ML-DSA-65 signed transfer", href: repoFile(SPIKE, "#4-measurements"), source: "SPIKE §4" },
+  ];
+  return (
+    <section className="section section-tight" aria-labelledby="numbers-title">
+      <div className="container">
+        <h2 id="numbers-title" className="sr-only">In numbers</h2>
+        <dl className="stats reveal">
+          {stats.map((s) => (
+            <div className="stat" key={s.label}>
+              <dt className="stat-label">{s.label}</dt>
+              <dd className="stat-value">{s.value}</dd>
+              <dd className="stat-source">
+                {s.to ? (
+                  <Link to={s.to}>{s.source} <ArrowRight size={12} aria-hidden /></Link>
+                ) : (
+                  <Ext href={s.href!}>{s.source} <ExternalLink size={12} aria-hidden /></Ext>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+function Live() {
+  return (
+    <section className="section" aria-labelledby="live-title">
+      <div className="container">
+        <SectionHead
+          id="live-title"
+          eyebrow="Live status"
+          title="Read from the testnet now."
+          tone="Not a screenshot."
+          lede={<>Straight from the Stellar testnet RPC and Horizon in your browser, for the vault of the reference run.</>}
+        />
+        <div className="reveal">
+          <LiveStatus />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function TryBand() {
+  return (
+    <section className="section section-tight" aria-labelledby="try-title">
+      <div className="container">
+        <div className="try reveal">
+          <div>
+            <h2 id="try-title">
+              Create a vault in about 20 seconds. <span className="tone">No wallet, no install.</span>
+            </h2>
+            <p className="muted">The panel generates an ML-DSA-65 key in your browser, funds a testnet fee payer from Friendbot and deploys your own vault.</p>
+          </div>
+          <Link to="/app" className="btn btn-primary btn-lg">
+            Open the panel <ArrowRight size={16} aria-hidden />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Technical() {
+  return (
+    <section className="section" aria-labelledby="tech-title">
+      <div className="container">
+        <SectionHead id="tech-title" eyebrow="Under the hood" title="Standard parts, checked on-chain." tone="Every ID opens on stellar.expert." />
+        <div className="tech reveal">
+          <ul className="tech-list">
+            <li>
+              <h3>Stellar Protocol 30</h3>
+              <p>
+                <Ext href={CAP_87}>CAP-87</Ext>: host functions for ML-DSA signature verification. The vault's owner signature is
+                checked by <span className="mono">verify_sig_ml_dsa_65</span>. <Ext href={CAP_84}>CAP-84</Ext>: muxed contract
+                addresses (W), which the allowlist rejects.
+              </p>
+            </li>
+            <li>
+              <h3>OpenZeppelin smart account</h3>
+              <p><span className="mono">stellar-accounts</span> 0.8.0: context rules, external signers, and the spending limit policy from OpenZeppelin's examples.</p>
+            </li>
+            <li>
+              <h3>ML-DSA-65 verifier</h3>
+              <p>Starseal's stateless verifier contract (MIT), FIPS 204 pure ML-DSA, 3,309-byte signatures over the account's 32-byte auth digest.</p>
+            </li>
+            <li>
+              <h3>Allowlist policy</h3>
+              <p>Our own policy: XLM <span className="mono">transfer</span> only, at most 20 G or C recipients, muxed M and W addresses rejected.</p>
+            </li>
+            <li>
+              <h3>Client</h3>
+              <p>TypeScript on <span className="mono">@stellar/stellar-sdk</span> 17 and <span className="mono">@noble/post-quantum</span> 0.8; keys stay in the browser tab.</p>
+            </li>
+          </ul>
+          <div className="card tech-ids">
+            <h3>Reference deployment</h3>
+            <p className="muted small">Run {summary.runId}. Shared by every vault the panel creates.</p>
+            <dl>
+              {summary.contracts.map((c) => (
+                <div key={c.key} className="tech-id">
+                  <dt>{c.label}</dt>
+                  <dd><AddressId id={c.id} /></dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Honesty() {
+  return (
+    <section className="section" aria-labelledby="honest-title">
+      <div className="container">
+        <div className="honest reveal">
+          <p className="eyebrow">Read this first</p>
+          <h2 id="honest-title">Testnet only. Not audited. Not for real funds.</h2>
+          <ul>
+            <li>
+              <strong>The agent key is Ed25519 and quantum-vulnerable.</strong> Halyard does not make it safe. It caps what a
+              stolen agent key can move: the budget per window, to listed recipients only.
+            </li>
+            <li>
+              <strong>Unaudited code in the signing path:</strong> the Starseal ML-DSA verifier (vendored), our allowlist policy and
+              TypeScript client, and <span className="mono">@noble/post-quantum</span>, which states it has not been independently
+              audited. OpenZeppelin <span className="mono">stellar-accounts</span> 0.8.0 is used unmodified.
+            </li>
+            <li>
+              <strong>What is mocked:</strong> the Rust account tests use a mock ML-DSA verifier, because the SDK 28 test host has
+              no ML-DSA host function. Real ML-DSA verification is shown by the testnet runs on the proof page.
+            </li>
+            <li>
+              <strong>Keys live in your browser tab.</strong> Nothing is sent to a server; reloading forgets them unless you download
+              the encrypted backup.
+            </li>
+          </ul>
+          <p className="muted small">
+            Details: <Ext href={`${REPO}#readme`}>README</Ext> · <Ext href={repoFile(SPIKE)}>SPIKE.md</Ext> ·{" "}
+            <Ext href={repoFile("THIRD_PARTY_NOTICES.md")}>third-party notices</Ext>
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function Landing() {
+  const ref = useReveal<HTMLDivElement>();
+  return (
+    <div ref={ref}>
+      <Hero />
+      <TrustLine />
+      <Problem />
+      <How />
+      <Numbers />
+      <Live />
+      <TryBand />
+      <Technical />
+      <Honesty />
+    </div>
   );
 }
