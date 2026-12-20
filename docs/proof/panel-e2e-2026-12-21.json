@@ -1,0 +1,90 @@
+{
+  "runId": "panel-e2e-2026-12-21",
+  "kind": "panel end-to-end run",
+  "network": "testnet",
+  "date": "2026-12-21",
+  "description": "Manual end-to-end run of the web panel (/app) on the live site after the review fixes (M-01 auth-entry check, L-01, L-03, L-04, I-03 rule expiry): vault created in the browser, XLM migrated, agent rule with an optional 2-hour expiry, one allowed and one rejected agent payment. Every step is a real transaction; the expected rejection was submitted and failed on-chain. Check with: npm run proof:verify -- docs/proof/panel-e2e-2026-12-21.json",
+  "vault": "CABZ5OZO5NGGGPA3LTDNZX3NHNWYD6UVTWH3VK7AZBL5Y4GMAH3IBQWG",
+  "agentRule": {
+    "limitXlm": "50",
+    "periodLedgers": 120,
+    "validUntil": 6357894,
+    "expiresAfterHours": 2,
+    "recipients": "A and B (demo accounts created in step 4)"
+  },
+  "errorCodes": {
+    "15": "RecipientNotAllowed (Halyard allowlist)"
+  },
+  "steps": [
+    {
+      "n": 1,
+      "step": "Friendbot funds the panel's temporary fee payer",
+      "expected": "✅",
+      "expectedErrorCode": null,
+      "txHash": "c2b65067c6fd21deeed8b0780b066d0c8015003ad67f2c0ca09b6ec2f0a30ff8",
+      "ledger": 6356439,
+      "time": "2026-12-20T22:30:51Z",
+      "link": "https://stellar.expert/explorer/testnet/tx/c2b65067c6fd21deeed8b0780b066d0c8015003ad67f2c0ca09b6ec2f0a30ff8"
+    },
+    {
+      "n": 2,
+      "step": "Deploy the vault (Halyard account, ML-DSA-65 owner) from the reference account wasm hash",
+      "expected": "✅",
+      "expectedErrorCode": null,
+      "txHash": "977285e615c8242ef894e4a73e6ecef8c7a123aeb6db992cb563f235ed2868cb",
+      "ledger": 6356440,
+      "time": "2026-12-20T22:30:56Z",
+      "link": "https://stellar.expert/explorer/testnet/tx/977285e615c8242ef894e4a73e6ecef8c7a123aeb6db992cb563f235ed2868cb"
+    },
+    {
+      "n": 3,
+      "step": "Migrate 500 XLM from the fee payer into the vault",
+      "expected": "✅",
+      "expectedErrorCode": null,
+      "txHash": "164e5908ac018c0c7d0a5157f3d96e3d12783a161d10f9004f388b8367eee668",
+      "ledger": 6356445,
+      "time": "2026-12-20T22:31:21Z",
+      "link": "https://stellar.expert/explorer/testnet/tx/164e5908ac018c0c7d0a5157f3d96e3d12783a161d10f9004f388b8367eee668"
+    },
+    {
+      "n": 4,
+      "step": "Create the demo accounts (agent fee payer, recipients A, B, C, attacker)",
+      "expected": "✅",
+      "expectedErrorCode": null,
+      "txHash": "c51049cac5829c0890483c8da5fbe10a06e120f30171e608e960d4c9ff4dcaa8",
+      "ledger": 6356449,
+      "time": "2026-12-20T22:31:41Z",
+      "link": "https://stellar.expert/explorer/testnet/tx/c51049cac5829c0890483c8da5fbe10a06e120f30171e608e960d4c9ff4dcaa8"
+    },
+    {
+      "n": 5,
+      "step": "Owner adds the agent rule (ML-DSA-65): 50 XLM per 120 ledgers, A and B, expires after 2 h (valid_until ledger 6357894)",
+      "expected": "✅",
+      "expectedErrorCode": null,
+      "txHash": "296fd2e9d64a26e83de7e101b7705751c8cb21beee655567afed4cd474815d76",
+      "ledger": 6356455,
+      "time": "2026-12-20T22:32:11Z",
+      "link": "https://stellar.expert/explorer/testnet/tx/296fd2e9d64a26e83de7e101b7705751c8cb21beee655567afed4cd474815d76"
+    },
+    {
+      "n": 6,
+      "step": "Agent pays A 10 XLM",
+      "expected": "✅",
+      "expectedErrorCode": null,
+      "txHash": "dd80d9d538e5f2ce517133b284393af814229268362aad59e7003cf9bd2d75e8",
+      "ledger": 6356461,
+      "time": "2026-12-20T22:32:41Z",
+      "link": "https://stellar.expert/explorer/testnet/tx/dd80d9d538e5f2ce517133b284393af814229268362aad59e7003cf9bd2d75e8"
+    },
+    {
+      "n": 7,
+      "step": "Agent pays C 5 XLM (not on the allowlist)",
+      "expected": "❌",
+      "expectedErrorCode": 15,
+      "txHash": "2ba3ebd7e5dc485bd4d9e23da57877780bd118c1b8ccab28b7d44d90aad8adea",
+      "ledger": 6356463,
+      "time": "2026-12-20T22:32:51Z",
+      "link": "https://stellar.expert/explorer/testnet/tx/2ba3ebd7e5dc485bd4d9e23da57877780bd118c1b8ccab28b7d44d90aad8adea"
+    }
+  ]
+}
