@@ -27,7 +27,7 @@ export interface ProofContract {
 }
 
 export interface ProofRun {
-  readonly key: "reference" | "regression" | "panel";
+  readonly key: "reference" | "regression" | "panel" | "showcase";
   readonly label: string;
   readonly runId: string;
   readonly file: string;
@@ -40,6 +40,16 @@ export interface ProofRun {
   readonly rejections: number;
   readonly contracts: readonly ProofContract[];
   readonly rows: readonly ProofRow[];
+  /**
+   * Showcase run only: later agent payments (npm run showcase:pay) are not in the record; /proof reads them
+   * live from Horizon (native XLM transfers from `vault` to the rule's recipients).
+   */
+  readonly live: {
+    readonly vault: string;
+    readonly recipients: readonly string[];
+    /** The agent's fee payer: a transfer it submitted is an agent payment. */
+    readonly agentFeePayer: string | null;
+  } | null;
 }
 
 export interface FeedItem {
@@ -217,6 +227,25 @@ export function demoRun(raw: Raw, key: "reference" | "regression", file: string)
     rejections: raw.summary.expectedRejections,
     contracts: contractsOf(raw),
     rows,
+    live: null,
+  };
+}
+
+/**
+ * The showcase vault's setup record (showcase-<date>.json) as a proof run. Its agent rule stays active; the
+ * payments made later with npm run showcase:pay are read live on /proof (see `live`).
+ */
+export function showcaseRun(raw: Raw, file: string): ProofRun {
+  const run = demoRun({ ...raw, contracts: { ...raw.contracts, nativeXlmSac: raw.contracts.token } }, "reference", file);
+  return {
+    ...run,
+    key: "showcase",
+    label: "Showcase vault",
+    kind: raw.kind,
+    date: raw.finishedAt ?? raw.date,
+    description: `${raw.description} The setup rows below come from the record; payments made later are read live from Horizon and added under it.`,
+    contracts: run.contracts.map((c) => (c.key === "account" ? { ...c, label: "Showcase vault (Halyard account)" } : c)),
+    live: { vault: raw.vault, recipients: [...raw.agentRule.recipients], agentFeePayer: raw.addresses?.agentFeePayer ?? null },
   };
 }
 
@@ -255,6 +284,7 @@ export function panelRun(raw: Raw, file: string): ProofRun {
     rejections: rows.filter((r) => r.expected === "❌").length,
     contracts: [{ key: "vault", label: "Panel vault (Halyard account)", id: raw.vault }],
     rows,
+    live: null,
   };
 }
 

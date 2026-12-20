@@ -1,9 +1,13 @@
-// The proof page (/proof): every recorded testnet transaction of the reference, regression and panel e2e
-// runs, from docs/proof/ at build time (virtual:proof-runs). Lazy chunk.
-import { useMemo, useRef, type KeyboardEvent } from "react";
+// The proof page (/proof): every recorded testnet transaction of the reference, regression, panel e2e and
+// showcase runs, from docs/proof/ at build time (virtual:proof-runs). The Showcase tab also reads the payments
+// made after its record (npm run showcase:pay) live from Horizon, with plain fetch. Lazy chunk.
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, RefreshCw } from "lucide-react";
+import testnet from "../../../config/testnet.json";
 import runs from "virtual:proof-runs";
+import { vaultTransfers } from "../lib/horizon-payments.ts";
+import { stroopsToXlm } from "../lib/live.ts";
 import type { ProofRow, ProofRun } from "../lib/proof-runs.ts";
 import { AddressId, Eyebrow, Ext, Mark, repoFile, TxHash } from "../site/ui.tsx";
 
@@ -34,7 +38,82 @@ function Reason({ r }: { r: ProofRow }) {
   );
 }
 
-function RunInfo({ run }: { run: ProofRun }) {
+type Live = { kind: "off" } | { kind: "loading" } | { kind: "ok"; rows: readonly ProofRow[] } | { kind: "error"; message: string };
+
+/** The showcase payments after the record, read from Horizon while the Showcase tab is open. */
+function useLiveRows(run: ProofRun): [Live, () => void] {
+  const [live, setLive] = useState<Live>({ kind: "off" });
+  const [nonce, setNonce] = useState(0);
+  useEffect(() => {
+    const src = run.live;
+    if (!src) {
+      setLive({ kind: "off" });
+      return;
+    }
+    let stale = false;
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(new Error("no answer within 12 s")), 12_000);
+    setLive({ kind: "loading" });
+    vaultTransfers(testnet.network.horizonUrl, src.vault, src.recipients, ac.signal)
+      .then((ts) => {
+        if (stale) return;
+        const recorded = new Set(run.rows.map((r) => r.tx));
+        const rows = ts
+          .filter((t) => !recorded.has(t.tx))
+          .map((t, i): ProofRow => {
+            const name = ["A", "B"][src.recipients.indexOf(t.to)] ?? t.to;
+            const agent = t.source === src.agentFeePayer;
+            return {
+              n: run.rows.length + i + 1,
+              step: `${agent ? "Agent pays" : "Vault pays"} ${name} ${stroopsToXlm(t.amount)} XLM`,
+              phase: "agent",
+              actor: `${agent ? "agent (Ed25519), " : ""}npm run showcase:pay · read live from Horizon`,
+              expected: "✅",
+              actual: "✅",
+              code: null,
+              reason: null,
+              source: null,
+              tx: t.tx,
+              ledger: t.ledger,
+              time: t.closedAt,
+            };
+          });
+        setLive({ kind: "ok", rows });
+      })
+      .catch((e: unknown) => {
+        if (stale) return;
+        const r: unknown = ac.signal.aborted ? ac.signal.reason : e;
+        setLive({ kind: "error", message: r instanceof Error ? r.message : String(r) });
+      })
+      .finally(() => clearTimeout(timer));
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+      ac.abort();
+    };
+  }, [run, nonce]);
+  return [live, () => setNonce((n) => n + 1)];
+}
+
+function LiveNote({ live, retry }: { live: Live; retry: () => void }) {
+  if (live.kind === "off") return null;
+  const n = live.kind === "ok" ? live.rows.length : 0;
+  return (
+    <p className="small muted run-live" aria-live="polite">
+      {live.kind === "loading" && "Reading the payments made after the setup (npm run showcase:pay) from Horizon…"}
+      {live.kind === "ok" &&
+        `${n === 0 ? "No payment" : n === 1 ? "1 payment" : `${n} payments`} after the setup, read live from Horizon just now (transfers from the vault to A and B)${n === 1 ? `: row ${live.rows[0].n}` : n > 1 ? `: rows ${live.rows[0].n}–${live.rows[n - 1].n}` : ""}. `}
+      {live.kind === "error" && `Horizon cannot be reached (${live.message}): showing the recorded setup only.`}
+      {live.kind !== "loading" && (
+        <button type="button" className="btn-sm" onClick={retry}>
+          <RefreshCw size={14} aria-hidden /> {live.kind === "error" ? "Try again" : "Read again"}
+        </button>
+      )}
+    </p>
+  );
+}
+
+function RunInfo({ run, live, retry }: { run: ProofRun; live: Live; retry: () => void }) {
   return (
     <div className="run-info card">
       <div className="run-facts">
@@ -65,6 +144,7 @@ function RunInfo({ run }: { run: ProofRun }) {
         </div>
       </div>
       <p className="muted run-desc">{run.description}</p>
+      <LiveNote live={live} retry={retry} />
       <div className="run-contracts">
         {run.contracts.map((c) => (
           <div key={c.key} className="tech-id">
@@ -134,7 +214,10 @@ function RowsCards({ rows }: { rows: readonly ProofRow[] }) {
               expected <Mark ok={r.expected === "✅"} /> · actual <Result mark={r.actual} />
             </span>
           </div>
-          <p className="pc-step">{r.step}</p>
+          <p className="pc-step">
+            {r.step}
+            {r.actor && <span className="actor">{r.actor}</span>}
+          </p>
           {r.code !== null && <p className="pc-reason"><Reason r={r} /></p>}
           <div className="pc-foot">
             <TxHash hash={r.tx} />
@@ -154,10 +237,12 @@ export default function Proof() {
   const run = runs.find((r) => r.key === runKey) ?? runs[0];
   const filter = (FILTERS.some((f) => f.key === params.get("filter")) ? params.get("filter") : "all") as Filter;
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [live, retry] = useLiveRows(run);
 
+  const all = useMemo(() => (live.kind === "ok" ? [...run.rows, ...live.rows] : run.rows), [run, live]);
   const rows = useMemo(
-    () => run.rows.filter((r) => filter === "all" || (filter === "accepted" ? r.expected === "✅" : r.expected === "❌")),
-    [run, filter],
+    () => all.filter((r) => filter === "all" || (filter === "accepted" ? r.expected === "✅" : r.expected === "❌")),
+    [all, filter],
   );
 
   const set = (next: { run?: string; filter?: Filter }) => {
@@ -208,13 +293,13 @@ export default function Proof() {
             onKeyDown={(e) => onTabKey(e, i)}
           >
             {r.label}
-            <span className="tab-count mono">{r.rows.length}</span>
+            <span className="tab-count mono">{r.key === run.key ? all.length : r.rows.length}</span>
           </button>
         ))}
       </div>
 
       <section id="run-panel" role="tabpanel" aria-labelledby={`tab-${run.key}`} className="run-panel">
-        <RunInfo run={run} />
+        <RunInfo run={run} live={live} retry={retry} />
 
         <div className="proof-toolbar">
           <div className="segmented" role="group" aria-label="Filter rows">
@@ -225,7 +310,7 @@ export default function Proof() {
             ))}
           </div>
           <p className="muted small" aria-live="polite">
-            {rows.length} of {run.rows.length} transactions
+            {rows.length} of {all.length} transactions
           </p>
         </div>
 

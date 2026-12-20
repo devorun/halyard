@@ -18,7 +18,8 @@ import {
   toBase64,
   transferFromEvent,
 } from "./live.ts";
-import { amountOf, demoRun, panelRun, recipientOf, shortAction, showcaseSummary, splitErrorName, summary, xlmToStroops } from "./proof-runs.ts";
+import { transfersInPayments } from "./horizon-payments.ts";
+import { amountOf, demoRun, panelRun, recipientOf, shortAction, showcaseRun, showcaseSummary, splitErrorName, summary, xlmToStroops } from "./proof-runs.ts";
 
 const root = new URL("../../../", import.meta.url);
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
@@ -191,6 +192,57 @@ describe("proof-runs.ts", () => {
     ]);
     expect(raw.budgetAfterSetup.remainingStroops).toBe("300000000");
     expect(raw.steps.some((s: { phase: string }) => s.phase === "revoke")).toBe(false);
+  });
+
+  test("showcase run for /proof: setup rows and the live read's sources", () => {
+    const name = readdirSync(new URL("docs/proof/", root)).filter((f) => /^showcase-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().at(-1)!;
+    const raw = read(`docs/proof/${name}`);
+    const run = showcaseRun(raw, name);
+    const config = read("config/testnet.json");
+    expect(run.key).toBe("showcase");
+    expect(run.rows).toHaveLength(raw.summary.steps);
+    expect(run.rows.every((r) => r.actual === "✅" && r.expected === "✅")).toBe(true);
+    expect(run.matched).toBe(run.steps);
+    expect(run.live).toEqual({
+      vault: config.showcase.vault,
+      recipients: [config.showcase.recipientA, config.showcase.recipientB],
+      agentFeePayer: raw.addresses.agentFeePayer,
+    });
+    expect(run.contracts.find((c) => c.key === "account")).toEqual({ key: "account", label: "Showcase vault (Halyard account)", id: config.showcase.vault });
+    expect(run.contracts.find((c) => c.key === "nativeXlmSac")?.id).toBe(TOKEN);
+    expect(demoRun(latest, "reference", "latest.json").live).toBeNull();
+  });
+
+  test("Horizon payments: only successful native transfers from the vault to the recipient", () => {
+    const to = G_A;
+    const from = VAULT;
+    const pay = (over: Record<string, unknown>, change: Record<string, unknown> = {}) => ({
+      type: "invoke_host_function",
+      source_account: "GSOURCE",
+      transaction_hash: "a".repeat(64),
+      transaction_successful: true,
+      created_at: "2026-12-20T12:14:51Z",
+      asset_balance_changes: [{ asset_type: "native", type: "transfer", from, to, amount: "1.0000000", ...change }],
+      transaction: { ledger: 6349047, successful: true },
+      ...over,
+    });
+    const got = transfersInPayments(
+      [
+        pay({}),
+        pay({ transaction_hash: "b".repeat(64) }, { amount: "2.5" }),
+        pay({ transaction_successful: false, transaction: { ledger: 1, successful: false } }),
+        pay({}, { from: TOKEN }),
+        pay({}, { asset_type: "credit_alphanum4" }),
+        pay({}, { to: latest.addresses.recipientB }),
+        pay({ type: "create_account", asset_balance_changes: undefined }),
+      ],
+      from,
+      to,
+    );
+    expect(got).toEqual([
+      { source: "GSOURCE", to, amount: 10_000_000n, tx: "a".repeat(64), ledger: 6349047, closedAt: "2026-12-20T12:14:51Z" },
+      { source: "GSOURCE", to, amount: 25_000_000n, tx: "b".repeat(64), ledger: 6349047, closedAt: "2026-12-20T12:14:51Z" },
+    ]);
   });
 
   test("panel e2e record", () => {

@@ -176,7 +176,7 @@ No video section until a video exists (no empty box).
 
 ```
 EYEBROW ON-CHAIN PROOF / two-tone H2
-[ Reference run | Regression run | Panel e2e ]           (tabs)
+[ Reference run | Regression run | Panel e2e | Showcase vault ]   (tabs)
 ┌ run info: run ID · date · network · result 26/26 · contracts (mono, copy, ↗) ┐
 [ All | ✅ only | ❌ only ]                                  (filter)
 ┌──┬───────────────┬──────┬──────┬──────────────────┬──────────────┬────────┬──────┐
@@ -188,6 +188,12 @@ mobile: one card per row: "#19 ❌ expected ❌" / step / reason / hash / ledger
 Data is imported at build time from `docs/proof/latest.json`, `regression-*.json` and `panel-e2e-*.json`
 (JSON only, no SDK). The panel e2e record has no per-step "actual" field; the page shows its expected result and
 error code and says so (checked with `npm run proof:verify`).
+
+Showcase vault tab (5.5): the setup rows come from the newest `docs/proof/showcase-<date>.json`. Payments made later with
+`npm run showcase:pay` are not in the record: the tab reads them live from Horizon (`lib/horizon-payments.ts`, plain
+fetch: `/accounts/{A|B}/payments?join=transactions`, the native transfers from the vault) and lists them after the
+setup rows, marked "read live from Horizon". Horizon keeps the history, unlike the RPC event store (about a week). If
+Horizon cannot be reached, the tab says so and shows the recorded rows only. The fetch runs only while the tab is open.
 
 ## 8. `/app`
 
