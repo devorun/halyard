@@ -58,7 +58,8 @@ first sentence in `--text`, the second in `--text-2`.
 
 - Spacing scale (px): 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96, 120, 160 (`--s-1` … `--s-14`).
 - Container: `max-width: 1200px`, side padding 24 px (16 px under 480 px).
-- Section rhythm: `padding-block: 140px` desktop, `120px` at ≤ 1024 px, `80px` at ≤ 640 px.
+- Section rhythm (5.5): two neighbouring sections are `--section` apart: 112 px desktop, 96 px at ≤ 1024 px, 72 px at
+  ≤ 640 px; each section pads half of it on each side, so no section ends in an empty screen.
 - Grid: 12 columns conceptually; in practice CSS grid with `gap: 16px` (cards) or `24px` (sections).
 - Radius: `--r-sm 8px` (inputs, small buttons, tags), `--r-md 12px` (cards), `--r-lg 16px` (hero product
   card, large panels), `--r-pill 999px` (pill buttons, badges).
@@ -111,7 +112,7 @@ Focus: every interactive element gets `outline: 2px solid var(--accent); outline
 ┌──────────────────────────────────────────────────────────────────────┐
 │ [◢ Halyard]   Overview  Panel  Proof  GitHub            ● TESTNET    │
 │ · · · · · · · faint grid, radial fade from top-right · · · · · · · · │
-│ ● TESTNET · Stellar Protocol 30          ┌─ Live from the proof run ┐│
+│ Stellar Protocol 30                      ┌─ Live from the proof run ┐│
 │ Give your AI agent                       │ ✅ Agent pays A   20 XLM ││
 │ a budget, not your keys.                 │    GAON…H5TV  6253301 ↗  ││
 │ (“budget” in teal)                       │ ❌ Pays C 5 XLM          ││
@@ -149,7 +150,7 @@ Focus: every interactive element gets `outline: 2px solid var(--accent); outline
 
 8 TECHNICAL    two columns: stack list (CAP-87 …) | contract IDs (mono, copy, ↗)
 
-9 HONESTY      bordered note: Testnet only. Not audited. Not for real funds. + bullets
+9 HONESTY      full-width note: H2 + six short items in two columns (bold title + one sentence) + README link
 
 10 FOOTER      symbol · GitHub · MIT · Built for Stellar Hacks: Full Orbit · attributions
 ```

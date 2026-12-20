@@ -1,13 +1,13 @@
 /* Landing (/) and proof (/proof) sections. Tokens in tokens.css; see docs/DESIGN.md. */
 
-.section { padding-block: var(--section); position: relative; }
-.section-tight { padding-block: calc(var(--section) * 0.5); }
-.section-head { max-width: 760px; margin-bottom: var(--s-10); }
+/* Two neighbouring sections are var(--section) apart (112 px desktop, 96 px tablet, 72 px mobile). */
+.section { padding-block: calc(var(--section) / 2); position: relative; }
+.section-head { max-width: 760px; margin-bottom: var(--s-9); }
 .section-head .lede { color: var(--text-2); font-size: var(--fs-lead); margin: var(--s-5) 0 0; max-width: 640px; }
 .accent { color: var(--accent); }
 
 /* ---------- hero ---------- */
-.hero { position: relative; padding: var(--s-12) 0 var(--s-13); overflow: hidden; margin-top: -64px; padding-top: calc(64px + var(--s-12)); }
+.hero { position: relative; padding: var(--s-12) 0 var(--s-11); overflow: hidden; margin-top: -64px; padding-top: calc(64px + var(--s-11)); }
 .hero-bg { position: absolute; inset: 0; pointer-events: none; }
 .hero-bg::before {
   content: ""; position: absolute; inset: 0;
@@ -28,10 +28,10 @@
 .hero-fine { margin: var(--s-5) 0 0; color: var(--text-2); font-size: var(--fs-small); }
 @media (max-width: 960px) {
   .hero-grid { grid-template-columns: 1fr; gap: var(--s-9); }
-  .hero { padding-bottom: var(--s-11); }
+  .hero { padding-bottom: var(--s-10); }
 }
 @media (max-width: 640px) {
-  .hero { padding-top: calc(64px + var(--s-9)); }
+  .hero { padding-top: calc(64px + var(--s-8)); padding-bottom: var(--s-9); }
   .hero-cta .btn { flex: 1 1 auto; }
 }
 
@@ -84,22 +84,27 @@
 @media (max-width: 900px) { .cards-3 { grid-template-columns: 1fr; } }
 
 /* ---------- how it works ---------- */
-.how { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-10); align-items: start; }
-.how-sticky { position: sticky; top: 112px; }
+/* The visual column stretches to the steps column, so the diagram sticks only while the steps scroll and
+   the section ends with the last step. Steps are at most ~50vh apart. */
+.how { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-10); align-items: stretch; }
+.how-visual { position: relative; }
+.how-sticky { position: sticky; top: max(96px, calc(50vh - 260px)); }
 .how-caption { margin: var(--s-3) 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-2); text-align: center; }
 .how-steps { list-style: none; margin: 0; padding: 0; }
-.how-step { padding: var(--s-11) 0; border-top: 1px solid var(--border); color: var(--text-2); transition: color var(--t-slow) var(--ease); min-height: 46vh; }
-.how-step:first-child { border-top: 0; padding-top: var(--s-6); }
+.how-step { display: flex; flex-direction: column; justify-content: center; padding: var(--s-8) 0; border-top: 1px solid var(--border); color: var(--text-2); transition: color var(--t-slow) var(--ease); min-height: min(50vh, 440px); }
+.how-step:first-child { border-top: 0; }
+.how-step:last-child { padding-bottom: 0; }
 .how-step h3 { font-size: clamp(20px, 2vw, 24px); color: var(--text-2); transition: color var(--t-slow) var(--ease); margin-bottom: var(--s-3); }
 .how-step p { margin: 0; max-width: 480px; }
 .how-step.active h3 { color: var(--text); }
 .how-step.active p { color: var(--text); opacity: 0.85; }
-.how-n { display: inline-block; font-size: 12px; color: var(--text-2); margin-bottom: var(--s-4); padding: 2px 8px; border: 1px solid var(--border-strong); border-radius: var(--r-pill); }
+.how-n { display: inline-block; align-self: flex-start; font-size: 12px; color: var(--text-2); margin-bottom: var(--s-4); padding: 2px 8px; border: 1px solid var(--border-strong); border-radius: var(--r-pill); }
 .how-step.active .how-n { color: var(--accent); border-color: var(--accent-line); }
 @media (max-width: 900px) {
   .how { grid-template-columns: 1fr; gap: var(--s-6); }
   .how-sticky { position: static; max-width: 420px; margin: 0 auto; }
-  .how-step { min-height: 0; padding: var(--s-8) 0; }
+  .how-step { min-height: 0; padding: var(--s-6) 0; }
+  .how-step:last-child { padding-bottom: 0; }
   .how-step h3, .how-step p { color: var(--text); }
   .how-step .how-n { color: var(--accent); border-color: var(--accent-line); }
 }
@@ -196,10 +201,14 @@
 }
 
 /* ---------- technical ---------- */
-.tech { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-8); align-items: start; }
-.tech-list { list-style: none; margin: 0; padding: 0; }
+/* Two columns of equal height (stacked under 900 px); nothing sticky. */
+.tech { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-8); align-items: stretch; }
+.tech-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: space-between; }
 .tech-list li { padding: var(--s-5) 0; border-top: 1px solid var(--border); }
 .tech-list li:first-child { border-top: 0; padding-top: 0; }
+.tech-list li:last-child { padding-bottom: 0; }
+.tech-ids { display: flex; flex-direction: column; }
+.tech-ids dl { flex: 1; }
 .tech-list h3 { font-size: 16px; margin-bottom: var(--s-2); }
 .tech-list p { margin: 0; color: var(--text-2); }
 .tech-ids h3 { font-size: 16px; }
@@ -210,13 +219,16 @@
 @media (max-width: 900px) { .tech { grid-template-columns: 1fr; } }
 
 /* ---------- honesty ---------- */
-.honest { border: 1px solid var(--border-strong); border-radius: var(--r-lg); padding: var(--s-9); background: var(--surface); max-width: 920px; }
+/* Full width; short items in two columns (bold title + one sentence); the long text lives in the README. */
+.honest { border: 1px solid var(--border-strong); border-radius: var(--r-lg); padding: var(--s-9); background: var(--surface); }
 .honest .eyebrow::before { background: var(--warn); }
+.honest-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-4) var(--s-7); flex-wrap: wrap; }
 .honest h2 { font-size: clamp(24px, 2.8vw, 34px); }
-.honest ul { margin: var(--s-6) 0; padding: 0; list-style: none; display: grid; gap: var(--s-4); }
-.honest li { position: relative; padding-left: var(--s-6); color: var(--text-2); }
-.honest li::before { content: ""; position: absolute; left: 2px; top: 0.7em; width: 8px; height: 1px; background: var(--text-2); }
-.honest li strong { color: var(--text); font-weight: 600; }
+.honest-more { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-small); white-space: nowrap; }
+.honest ul { margin: var(--s-7) 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5) var(--s-8); }
+.honest li { padding-top: var(--s-4); border-top: 1px solid var(--border); color: var(--text-2); }
+.honest li strong { display: block; color: var(--text); font-weight: 600; margin-bottom: 2px; }
+@media (max-width: 760px) { .honest ul { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .honest { padding: var(--s-6); } }
 
 /* ---------- proof page ---------- */

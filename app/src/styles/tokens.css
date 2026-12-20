@@ -49,7 +49,8 @@
   --s-12: 96px;
   --s-13: 120px;
   --s-14: 160px;
-  --section: 140px;
+  /* distance between two sections; each section pads half of it on each side */
+  --section: 112px;
   --container: 1200px;
   --gutter: 24px;
 
@@ -70,10 +71,10 @@
 }
 
 @media (max-width: 1024px) {
-  :root { --section: 120px; }
+  :root { --section: 96px; }
 }
 @media (max-width: 640px) {
-  :root { --section: 80px; --gutter: 20px; }
+  :root { --section: 72px; --gutter: 20px; }
 }
 @media (max-width: 480px) {
   :root { --gutter: 16px; }

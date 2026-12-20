@@ -20,7 +20,6 @@ function Hero() {
       <div className="container hero-grid">
         <div className="hero-copy">
           <p className="hero-badges">
-            <span className="badge badge-testnet">Testnet</span>
             <span className="badge">Stellar Protocol {summary.protocol}</span>
           </p>
           <h1 id="hero-title">
@@ -112,7 +111,7 @@ function Numbers() {
     { value: "1.2%", label: "of the per-tx CPU limit for an ML-DSA-65 signed transfer", href: repoFile(SPIKE, "#4-measurements"), source: "SPIKE §4" },
   ];
   return (
-    <section className="section section-tight" aria-labelledby="numbers-title">
+    <section className="section" aria-labelledby="numbers-title">
       <div className="container">
         <h2 id="numbers-title" className="sr-only">In numbers</h2>
         <dl className="stats reveal">
@@ -156,7 +155,7 @@ function Live() {
 
 function TryBand() {
   return (
-    <section className="section section-tight" aria-labelledby="try-title">
+    <section className="section" aria-labelledby="try-title">
       <div className="container">
         <div className="try reveal">
           <div>
@@ -224,36 +223,36 @@ function Technical() {
   );
 }
 
+const HONEST = [
+  ["The agent key is Ed25519.", "It is quantum-vulnerable; Halyard caps what a stolen agent key can move, it does not make the key safe."],
+  ["Unaudited code signs.", "The Starseal verifier, our allowlist policy and client, and @noble/post-quantum have no independent audit."],
+  ["Rust tests mock ML-DSA.", "The SDK test host has no ML-DSA host function; real verification is shown by the testnet runs."],
+  ["Keys live in your tab.", "Nothing goes to a server, and a reload forgets them unless you download the encrypted backup."],
+  ["Contracts are shared.", "Every vault uses the policies of the reference run, so a testnet reset takes them all down at once."],
+  ["OpenZeppelin is unmodified.", "stellar-accounts 0.8.0 is used as published, with the spending limit policy from its examples."],
+] as const;
+
 function Honesty() {
   return (
     <section className="section" aria-labelledby="honest-title">
       <div className="container">
         <div className="honest reveal">
-          <p className="eyebrow">Read this first</p>
-          <h2 id="honest-title">Testnet only. Not audited. Not for real funds.</h2>
+          <div className="honest-head">
+            <div>
+              <p className="eyebrow">Read this first</p>
+              <h2 id="honest-title">Testnet only. Not audited. Not for real funds.</h2>
+            </div>
+            <Ext href={`${REPO}#limits-what-is-mocked-or-not-done-yet`} className="honest-more">
+              Full list in the README <ExternalLink size={12} aria-hidden />
+            </Ext>
+          </div>
           <ul>
-            <li>
-              <strong>The agent key is Ed25519 and quantum-vulnerable.</strong> Halyard does not make it safe. It caps what a
-              stolen agent key can move: the budget per window, to listed recipients only.
-            </li>
-            <li>
-              <strong>Unaudited code in the signing path:</strong> the Starseal ML-DSA verifier (vendored), our allowlist policy and
-              TypeScript client, and <span className="mono">@noble/post-quantum</span>, which states it has not been independently
-              audited. OpenZeppelin <span className="mono">stellar-accounts</span> 0.8.0 is used unmodified.
-            </li>
-            <li>
-              <strong>What is mocked:</strong> the Rust account tests use a mock ML-DSA verifier, because the SDK 28 test host has
-              no ML-DSA host function. Real ML-DSA verification is shown by the testnet runs on the proof page.
-            </li>
-            <li>
-              <strong>Keys live in your browser tab.</strong> Nothing is sent to a server; reloading forgets them unless you download
-              the encrypted backup.
-            </li>
+            {HONEST.map(([title, text]) => (
+              <li key={title}>
+                <strong>{title}</strong> {text}
+              </li>
+            ))}
           </ul>
-          <p className="muted small">
-            Details: <Ext href={`${REPO}#readme`}>README</Ext> · <Ext href={repoFile(SPIKE)}>SPIKE.md</Ext> ·{" "}
-            <Ext href={repoFile("THIRD_PARTY_NOTICES.md")}>third-party notices</Ext>
-          </p>
         </div>
       </div>
     </section>
