@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { describe, expect, test } from "vitest";
 import { balanceFromEntryXdr, balanceKeyXdr, contractIdBytes, stroopsToXlm, toBase64 } from "./live.ts";
-import { amountOf, demoRun, panelRun, recipientOf, shortAction, splitErrorName, summary } from "./proof-runs.ts";
+import { amountOf, demoRun, panelRun, recipientOf, shortAction, splitErrorName, summary, xlmToStroops } from "./proof-runs.ts";
 
 const root = new URL("../../../", import.meta.url);
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
@@ -70,15 +70,34 @@ describe("proof-runs.ts", () => {
     expect(rejected.every((r) => r.code !== null && r.reason !== null)).toBe(true);
   });
 
-  test("summary: feed covers grant → revoke, recipients and amounts resolved", () => {
+  test("summary: hero feed in story order with the budget after each step", () => {
     const s = summary(latest, "latest.json");
-    expect(s.feed[0].actor).toBe("owner");
-    expect(s.feed.at(-1)!.code).toBe(3000);
+    // A 20 ✅ → B 25 ✅ → A 10 more ❌ (limit) → C 5 ❌ (list) → stolen key ❌ ❌ → revoke ✅ → after revoke ❌
+    expect(s.feed.map((f) => [f.actor, f.ok, f.code])).toEqual([
+      ["agent", true, null],
+      ["agent", true, null],
+      ["agent", false, 3221],
+      ["agent", false, 15],
+      ["attacker", false, 3221],
+      ["attacker", false, 15],
+      ["owner", true, null],
+      ["agent", false, 3000],
+    ]);
+    expect(s.feed.map((f) => stroopsToXlm(f.budgetLeft))).toEqual(["30", "5", "5", "5", "5", "5", "5", "5"]);
+    expect(s.feed.map((f) => f.revoked)).toEqual([false, false, false, false, false, false, true, true]);
+    expect(s.limitStroops).toBe("500000000");
     for (const f of s.feed.filter((x) => x.actor !== "owner")) {
       expect(f.to).toMatch(/^[GCMW][A-Z2-7]+$/);
       expect(f.amount).toMatch(/^[\d,.]+$/);
     }
     expect(s.revokeTx).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  test("xlmToStroops", () => {
+    expect(xlmToStroops("50")).toBe(500_000_000n);
+    expect(xlmToStroops("1,000.5")).toBe(10_005_000_000n);
+    expect(xlmToStroops("0.0000001")).toBe(1n);
+    expect(() => xlmToStroops("1.00000001")).toThrow();
   });
 
   test("panel e2e record", () => {

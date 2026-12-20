@@ -54,6 +54,10 @@ export interface FeedItem {
   readonly source: string | null;
   readonly tx: string;
   readonly ledger: number;
+  /** Agent budget left after this step, in stroops (limit minus the accepted agent payments so far). */
+  readonly budgetLeft: string;
+  /** True from the owner's revoke on: no rule accepts the agent key any more. */
+  readonly revoked: boolean;
 }
 
 export interface ProofSummary {
@@ -65,12 +69,14 @@ export interface ProofSummary {
   readonly matched: number;
   readonly rejections: number;
   readonly limitXlm: string;
+  readonly limitStroops: string;
   readonly periodLedgers: number;
   readonly vault: string;
   readonly token: string;
   readonly vaultBalanceStroops: string;
   readonly revokeTx: string | null;
   readonly contracts: readonly ProofContract[];
+  /** The hero replay, in the run's story order (see storySteps). */
   readonly feed: readonly FeedItem[];
   /** The last steps of the run, checked live against Horizon on the landing page. */
   readonly recent: readonly { n: number; action: string; expected: Mark; tx: string }[];
@@ -212,25 +218,49 @@ export function amountOf(step: string): string | null {
   return m ? m[1] : null;
 }
 
+/** "50" → 500000000n; "1,000.5" → 10005000000n. */
+export function xlmToStroops(xlm: string): bigint {
+  const m = /^(\d+)(?:\.(\d{1,7}))?$/.exec(xlm.replace(/,/g, ""));
+  if (!m) throw new Error(`not an XLM amount: ${xlm}`);
+  return BigInt(m[1]) * 10_000_000n + BigInt((m[2] ?? "").padEnd(7, "0"));
+}
+
+/**
+ * The hero replay tells the run as a story: the agent's payments and its two out-of-policy attempts (limit,
+ * allowlist), the stolen-key attempts, the owner's revoke and the payment after it. The grant (the budget bar
+ * starts full) and the muxed-address checks (they are on /proof) are left out.
+ */
+export function storySteps(steps: readonly Raw[]): Raw[] {
+  return steps.filter((s) => ["agent", "stolen key", "revoke"].includes(s.phase) && !/muxed/i.test(String(s.step)));
+}
+
 export function summary(raw: Raw, file: string): ProofSummary {
   const steps: Raw[] = raw.steps;
-  const feed: FeedItem[] = steps
-    .filter((s) => ["grant", "agent", "stolen key", "revoke"].includes(s.phase))
+  const limit = xlmToStroops(String(raw.agentRule.limitXlm));
+  let left = limit;
+  let revoked = false;
+  const feed: FeedItem[] = storySteps(steps)
     .map((s) => {
       const [reason, source] = splitErrorName(s.errorName);
       const actor = actorOf(s);
+      const ok = s.actual === "✅";
+      const amount = actor === "owner" ? null : amountOf(s.step);
+      if (actor === "agent" && ok && amount) left -= xlmToStroops(amount);
+      if (actor === "owner" && ok && s.phase === "revoke") revoked = true;
       return {
         n: s.n,
         action: shortAction(s.step),
         actor,
-        amount: actor === "owner" ? null : amountOf(s.step),
+        amount,
         to: actor === "owner" ? null : recipientOf(s.step, raw.addresses ?? {}),
-        ok: s.actual === "✅",
+        ok,
         code: s.errorCode ?? null,
         reason,
         source,
         tx: s.txHash,
         ledger: s.ledger,
+        budgetLeft: left.toString(),
+        revoked,
       };
     });
   const revoke = steps.find((s) => s.phase === "revoke" && actorOf(s) === "owner");
@@ -243,6 +273,7 @@ export function summary(raw: Raw, file: string): ProofSummary {
     matched: raw.summary.matched,
     rejections: raw.summary.expectedRejections,
     limitXlm: raw.agentRule.limitXlm,
+    limitStroops: limit.toString(),
     periodLedgers: raw.agentRule.periodLedgers,
     vault: raw.contracts.account,
     token: raw.contracts.nativeXlmSac,

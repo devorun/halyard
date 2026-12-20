@@ -38,7 +38,7 @@ function Hero() {
           <p className="hero-fine">Stellar testnet only. Not audited. Not for real funds.</p>
         </div>
         <div className="hero-product">
-          <TxFeed items={summary.feed} runId={summary.runId} />
+          <TxFeed items={summary.feed} runId={summary.runId} finishedAt={summary.finishedAt} limit={summary.limitStroops} />
         </div>
       </div>
     </section>

@@ -71,10 +71,15 @@ first sentence in `--text`, the second in `--text-2`.
 - Transitions: 150 ms (colour, border), 200 ms (background), 250 ms (transform). Easing `cubic-bezier(.2,.7,.2,1)`.
 - Reveal on scroll: `.reveal` starts at `opacity 0; translateY(12px)` and becomes visible in 500 ms ease-out when
   an IntersectionObserver sees it (threshold 0.15, once). No scroll-jacking, no parallax.
-- Hero transaction feed: one new card every 2.4 s, slides in from 8 px below in 400 ms; the list keeps 5 cards.
-  It pauses on hover and focus, and when the tab is hidden.
-- `prefers-reduced-motion: reduce`: no reveal (content visible), no feed animation (static list of the same
-  steps), no smooth scroll, spinner stays.
+- Hero transaction feed (5.5): "Replay of a real testnet run" + run date. The cards follow the run's story: A 20 ✅ →
+  B 25 ✅ → A 10 more ❌ (limit) → C 5 ❌ (allowlist) → stolen key ❌ ❌ → owner revokes ✅ → payment after revoke ❌,
+  then the replay starts again (the grant and the muxed checks are on `/proof`). One new card every 2.4 s (the last
+  one stays 4.8 s); it grows in at the top in 450 ms, at most 3 cards are fully visible and the oldest fades out
+  under a bottom mask. A budget bar above the cards starts at the rule's limit (50 XLM) and follows the accepted
+  payments (30 → 5); every ❌ gives it a 420 ms red shake; after the revoke it shows "Revoked". All values come from
+  `docs/proof/latest.json` at build time. It pauses on hover and focus, and when the tab is hidden.
+- `prefers-reduced-motion: reduce`: no reveal (content visible), no feed animation (static summary: the final
+  budget bar and every story step as one line), no smooth scroll, spinner stays.
 - No animation library.
 
 ## 5. Components
