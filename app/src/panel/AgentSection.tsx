@@ -1,10 +1,10 @@
 // Step C of the panel: demo agent, agent rule (ML-DSA signed), live agent console, status, revoke.
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Bot, Ban, Gauge, Play, ShieldX, Skull } from "lucide-react";
-import { formatXlm, xlm } from "../../../packages/client/src/index.ts";
+import { formatXlm, ruleExpired, xlm } from "../../../packages/client/src/index.ts";
 import { isTransferRecipient, MAX_RECIPIENTS, parseRecipients } from "../lib/address.ts";
 import { humanError } from "../lib/errors.ts";
-import { formatDuration, ledgersToSeconds, minutesToLedgers, SECONDS_PER_LEDGER } from "../lib/ledger.ts";
+import { formatDuration, formatDurationLong, ledgersToSeconds, minutesToLedgers, parseExpiryHours, SECONDS_PER_LEDGER } from "../lib/ledger.ts";
 import { PROGRESS_TARGET } from "../lib/progress.ts";
 import { addAgentRule, agentPay, prepareDemo, revokeAgent, vaultStatus, type PayAttempt, type Step, type Vault, type VaultStatus } from "../lib/vault.ts";
 import { AddressLink, ErrorText, StepList, TxLink } from "./ui.tsx";
@@ -50,7 +50,7 @@ export function AgentSection({ vault, log, onChange, onRun }: { vault: Vault; lo
       </div>
       {vault.demo && (
         <div className="grid">
-          <RuleCard vault={vault} log={log} onChange={changed} />
+          <RuleCard vault={vault} ledger={status?.ledger ?? null} log={log} onChange={changed} />
           <RevokeCard vault={vault} log={log} onChange={changed} />
         </div>
       )}
@@ -117,10 +117,11 @@ function DemoCard({ vault, log, onChange }: { vault: Vault; log: Log; onChange: 
   );
 }
 
-function RuleCard({ vault, log, onChange }: { vault: Vault; log: Log; onChange: () => void }) {
+function RuleCard({ vault, ledger, log, onChange }: { vault: Vault; ledger: number | null; log: Log; onChange: () => void }) {
   const d = vault.demo!;
   const [limit, setLimit] = useState("50");
   const [minutes, setMinutes] = useState("10");
+  const [expiryHours, setExpiryHours] = useState("");
   const [list, setList] = useState(`${d.a}\n${d.b}`);
   const [steps, setSteps] = useState<Step[]>([]);
   const [busy, setBusy] = useState(false);
@@ -134,6 +135,14 @@ function RuleCard({ vault, log, onChange }: { vault: Vault; log: Log; onChange: 
       return null;
     }
   }, [minutes]);
+  // undefined = invalid input; null = no expiry (blank field).
+  const expiryLedgers = useMemo(() => {
+    try {
+      return parseExpiryHours(expiryHours);
+    } catch {
+      return undefined;
+    }
+  }, [expiryHours]);
   let limitStroops: bigint | null = null;
   try {
     limitStroops = xlm(limit.trim());
@@ -141,16 +150,16 @@ function RuleCard({ vault, log, onChange }: { vault: Vault; log: Log; onChange: 
     limitStroops = null;
   }
   const active = vault.ruleId !== null;
-  const invalid = parsed.errors.length > 0 || ledgers === null || limitStroops === null || limitStroops <= 0n;
+  const invalid = parsed.errors.length > 0 || ledgers === null || limitStroops === null || limitStroops <= 0n || expiryLedgers === undefined;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (invalid || ledgers === null || limitStroops === null) return;
+    if (invalid || ledgers === null || limitStroops === null || expiryLedgers === undefined) return;
     setBusy(true);
     setError(null);
     try {
       let last: Step[] = [];
-      const id = await addAgentRule(vault, { limit: limitStroops, periodLedgers: ledgers, recipients: parsed.recipients }, (s) => {
+      const id = await addAgentRule(vault, { limit: limitStroops, periodLedgers: ledgers, recipients: parsed.recipients, expiresInLedgers: expiryLedgers }, (s) => {
         last = s;
         setSteps(s);
       }, (m) => log(m));
@@ -182,6 +191,17 @@ function RuleCard({ vault, log, onChange }: { vault: Vault; log: Log; onChange: 
             ? "Enter a positive number of minutes."
             : `= ${ledgers} ledgers (≈ ${formatDuration(ledgersToSeconds(ledgers))} at ${SECONDS_PER_LEDGER} s per testnet ledger). The window rolls: each spend counts for this many ledgers.`}
         </p>
+        <div className="field">
+          <label htmlFor="rule-expiry">Expires after (hours, optional)</label>
+          <input id="rule-expiry" inputMode="decimal" placeholder="blank = never expires" value={expiryHours} onChange={(e) => setExpiryHours(e.target.value)} disabled={active} />
+          <p className="small muted">
+            {expiryLedgers === undefined
+              ? "Enter a positive number of hours, or leave it blank."
+              : expiryLedgers === null
+                ? "No expiry: the rule stays until the owner revokes it."
+                : `= ${expiryLedgers} ledgers (≈ ${formatDurationLong(ledgersToSeconds(expiryLedgers))} at ${SECONDS_PER_LEDGER} s per testnet ledger)${ledger === null ? "" : `: valid until about ledger ${ledger + expiryLedgers}`}; the exact ledger is fixed when you sign. After it the vault refuses the agent.`}
+          </p>
+        </div>
         <div className="field">
           <label htmlFor="rule-list">Allowed recipients (G or C, one per line, at most {MAX_RECIPIENTS})</label>
           <textarea id="rule-list" value={list} onChange={(e) => setList(e.target.value)} disabled={active} spellCheck={false} />
@@ -243,6 +263,16 @@ function StatusCard({ vault, status, statusAt, error, onRefresh }: { vault: Vaul
     return () => clearInterval(t);
   }, []);
   const b = status?.budget ?? null;
+  const agentRule = status && vault.ruleId !== null ? status.rules.find((r) => r.id === vault.ruleId) ?? null : null;
+  let expiry: string | null = null;
+  if (agentRule && status) {
+    if (agentRule.validUntil === null) expiry = "never (until revoked)";
+    else if (ruleExpired(agentRule, status.ledger)) expiry = `expired at ledger ${agentRule.validUntil}`;
+    else {
+      const left = ledgersToSeconds(agentRule.validUntil - status.ledger) - (now - statusAt) / 1000;
+      expiry = left > 0 ? `in ≈ ${formatDurationLong(left)} (valid until ledger ${agentRule.validUntil})` : `about now (ledger ${agentRule.validUntil}, refreshing…)`;
+    }
+  }
   let reset: string | null = null;
   if (b && b.nextReleaseLedger !== null) {
     const left = ledgersToSeconds(b.nextReleaseLedger - b.atLedger) - (now - statusAt) / 1000;
@@ -264,11 +294,14 @@ function StatusCard({ vault, status, statusAt, error, onRefresh }: { vault: Vaul
           <dd>{b ? `${formatXlm(b.remaining)} / ${formatXlm(b.limit)} XLM per ${b.periodLedgers} ledgers` : vault.ruleId === null ? "no active agent rule" : "…"}</dd>
           <dt>Window releases</dt>
           <dd>{b ? reset ?? "nothing spent in the window" : "-"}</dd>
+          <dt>Agent rule expires</dt>
+          <dd>{expiry ?? "-"}</dd>
           <dt>Active rules</dt>
           <dd>
             {status.rules.map((r) => (
               <div key={r.id} className="small">
                 #{r.id} {r.name} · {r.context === "Default" ? "everything (owner, ML-DSA-65)" : "XLM transfers only, 2 policies"}
+                {ruleExpired(r, status.ledger) && <> <span className="tag bad">expired</span></>}
               </div>
             ))}
           </dd>

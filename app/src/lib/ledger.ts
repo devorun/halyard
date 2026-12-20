@@ -12,6 +12,29 @@ export function minutesToLedgers(minutes: number): number {
   return Math.max(1, ledgers);
 }
 
+/** Hours typed by the user → ledgers until a rule expires (rounded up, at least 1). */
+export function hoursToLedgers(hours: number): number {
+  if (!Number.isFinite(hours) || hours <= 0) throw new RangeError("the expiry must be a positive number of hours");
+  const ledgers = Math.ceil((hours * 3600) / SECONDS_PER_LEDGER);
+  if (ledgers > MAX_LEDGERS) throw new RangeError("the expiry is too far away");
+  return Math.max(1, ledgers);
+}
+
+/** The optional "Expires after (hours)" field: blank = no expiry (null); otherwise ledgers, or a RangeError. */
+export function parseExpiryHours(text: string): number | null {
+  const t = text.trim();
+  if (t === "") return null;
+  if (!/^\d+(\.\d+)?$/.test(t)) throw new RangeError("the expiry must be a positive number of hours, or blank");
+  return hoursToLedgers(Number(t));
+}
+
+/** valid_until for a rule that should expire `ledgers` after `currentLedger` (fits a u32). */
+export function validUntilLedger(currentLedger: number, ledgers: number): number {
+  const v = currentLedger + ledgers;
+  if (!Number.isInteger(v) || v > MAX_LEDGERS) throw new RangeError("the expiry is too far away");
+  return v;
+}
+
 /** Approximate seconds for a number of ledgers. */
 export function ledgersToSeconds(ledgers: number): number {
   return ledgers * SECONDS_PER_LEDGER;

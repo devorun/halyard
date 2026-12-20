@@ -21,7 +21,15 @@ export interface PaymentContext {
   readonly notListed: boolean;
   /** The amount is above the remaining budget. */
   readonly overLimit: boolean;
+  /** The agent rule's valid_until ledger has passed. */
+  readonly expired?: boolean;
 }
+
+export const RULE_EXPIRED: CodeInfo = {
+  code: 3002,
+  title: "Agent rule expired",
+  detail: "The rule's valid_until ledger has passed, so the OpenZeppelin smart account no longer accepts it (UnvalidatedContext).",
+};
 
 /**
  * Human-readable reason for a rejected agent payment. When both policies would refuse the payment,
@@ -36,6 +44,7 @@ export function describeRejection(codes: readonly number[], ctx?: PaymentContext
       detail: `Both the spending limit and the allowlist refuse this payment; the first policy to run reported ${policyCode} (${CONTRACT_ERRORS[policyCode].title.toLowerCase()}).`,
     };
   }
+  if (ctx?.expired && codes.includes(3002)) return RULE_EXPIRED;
   for (const c of [3000, 13, 15, 3221, 3223, 3002]) {
     if (codes.includes(c)) return CONTRACT_ERRORS[c];
   }

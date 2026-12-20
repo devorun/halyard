@@ -105,6 +105,7 @@
 .log div { padding: 4px 0; border-bottom: 1px solid var(--border); }
 .tag { display: inline-flex; align-items: center; height: 22px; font: 400 11px/1 var(--mono); letter-spacing: 0.06em; border: 1px solid var(--border-strong); border-radius: var(--r-pill); padding: 0 8px; color: var(--text-2); vertical-align: middle; }
 .tag.accent { border-color: var(--accent-line); color: var(--accent); background: var(--accent-soft); }
+.tag.bad { border-color: var(--bad-line); color: var(--bad); background: var(--bad-soft); }
 .panel a.mono { font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
 
 @media (max-width: 640px) {

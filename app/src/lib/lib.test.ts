@@ -2,8 +2,8 @@ import { describe, expect, test } from "vitest";
 import { Keypair, StrKey, encodeMuxedAccount, encodeMuxedAccountToAddress, encodeMuxedContractAddress } from "@stellar/stellar-sdk";
 import { addressKind, MAX_RECIPIENTS, parseRecipients } from "./address.ts";
 import { BackupError, decryptBackup, encryptBackup, parseBackup, type VaultSecrets } from "./backup.ts";
-import { CONTRACT_ERRORS, describeRejection, humanError } from "./errors.ts";
-import { formatDuration, formatDurationLong, minutesToLedgers } from "./ledger.ts";
+import { CONTRACT_ERRORS, describeRejection, humanError, RULE_EXPIRED } from "./errors.ts";
+import { formatDuration, formatDurationLong, hoursToLedgers, minutesToLedgers, parseExpiryHours, validUntilLedger } from "./ledger.ts";
 import { panelProgress, PROGRESS_TARGET, type ProgressInput } from "./progress.ts";
 
 // Fast iteration count for tests only (the panel uses 600,000).
@@ -54,6 +54,30 @@ describe("encrypted backup", () => {
     expect(() => parseBackup(withIter(10_000_001))).toThrow(/key derivation/);
     expect(() => parseBackup(withIter(2 ** 31))).toThrow(/key derivation/);
     expect(() => parseBackup(withIter(10_000_000))).not.toThrow();
+  });
+});
+
+describe("rule expiry: hours → ledgers (5 s per ledger)", () => {
+  test("blank means no expiry; hours round up to ledgers", () => {
+    expect(parseExpiryHours("")).toBeNull();
+    expect(parseExpiryHours("   ")).toBeNull();
+    expect(parseExpiryHours("1")).toBe(720);
+    expect(parseExpiryHours("24")).toBe(17_280);
+    expect(parseExpiryHours("0.5")).toBe(360);
+    expect(parseExpiryHours(" 2 ")).toBe(1_440);
+    expect(hoursToLedgers(0.0001)).toBe(1);
+  });
+
+  test("refuses zero, negative, non-numbers and expiries past u32", () => {
+    for (const bad of ["0", "-1", "abc", "1e3", "0x10", "1,5"]) expect(() => parseExpiryHours(bad), bad).toThrow(RangeError);
+    expect(() => hoursToLedgers(Number.NaN)).toThrow(RangeError);
+    expect(() => validUntilLedger(0xffff_ff00, 1_000)).toThrow(RangeError);
+    expect(validUntilLedger(6_400_000, 720)).toBe(6_400_720);
+  });
+
+  test("an expired rule's 3002 is explained as an expiry", () => {
+    expect(describeRejection([3002], { notListed: false, overLimit: false, expired: true })).toBe(RULE_EXPIRED);
+    expect(describeRejection([3002], { notListed: false, overLimit: false }).title).toBe("Unvalidated context");
   });
 });
 

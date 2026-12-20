@@ -23,6 +23,7 @@ import {
 import type { VaultSecrets } from "./backup.ts";
 import { config } from "./config.ts";
 import { describeRejection, type CodeInfo } from "./errors.ts";
+import { validUntilLedger } from "./ledger.ts";
 
 export const chain = new Chain(config.network);
 
@@ -87,6 +88,8 @@ export class Vault {
   demo: DemoSetup | null = null;
   /** Active agent rule, or null (none yet, or revoked). */
   ruleId: number | null = null;
+  /** valid_until of the active agent rule (last valid ledger), or null if it never expires. */
+  ruleValidUntil: number | null = null;
   /** Allowlist of the active rule, as read from the policy. */
   allowlist: string[] = [];
   /** The demo agent and the "attacker" holding a copy of its key. Kept after revocation to show ❌ 3000. */
@@ -238,7 +241,11 @@ export async function restoreVault(s: VaultSecrets): Promise<Vault> {
       c: s.demo.c,
     };
     const id = s.agentRuleId;
-    if (typeof id === "number" && rules.some((r) => r.id === id)) await attachAgents(v, id, () => {});
+    const rule = rules.find((r) => r.id === id);
+    if (typeof id === "number" && rule) {
+      await attachAgents(v, id, () => {});
+      v.ruleValidUntil = rule.validUntil;
+    }
   }
   return v;
 }
@@ -335,6 +342,8 @@ export interface RuleForm {
   readonly limit: bigint;
   readonly periodLedgers: number;
   readonly recipients: readonly string[];
+  /** Optional: the rule expires this many ledgers after the current ledger. null / omitted = never. */
+  readonly expiresInLedgers?: number | null;
 }
 
 /** The owner (ML-DSA-65) installs the agent rule: spending limit + allowlist, scoped to XLM transfers. */
@@ -351,19 +360,22 @@ export async function addAgentRule(v: Vault, f: RuleForm, onSteps: StepsListener
   const added = await r.run(
     "sign",
     async () => {
+      const validUntil = f.expiresInLedgers ? validUntilLedger(await chain.latestLedger(), f.expiresInLedgers) : null;
       const res = await v.client.addAgentRule(ownerSignerOf(v), v.payer, {
         agentPublicKey: new Uint8Array(demo.agentKey.rawPublicKey()),
         limit: f.limit,
         periodLedgers: f.periodLedgers,
         recipients: f.recipients,
         name: "demo agent",
+        validUntil,
       });
       if (res.outcome.status !== "SUCCESS" || res.ruleId === null) throw new Error(`adding the rule failed: ${res.outcome.status} ${res.outcome.txResult}`);
-      return res;
+      return { ...res, validUntil };
     },
-    (res) => ({ tx: res.outcome.hash, note: `rule id ${res.ruleId}` }),
+    (res) => ({ tx: res.outcome.hash, note: `rule id ${res.ruleId}${res.validUntil === null ? ", no expiry" : `, valid until ledger ${res.validUntil}`}` }),
   );
   const ruleId = added.ruleId as number;
+  v.ruleValidUntil = added.validUntil;
   await r.run("agent", () => attachAgents(v, ruleId, log));
   return ruleId;
 }
@@ -374,6 +386,7 @@ export async function revokeAgent(v: Vault): Promise<TxOutcome> {
   const o = await v.client.removeRule(ownerSignerOf(v), v.payer, v.ruleId);
   if (o.status !== "SUCCESS") throw new Error(`revoking failed: ${o.status} ${o.txResult}`);
   v.ruleId = null;
+  v.ruleValidUntil = null;
   return o;
 }
 
@@ -406,14 +419,21 @@ export async function agentPay(v: Vault, who: "agent" | "attacker", label: strin
   if (!runner) throw new Error("add an agent rule first");
   if (amount <= 0n) throw new Error("the amount must be positive");
   let remaining: bigint | null = null;
+  let atLedger: number | null = null;
   if (v.ruleId !== null) {
     try {
-      remaining = (await v.client.budget(v.ruleId)).remaining;
+      const b = await v.client.budget(v.ruleId);
+      remaining = b.remaining;
+      atLedger = b.atLedger;
     } catch {
       remaining = null;
     }
   }
-  const ctx = { notListed: v.ruleId === null || !v.allowlist.includes(to), overLimit: remaining !== null && amount > remaining };
+  const ctx = {
+    notListed: v.ruleId === null || !v.allowlist.includes(to),
+    overLimit: remaining !== null && amount > remaining,
+    expired: atLedger !== null && v.ruleValidUntil !== null && v.ruleValidUntil < atLedger,
+  };
   const r: PaymentResult = await runner.pay({ label, to, amount });
   const o = r.outcome;
   if (!o) throw new Error("nothing was submitted");

@@ -13,6 +13,7 @@ import {
   SimulationError,
   TESTNET_PASSPHRASE,
   expectedInvocation,
+  ruleExpired,
   toHex,
   transferOp,
   xlm,
@@ -214,4 +215,33 @@ test("REVIEW L-03 (fixed): rules() refuses to return an incomplete list", async 
 
 test("REVIEW L-04 (fixed): xlm() refuses '-0.5', '-1.5', hex, binary and empty input", () => {
   for (const bad of ["-0.5", "-1.5", "0x10", "0b11", ""]) assert.throws(() => xlm(bad), RangeError, JSON.stringify(bad));
+});
+
+test("REVIEW I-03 (fixed): addAgentRule passes valid_until as u32 when set, and None when not", async () => {
+  const argOf = async (validUntil?: number | null) => {
+    let built: xdr.Operation | null = null;
+    const chain = fakeChain({ auth: (op) => ((built = op as xdr.Operation), [unsignedEntry(op as xdr.Operation, 1n)]) });
+    const client = new HalyardClient(chain as unknown as Chain, contracts, payer.publicKey());
+    const stop: DigestSigner = { keyData: new Uint8Array(32), sign: () => { throw new Error("stop before signing"); } };
+    const p = { agentPublicKey: new Uint8Array(32).fill(3), limit: 10n, periodLedgers: 120, recipients: [legit], ...(validUntil === undefined ? {} : { validUntil }) };
+    await assert.rejects(client.addAgentRule(stop, payer, p), /stop before signing/);
+    const hf = (built! as unknown as { body: { invokeHostFunctionOp: { hostFunction: { invokeContract: xdr.InvokeContractArgs } } } }).body.invokeHostFunctionOp.hostFunction.invokeContract;
+    assert.equal(String(hf.functionName), "add_context_rule");
+    return hf.args[2];
+  };
+  assert.equal((await argOf()).type, "scvVoid");
+  assert.equal((await argOf(null)).type, "scvVoid");
+  const set = await argOf(6_400_000);
+  assert.equal(set.type, "scvU32");
+  assert.equal(Number((set as unknown as { u32: number }).u32), 6_400_000);
+  for (const bad of [0, -1, 1.5, 2 ** 32]) {
+    const client = new HalyardClient(fakeChain({ auth: () => [] }) as unknown as Chain, contracts, payer.publicKey());
+    await assert.rejects(client.addAgentRule(recordingSigner(), payer, { agentPublicKey: new Uint8Array(32), limit: 1n, periodLedgers: 1, recipients: [legit], validUntil: bad }), RangeError, String(bad));
+  }
+});
+
+test("REVIEW I-03 (fixed): ruleExpired follows OZ (valid_until < current ledger)", () => {
+  assert.equal(ruleExpired({ validUntil: null }, 10 ** 9), false);
+  assert.equal(ruleExpired({ validUntil: 100 }, 100), false);
+  assert.equal(ruleExpired({ validUntil: 100 }, 101), true);
 });

@@ -60,6 +60,11 @@ export interface AgentRuleParams {
   /** Allowed recipients (G or C addresses, at most 20). */
   readonly recipients: readonly string[];
   readonly name?: string;
+  /**
+   * Optional expiry: the last ledger sequence at which the rule still authorizes (OZ `valid_until`;
+   * after it OZ refuses the rule with 3002 UnvalidatedContext). Omitted or null = no expiry.
+   */
+  readonly validUntil?: number | null;
 }
 
 export interface RuleInfo {
@@ -70,7 +75,13 @@ export interface RuleInfo {
   /** e.g. "External(C..., <hex key_data>)". */
   readonly signers: string[];
   readonly policies: string[];
+  /** Last ledger at which the rule still authorizes, or null if it never expires. */
   readonly validUntil: number | null;
+}
+
+/** True if `rule` has expired at ledger `atLedger` (OZ: valid_until < current ledger sequence). */
+export function ruleExpired(rule: Pick<RuleInfo, "validUntil">, atLedger: number): boolean {
+  return rule.validUntil !== null && rule.validUntil < atLedger;
 }
 
 export interface Budget {
@@ -149,10 +160,14 @@ export class HalyardClient {
   /** Owner installs an agent rule. Returns the tx and the new rule's id. */
   async addAgentRule(owner: DigestSigner, payer: Keypair, p: AgentRuleParams): Promise<{ outcome: TxOutcome; ruleId: number | null }> {
     if (p.agentPublicKey.length !== 32) throw new TypeError("agent public key must be 32 bytes");
+    const validUntil = p.validUntil ?? null;
+    if (validUntil !== null && (!Number.isInteger(validUntil) || validUntil < 1 || validUntil > 0xffff_ffff)) {
+      throw new RangeError("validUntil must be a ledger sequence (u32)");
+    }
     const args = [
       xdr.ScVal.scvVec([sym("CallContract"), Address.fromString(this.contracts.token).toScVal()]),
       xdr.ScVal.scvString(p.name ?? "agent"),
-      xdr.ScVal.scvVoid(),
+      validUntil === null ? xdr.ScVal.scvVoid() : xdr.ScVal.scvU32(validUntil),
       xdr.ScVal.scvVec([externalSigner(this.contracts.ed25519Verifier, p.agentPublicKey)]),
       this.agentPolicies(p),
     ];
