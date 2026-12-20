@@ -6,12 +6,15 @@
 //
 // Flow for every call the account must authorize (same as the day-1 spike):
 //   1. simulate in recording mode: the host returns the account's auth entry (nonce, invocation),
+//   1b. the entry's invocation must be exactly the call the client built (contract, function, every
+//      argument, no sub-invocations); anything else is refused before any key signs (REVIEW M-01),
 //   2. authorizeEntry(): the SDK hands us the host's signature_payload; we sign the OZ 0.8.0
 //      digest sha256(xdr(AuthDigestPreimage{account, signature_payload, context_rule_ids})),
 //   3. simulate again in enforcing mode (runs __check_auth, verifier and policies) and submit.
 //
 // submitForced() is for calls that are expected to be rejected: it submits the signed
-// transaction anyway so the rejection happens, and is recorded, on-chain (see its docs).
+// transaction anyway so the rejection happens, and is recorded, on-chain (see its docs). If the
+// enforcing simulation accepts the call, nothing is sent (REVIEW L-01).
 import {
   Address,
   BASE_FEE,
@@ -86,8 +89,24 @@ export interface ForcedOutcome {
   readonly outcome: TxOutcome;
   /** Contract error codes from an enforcing-mode simulation of the same signed tx (cross-check only). */
   readonly simulationCodes: number[];
-  /** True if the enforcing simulation unexpectedly succeeded. */
-  readonly simulationPassed: boolean;
+}
+
+/** The RPC's auth entry authorizes something other than the call the client built. Nothing was signed. */
+export class AuthEntryMismatchError extends Error {
+  readonly reason: string;
+  constructor(reason: string) {
+    super(`refusing to sign: the auth entry from the RPC does not match the call that was built (${reason})`);
+    this.name = "AuthEntryMismatchError";
+    this.reason = reason;
+  }
+}
+
+/** submitForced(): the enforcing simulation accepted a call that was expected to be rejected. Nothing was sent. */
+export class NotRejectedError extends Error {
+  constructor() {
+    super("expected rejection did not happen: the enforcing simulation accepted the call, so it was not sent");
+    this.name = "NotRejectedError";
+  }
 }
 
 type OpFactory = (auth?: xdr.SorobanAuthorizationEntry[]) => xdr.Operation;
@@ -285,9 +304,13 @@ export class HalyardClient {
     return xdr.ScVal.scvMap(entries.map(([k, v]) => new xdr.ScMapEntry({ key: Address.fromString(k).toScVal(), val: v })));
   }
 
-  /** Recording simulation, then signs the account's single auth entry. */
+  /**
+   * Recording simulation, then signs the account's single auth entry, but only if that entry's
+   * invocation is exactly the call built here (see expectedInvocation / invocationMismatch).
+   */
   private async recordAndSign(payerPublicKey: string, op: OpFactory, a: Authorization) {
-    const tx0 = await this.chain.buildTx(payerPublicKey, [op()]);
+    const built = op();
+    const tx0 = await this.chain.buildTx(payerPublicKey, [built]);
     const sim0 = await this.chain.simulate(tx0);
     const entries = sim0.result?.auth ?? [];
     if (entries.length !== 1) throw new Error(`expected exactly one auth entry, got ${entries.length}`);
@@ -296,6 +319,8 @@ export class HalyardClient {
     if (c.type !== "sorobanCredentialsAddress" && c.type !== "sorobanCredentialsAddressV2") throw new Error(`unexpected credentials ${c.type}`);
     const addr = c.type === "sorobanCredentialsAddress" ? c.address.address : c.addressV2.address;
     if (Address.fromScAddress(addr).toString() !== this.account) throw new Error("auth entry is not for the Halyard account");
+    const mismatch = invocationMismatch(expectedInvocation(built), unsigned.rootInvocation);
+    if (mismatch) throw new AuthEntryMismatchError(mismatch);
 
     const expiration = sim0.latestLedger + AUTH_VALIDITY_LEDGERS;
     const entry = await authorizeEntry(
@@ -331,19 +356,19 @@ export class HalyardClient {
    *   auth entry) united with `probe`, an enforcing simulation of an allowed call (the account's
    *   rules, the verifier, the policies' entries);
    * - resources and resource fee: the two simulations added up, plus 50%.
-   * The enforcing simulation of the real call still runs, as a cross-check of the error code.
+   * The enforcing simulation of the real call runs first. If it accepts the call, nothing is sent and
+   * NotRejectedError is thrown: this path never turns a planned rejection into a real payment.
    */
   private async submitForced(payer: Keypair, op: OpFactory, a: Authorization, probe: xdr.SorobanTransactionData): Promise<ForcedOutcome> {
     const { sim0, entry } = await this.recordAndSign(payer.publicKey(), op, a);
-    let simulationCodes: number[] = [];
-    let simulationPassed = false;
+    let simulationCodes: number[] | null = null;
     try {
       await this.chain.simulate(await this.chain.buildTx(payer.publicKey(), [op([entry])]), "enforce");
-      simulationPassed = true;
     } catch (e) {
       if (!(e instanceof SimulationError)) throw e;
       simulationCodes = e.contractCodes;
     }
+    if (simulationCodes === null) throw new NotRejectedError();
     const rec = sim0.transactionData.build();
     const r1 = rec.resources;
     const r2 = probe.resources;
@@ -366,8 +391,47 @@ export class HalyardClient {
       .setTimeout(180)
       .build();
     const outcome = await this.chain.send(tx, payer);
-    return { outcome, simulationCodes, simulationPassed };
+    return { outcome, simulationCodes };
   }
+}
+
+/**
+ * The one invocation the account is asked to authorize for `op`: the contract call itself (contract,
+ * function, every argument) with no sub-invocations. Policies called by the account during
+ * add_context_rule / __check_auth get the account's auth as their direct invoker, so they add none.
+ */
+export function expectedInvocation(op: xdr.Operation): xdr.SorobanAuthorizedInvocation {
+  const body = op.body;
+  if (body.type !== "invokeHostFunction") throw new TypeError("not an invokeHostFunction operation");
+  const hf = body.invokeHostFunctionOp.hostFunction;
+  if (hf.type !== "hostFunctionTypeInvokeContract") throw new TypeError("not a contract call");
+  return new xdr.SorobanAuthorizedInvocation({
+    function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(hf.invokeContract),
+    subInvocations: [],
+  });
+}
+
+/** null if `got` is byte-for-byte the `expected` invocation; otherwise the first difference found. */
+export function invocationMismatch(expected: xdr.SorobanAuthorizedInvocation, got: xdr.SorobanAuthorizedInvocation): string | null {
+  if (hex(got.toXDR()) === hex(expected.toXDR())) return null;
+  const e = expected.function;
+  const g = got.function;
+  if (g.type !== "sorobanAuthorizedFunctionTypeContractFn" || e.type !== "sorobanAuthorizedFunctionTypeContractFn") {
+    return `function type ${g.type}, expected ${e.type}`;
+  }
+  const ec = e.contractFn;
+  const gc = g.contractFn;
+  const addr = (a: xdr.ScAddress) => Address.fromScAddress(a).toString();
+  if (addr(gc.contractAddress) !== addr(ec.contractAddress)) return `contract ${addr(gc.contractAddress)}, expected ${addr(ec.contractAddress)}`;
+  if (String(gc.functionName) !== String(ec.functionName)) return `function ${String(gc.functionName)}, expected ${String(ec.functionName)}`;
+  if (gc.args.length !== ec.args.length) return `${gc.args.length} arguments, expected ${ec.args.length}`;
+  for (let i = 0; i < ec.args.length; i++) {
+    if (hex(gc.args[i].toXDR()) !== hex(ec.args[i].toXDR())) return `argument ${i} differs`;
+  }
+  if (got.subInvocations.length !== expected.subInvocations.length) {
+    return `${got.subInvocations.length} sub-invocations, expected ${expected.subInvocations.length}`;
+  }
+  return "sub-invocations differ";
 }
 
 function describeRule(v: xdr.ScVal): RuleInfo {

@@ -1,14 +1,18 @@
-// Proof-of-concept tests for findings in docs/REVIEW.md (independent review, 2026-12-20).
-// Offline: a fake Chain stands in for the RPC. They document current behaviour; they do not
-// change it. Run with `node --test packages/client/test/review_poc.test.ts`.
+// Tests for findings in docs/REVIEW.md (independent review, 2026-12-20). They started as
+// proof-of-concept tests of the reported behaviour; a fixed finding's test ("(fixed)") now
+// asserts the fixed behaviour. Offline: a fake Chain stands in for the RPC.
+// Run with `node --test packages/client/test/review_poc.test.ts`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { sha256 } from "@noble/hashes/sha2.js";
-import { Account, Address, Keypair, SorobanDataBuilder, StrKey, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Keypair, Operation, SorobanDataBuilder, StrKey, xdr } from "@stellar/stellar-sdk";
 import {
+  AuthEntryMismatchError,
   HalyardClient,
+  NotRejectedError,
   SimulationError,
   TESTNET_PASSPHRASE,
+  expectedInvocation,
   toHex,
   transferOp,
   xlm,
@@ -86,42 +90,80 @@ function fakeChain(o: { auth: (built: unknown) => xdr.SorobanAuthorizationEntry[
   return chain;
 }
 
-test("REVIEW M-01: the owner key signs whatever invocation the RPC's recording simulation returns", async () => {
-  // The panel asks to pay `legit` 1 stroop; the RPC answers with an auth entry for a drain to `attacker`.
+type Signable = { recordAndSign(p: string, op: unknown, a: unknown): Promise<{ entry: xdr.SorobanAuthorizationEntry }> };
+const payOp = (to: string, amount: bigint) => (auth?: xdr.SorobanAuthorizationEntry[]) =>
+  transferOp(contracts.token, contracts.account, to, amount, auth);
+
+test("REVIEW M-01 (fixed): the owner key refuses an auth entry for another invocation than the one built", async () => {
+  // The panel asks to pay `legit` 1 stroop; a hostile RPC answers with an auth entry for a drain to `attacker`.
   const drain = unsignedEntry(transferOp(contracts.token, contracts.account, attacker, xlm(1_000_000)), 77n);
   const chain = fakeChain({ auth: () => [drain] });
   const client = new HalyardClient(chain as unknown as Chain, contracts, payer.publicKey());
   const owner = recordingSigner();
-  const op = (auth?: xdr.SorobanAuthorizationEntry[]) => transferOp(contracts.token, contracts.account, legit, 1n, auth);
-
-  const { entry } = await (client as unknown as {
-    recordAndSign(p: string, op: unknown, a: unknown): Promise<{ entry: xdr.SorobanAuthorizationEntry }>;
-  }).recordAndSign(payer.publicKey(), op, client.ownerAuth(owner));
-
-  // The owner signed once, and the signed entry authorizes the drain, not the payment that was asked for.
-  assert.equal(owner.digests.length, 1);
-  const fn = entry.rootInvocation.function;
-  assert.equal(fn.type, "sorobanAuthorizedFunctionTypeContractFn");
-  const args = (fn as unknown as { contractFn: xdr.InvokeContractArgs }).contractFn.args;
-  assert.equal(Address.fromScVal(args[1]).toString(), attacker);
-  const cred = entry.credentials;
-  assert.equal(cred.type, "sorobanCredentialsAddress");
-  const addr = (cred as unknown as { address: xdr.SorobanAddressCredentials }).address;
-  assert.equal(addr.signature.type, "scvMap");
-  // Valid for 100 ledgers after the ledger the RPC claims is the latest.
-  assert.equal(addr.signatureExpirationLedger, 1100);
-  assert.equal(toHex(entry.rootInvocation.toXDR()), toHex(drain.rootInvocation.toXDR()));
+  await assert.rejects(
+    (client as unknown as Signable).recordAndSign(payer.publicKey(), payOp(legit, 1n), client.ownerAuth(owner)),
+    (e: unknown) => e instanceof AuthEntryMismatchError && /argument 1 differs/.test(e.message),
+  );
+  assert.equal(owner.digests.length, 0, "the owner key signed nothing");
 });
 
-test("REVIEW L-01: submitForced sends the signed transfer even when the enforcing simulation accepts it", async () => {
+test("REVIEW M-01 (fixed): the agent key refuses a changed amount, contract, function or extra sub-invocation", async () => {
+  const transfer = (to: string, amount: bigint) => transferOp(contracts.token, contracts.account, to, amount);
+  const other = (fn: string, contract = contracts.token) =>
+    unsignedEntry(Operation.invokeContractFunction({ contract, function: fn, args: (transfer(legit, 5n).body as unknown as { invokeHostFunctionOp: { hostFunction: { invokeContract: xdr.InvokeContractArgs } } }).invokeHostFunctionOp.hostFunction.invokeContract.args }), 3n);
+  const withSub = (() => {
+    const e = unsignedEntry(transfer(legit, 5n), 3n);
+    const sub = unsignedEntry(transfer(attacker, 5n), 4n).rootInvocation;
+    return new xdr.SorobanAuthorizationEntry({
+      credentials: e.credentials,
+      rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: e.rootInvocation.function, subInvocations: [sub] }),
+    });
+  })();
+  const cases: [string, xdr.SorobanAuthorizationEntry, RegExp][] = [
+    ["amount", unsignedEntry(transfer(legit, 5_000_000n), 3n), /argument 2 differs/],
+    ["recipient", unsignedEntry(transfer(attacker, 5n), 3n), /argument 1 differs/],
+    ["contract", other("transfer", cid(7)), /contract C/],
+    ["function", other("approve"), /function approve, expected transfer/],
+    ["sub-invocation", withSub, /1 sub-invocations, expected 0/],
+  ];
+  for (const [name, bad, why] of cases) {
+    const agent = recordingSigner();
+    const client = new HalyardClient(fakeChain({ auth: () => [bad] }) as unknown as Chain, contracts, payer.publicKey());
+    await assert.rejects(client.agentTransfer(agent, payer, 1, legit, 5n), (e: unknown) => e instanceof AuthEntryMismatchError && why.test(e.message), name);
+    assert.equal(agent.digests.length, 0, `${name}: the agent key signed nothing`);
+  }
+});
+
+test("REVIEW M-01 (fixed): an auth entry for exactly the built call is signed once", async () => {
+  const chain = fakeChain({ auth: (op) => [unsignedEntry(op as xdr.Operation, 5n)] });
+  const client = new HalyardClient(chain as unknown as Chain, contracts, payer.publicKey());
+  const signable = client as unknown as Signable;
+  const owner = recordingSigner();
+  const { entry } = await signable.recordAndSign(payer.publicKey(), payOp(legit, 1n), client.ownerAuth(owner));
+  assert.equal(owner.digests.length, 1);
+  assert.equal(toHex(entry.rootInvocation.toXDR()), toHex(expectedInvocation(transferOp(contracts.token, contracts.account, legit, 1n)).toXDR()));
+  const agent = recordingSigner();
+  await signable.recordAndSign(payer.publicKey(), payOp(legit, 5n), client.agentAuth(agent, 1));
+  assert.equal(agent.digests.length, 1);
+});
+
+test("REVIEW L-01 (fixed): submitForced does not send when the enforcing simulation accepts the call", async () => {
   const sent: unknown[] = [];
   const chain = fakeChain({ auth: (op) => [unsignedEntry(op as xdr.Operation, 5n)], enforceOk: true, sent });
   const client = new HalyardClient(chain as unknown as Chain, contracts, payer.publicKey());
   const probe = new SorobanDataBuilder().build();
+  await assert.rejects(client.agentTransferForced(recordingSigner(), payer, 1, legit, xlm(5), probe), NotRejectedError);
+  assert.equal(sent.length, 0, "nothing was submitted");
+});
+
+test("REVIEW L-01 (fixed): submitForced still sends a call the enforcing simulation rejects", async () => {
+  const sent: unknown[] = [];
+  const chain = fakeChain({ auth: (op) => [unsignedEntry(op as xdr.Operation, 5n)], enforceOk: false, sent });
+  const client = new HalyardClient(chain as unknown as Chain, contracts, payer.publicKey());
+  const probe = new SorobanDataBuilder().build();
   const r = await client.agentTransferForced(recordingSigner(), payer, 1, legit, xlm(5), probe);
-  assert.equal(r.simulationPassed, true);
-  assert.equal(sent.length, 1, "an accepted transfer was submitted by the 'expected to be rejected' path");
-  assert.equal(r.outcome.status, "SUCCESS");
+  assert.deepEqual(r.simulationCodes, [15]);
+  assert.equal(sent.length, 1);
 });
 
 test("REVIEW L-03: rules() stops at id 64, so an active rule with a higher id is not listed", async () => {
