@@ -1,7 +1,8 @@
 # HANDOFF
 
 Written 2026-12-15 at the end of session 4 (day 4 done: web panel); updated after day 4.5 (pre-deploy fixes),
-after the first Vercel deploy and after day 5 (design, branch `design/site`, PR #1, not merged yet).
+after the first Vercel deploy, after day 5 (design, PR #1, merged as `445f35f`) and on 2026-12-20 during day 5.5
+(design fixes + showcase vault, steps A–D done, **step E and the final check list not done**).
 
 **Live site:** https://halyard-stellar.vercel.app (production = `main`).
 Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs/DESIGN.md` and `docs/SPIKE.md` first.
@@ -46,8 +47,7 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
   (SPA rewrite); CSP, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, X-Frame-Options and COOP
   are served as set in `vercel.json`; the panel loads on the live site with no console errors.
 
-- **Day 5** (design, branch `design/site`, PR https://github.com/devorun/halyard/pull/1, waiting for the owner's
-  review; merge only on the owner's OK):
+- **Day 5** (design, branch `design/site`, PR https://github.com/devorun/halyard/pull/1, merged to `main` as `445f35f`):
   - `0b5eb09` `docs/DESIGN.md`: tokens, type, spacing, radius, motion, components, ASCII sketches.
   - `e6af9f6` design system: `app/src/styles/{tokens,base}.css`, header / footer / skip link in `App.tsx`,
     `site/ui.tsx` (CopyButton, TxHash, AddressId, SectionHead, useReveal); Inter Variable
@@ -65,10 +65,74 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
   - Sizes (gzip): landing JS 84.69 kB (placeholder) → 97.50 kB; landing CSS 6.78 kB; `/proof` chunk 8.25 kB;
     panel 139.17 kB + 1.54 kB CSS. Fonts: Inter Variable latin woff2 ~48 kB instead of three static weights.
 
+- **Day 5.5** (design fixes + showcase vault; owner's brief: work directly on `main`, one commit per step, no
+  PR). Steps A–D committed and pushed; every push deployed to production and showed **Ready** in `vercel ls`.
+  - A `4d4aff8` spacing: sections 112 / 96 / 72 px apart (desktop / tablet / mobile, `--section` in tokens.css,
+    each section pads half); How it works: the diagram column stretches, so the diagram sticks only while the
+    steps scroll and the section ends with the last step (steps ≤ 50vh apart); Technical: equal-height columns,
+    nothing sticky; Honesty: full width, six short items in two columns + README link; hero TESTNET badge removed
+    (the header keeps one, "Stellar Protocol 30" stays).
+  - B `8b76420` hero: "Replay of a real testnet run" + run date; cards in story order (A 20 ✅ → B 25 ✅ → A 10 ❌
+    limit → C 5 ❌ list → stolen key ❌ ❌ → revoke ✅ → after revoke ❌, then loops; grant and muxed checks only on
+    /proof); 3 cards visible, new card grows in; budget bar 50 → 30 → 5, red shake on ❌, "Revoked" after the
+    revoke; values computed at build time (`summary.feed[].budgetLeft`, `summary.limitStroops` in
+    `lib/proof-runs.ts`); reduced motion = static summary.
+  - C `a14502c` diagram redrawn (rounded nodes, lucide KeyRound / Vault / ListChecks / Bot / Ban, thin connectors
+    that fill and flow, teal glow on the active step, static under reduced motion); problem cards 16 px in the
+    new `--text-soft` (#B4BAC2, 9.5:1 on surface); `--text-2` lightened to #9AA1AB (7.6:1 on bg, 7.1:1 on
+    surface, 6.8:1 on surface-2). docs/DESIGN.md updated for A–C.
+  - D `ae46ead` **showcase vault** (testnet), on the shared contracts of the reference run, reference proof
+    untouched:
+    - Vault `CA25T3SKBMPMIZSIFIY7GFKZXBFM4YHYSB4XCXCJ6V7EH3GKWDSEXN5G`, agent rule id 1: 50 XLM per 17,280 ledgers
+      (24 h at 5 s per ledger), recipients A `GAJB4GWRDU7NTFJAVDDRYEV56YCJ6G4YI3ZEUJO6JREI27YJMLABB4E3` and
+      B `GA2KCIGP6N6OVK4DK5PZTYHEWUHGVTVCOBIB255K767PQQID5SHZNG4E`. **Never revoked.** OZ only requires
+      `period_ledgers > 0` (u32), checked in the stellar-accounts 0.8.0 source.
+    - Record `docs/proof/showcase-2026-12-20.json`, 8 tx, all ✅ on Horizon:
+
+      | # | Step | Tx |
+      |---|---|---|
+      | 1 | Friendbot funds the owner's fee payer | `e3e15828…bf06e` |
+      | 2 | Friendbot funds the agent fee payer | `375fc268…febc1` |
+      | 3 | Fee payer creates recipients A and B | `65a3680a…e064c` |
+      | 4 | Deploy the showcase vault (shared account wasm, ML-DSA-65 owner) | `00d3bf27…b4f12` |
+      | 5 | 500 XLM into the vault | `6f73a497…cd9e6b` |
+      | 6 | Owner adds the agent rule (ML-DSA-65) | `77a7fa1b…12ff60` |
+      | 7 | Agent pays A 12 XLM | `82d73c92…54010b` |
+      | 8 | Agent pays B 8 XLM | `35da4bcb…f6c6a5` |
+
+      After setup: 30 / 50 XLM left, vault 480 XLM. Then one test of `npm run showcase:pay` (1 XLM to A,
+      `871a079f…7a3aa3`, ledger 6349047): **live budget now 29 / 50, vault 479** (the record keeps the setup state).
+    - `scripts/showcase.ts`: `npm run showcase:setup` (refuses if `.secrets/showcase/showcase.json` exists; `--force`
+      makes a new vault) and `npm run showcase:pay [-- --to A|B --amount ≤5]`. Keys in `.secrets/showcase/` (0600).
+    - `config:gen` / `config:check`: `config/testnet.json` has a `showcase` section (vault, rule, window, A, B).
+    - `proof:verify` with no argument checks `latest.json` **and** the newest `showcase-<date>.json`, and that the
+      showcase rule is still active (spending limit entry present).
+    - Landing live status reads the showcase vault with plain fetch: balance (SAC entry), budget left with a bar
+      (OZ `SpendingLimitStorageKey::AccountContext(vault, rule)` via `getLedgerEntries`, same rolling window as
+      `cleanup_old_entries`), countdown until the oldest spend drops out, last payments (SAC `transfer` events via
+      `getEvents`, paged from the setup ledger; plus the recorded payments on Horizon). `lib/live.ts` has a small
+      generic ScVal reader; every key, topic filter and decoder is tested against the SDK in `lib/site.test.ts`;
+      the setup script also compared the hand-read budget with `HalyardClient.budget()` on testnet (equal).
+  - Checks run before the D commit: app:build, typecheck, app:typecheck, vitest 31/31, test:digest 12/12,
+    test:client 4/4, config:check, proof:verify (latest 26/26 + 7 codes, showcase 8/8, rule active).
+  - Landing JS gzip: 97.50 kB before 5.5 → 97.52 (A) → 98.02 (B) → 98.64 (C) → 101.45 kB (D). CSS 6.78 → 7.51 kB.
+    /proof 8.25 kB, panel 138.67 kB (unchanged by 5.5).
+
 ## Next steps
 
-- Apply the owner's fix list from the PR #1 preview (desktop and mobile), push to `design/site`, re-check the preview.
-- After the owner approves: merge PR #1 to `main` (production deploy), then the KONTROL list below on the live site.
+- **Day 5.5 step E (not started in the repo):** a 5-step progress indicator at the top of `/app`:
+  1 Create vault → 2 Migrate → 3 Grant agent → 4 Run agent → 5 Revoke. Done steps get a check, the next step is
+  highlighted, a click scrolls to its card. Flows and behaviour unchanged, existing tests must pass. Suggested
+  state, all already in `Panel.tsx`: vault ≠ null; vault balance > 0; `vault.agent` ≠ null (a rule was granted);
+  an agent payment was attempted (needs a small optional `onRun` callback from `AgentConsole.run`); revoked =
+  `vault.agent` ≠ null and `vault.ruleId === null`. Cards need ids to scroll to (create, migrate, demo agent /
+  rule, run, revoke). CSS goes in `panel/panel.css` (panel chunk only). Own commit, then push.
+- **Day 5.5 final check (DOĞRULAMA)** after E: build, typecheck, app:typecheck, vitest, test:digest, test:client,
+  config:check, proof:verify (showcase included); showcase tx table checked on Horizon; landing gzip before/after;
+  production deploy **Ready** after each push (`npx -y vercel@69.2.0 ls halyard-stellar`); short Turkish report.
+- Before the demo video and before the deadline: the window rolls, so 24 h after the last payment the live budget
+  is back to 50 / 50 and the countdown shows "Full". Run `npm run showcase:pay` (or two) shortly before recording.
+
 - Test every CSP change on a Vercel preview deploy (open a PR) before merging to `main`.
 - Post-deploy checks from `docs/WEB_PLAN.md` (KONTROL): private window and mobile, console, every `/proof`
   link, Network tab.
@@ -90,6 +154,10 @@ npm run test:digest && npm run test:client && npm run typecheck
 (cd contracts/mldsa-verifier && cargo test)     # 11 + 1
 npm run demo / proof:verify / proof:readme      # demo rewrites latest.json; then config:gen + proof:readme
 npm run demo -- --regression                    # writes only docs/proof/regression-<run id>.json
+npm run showcase:setup                          # only once; a vault already exists (needs --force for a new one)
+npm run showcase:pay                            # 1 XLM to A; -- --to B --amount 2 (at most 5 XLM, A or B only)
+npm run proof:verify                            # latest.json + newest showcase-<date>.json + showcase rule active
+npx -y vercel@69.2.0 ls halyard-stellar         # production deploy status after a push
 npm run proof:verify -- docs/proof/panel-e2e-2026-12-15.json
 ```
 
@@ -97,8 +165,11 @@ npm run proof:verify -- docs/proof/panel-e2e-2026-12-15.json
 
 - Vercel preview URLs are behind Vercel Authentication (302 to vercel.com/sso): the owner opens them while logged
   in. Changing that setting is the owner's call.
-- The landing page's "agent budget left" is 0: the reference run revoked its rule, so no live budget exists to read.
-  A live budget would need a vault with an active rule (owner's decision; it means new on-chain actions).
+- Live status now reads the showcase vault (day 5.5 D). The RPC's `getEvents` scans about 10,000 ledgers per call
+  and keeps about a week: the landing scans at most 8 pages (about 4.6 days); older payments come from the setup
+  record, checked on Horizon. If the showcase rule or the shared contracts disappear (testnet reset, TTL), the
+  budget card says "Rule not found" and `proof:verify` fails on the showcase check.
+- The showcase vault, like every panel vault, depends on the shared reference contracts' TTL (see Next steps).
 - Local preview: built site served by a small 127.0.0.1-only static server with the vercel.json headers (Vite on
   WSL still cannot bind localhost).
 
