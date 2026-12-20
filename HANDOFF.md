@@ -141,6 +141,24 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
   - Sizes (gzip), before → after this session: landing JS 101.46 → 101.52 kB, landing CSS 7.51 → 7.54 kB,
     /proof chunk 8.26 → 10.68 kB (showcase rows + Horizon read), panel 139.46 → 139.43 kB.
 
+- **Review fixes** (2026-12-21; findings and status in `docs/REVIEW.md`, review `3f29994`). Contracts unchanged
+  (allowlist wasm byte-identical), shared contracts and `latest.json` untouched. One commit per step, all pushed
+  and **Ready** in production:
+  - A `9b07455` M-01 + L-01: `recordAndSign` refuses an auth entry that is not exactly the built call
+    (`AuthEntryMismatchError`, owner and agent paths; checked read-only against real testnet recording
+    simulations); `submitForced` throws `NotRejectedError` and sends nothing if the enforcing simulation accepts.
+  - B `5950f53` L-03 `rules()` pages until all `get_context_rules_count()` rules are found; L-04 strict `xlm()`;
+    I-01 backup PBKDF2 iterations capped at 10,000,000.
+  - C `87f8bd0` I-03 optional "Expires after (hours)" on the panel's agent rule (`AgentRuleParams.validUntil`,
+    `ruleExpired`); status card shows time left / "expired".
+  - D `7acc35e` docs: allowlist crate doc (replace the rule), README limits (any-recipient gap, 815-entry lock,
+    rule expiry), I-05, clippy fixes, REVIEW Status column + cargo audit (cargo-audit 0.23.0 now installed in WSL).
+  - E `00ba420` regression `regression-2026-12-20T22-30-33Z.json` 26/26 + panel run on the live site
+    `panel-e2e-2026-12-21.json` 7/7 (rule with 2 h expiry, ✅ A 10, ❌ C 15); `e36fdf2` REVIEW hashes.
+  - Final check: cargo test 5+14+2+27 and 11+1, clippy 0 warnings, app:build, typecheck, app:typecheck,
+    vitest 40/40, test:digest 12/12, test:client 5/5, review tests 11/11, config:check, proof:verify
+    (latest 26/26, showcase 8/8, rule active), npm audit 0, cargo audit 2 host/test-only advisories (accepted).
+
 ## Next steps
 
 - Before the demo video and before the deadline: the window rolls, so 24 h after the last payment the live budget
@@ -151,6 +169,9 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
   link, Network tab.
 - Demo video (then add `https://www.youtube-nocookie.com` to `frame-src`).
 - Consider extending the TTL of the shared reference contracts and the account wasm before judging.
+- `cargo audit`: `crypto-bigint` 0.5.5 and `curve25519-dalek` 4.1.3 (host / tests only) and `heapless` 0.8.0
+  warnings (in the wasm via `stellar-strkey`) are pinned by soroban-sdk 28 / stellar-accounts 0.8.0; revisit when
+  OpenZeppelin moves to a newer SDK. Review regression tests: `node --test packages/client/test/review_poc.test.ts`.
 
 ## Commands
 
