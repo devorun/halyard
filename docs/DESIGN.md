@@ -76,7 +76,9 @@ first sentence in `--text`, the second in `--text-2`.
   B 25 ✅ → A 10 more ❌ (limit) → C 5 ❌ (allowlist) → stolen key ❌ ❌ → owner revokes ✅ → payment after revoke ❌,
   then the replay starts again (the grant and the muxed checks are on `/proof`). One new card every 2.4 s (the last
   one stays 4.8 s); it grows in at the top in 450 ms, at most 3 cards are fully visible and the oldest fades out
-  under a bottom mask. A budget bar above the cards starts at the rule's limit (50 XLM) and follows the accepted
+  under a bottom mask. The box is full from the first frame (5.5): it opens on the first three steps (A 20 ✅, B 25 ✅,
+  A 10 more ❌, no shake on load), and when the replay starts again the previous replay's last cards stay below the
+  new card at 55 % opacity until they slide out, so the box never stands half empty. A budget bar above the cards starts at the rule's limit (50 XLM) and follows the accepted
   payments (30 → 5); every ❌ gives it a 420 ms red shake; after the revoke it shows "Revoked". All values come from
   `docs/proof/latest.json` at build time. It pauses on hover and focus, and when the tab is hidden.
 - `prefers-reduced-motion: reduce`: no reveal (content visible), no feed animation (static summary: the final

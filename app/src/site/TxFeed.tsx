@@ -1,6 +1,8 @@
 // Hero product card: the reference run replayed in story order, one transaction card at a time, under a
 // budget bar that follows the agent's spending limit (50 → 30 → 5 XLM, a short red shake on every ❌,
 // "revoked" after the owner's revoke). Every card is a real testnet transaction from docs/proof/latest.json.
+// The box is full from the first frame: it opens on the first three steps, and after each replay the last
+// steps of the previous one stay below the new card, dimmed, until they slide out.
 // Reduced motion: a static summary (final budget and every step as one line).
 import { useEffect, useState } from "react";
 import { ArrowRight, Pause, Play } from "lucide-react";
@@ -115,12 +117,14 @@ function StaticSummary({ items, limit }: { items: readonly FeedItem[]; limit: st
 
 export function TxFeed({ items, runId, finishedAt, limit }: { items: readonly FeedItem[]; runId: string; finishedAt: string; limit: string }) {
   const reduced = useReducedMotion();
-  const [pos, setPos] = useState(0); // index of the newest card in the story
+  const n = items.length;
+  // Index of the newest card in the story: the first frame already shows the first VISIBLE steps.
+  const [pos, setPos] = useState(() => Math.max(0, Math.min(VISIBLE, n) - 1));
+  const [replays, setReplays] = useState(0); // finished replays: from then on the list wraps around
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [hidden, setHidden] = useState(false);
-  const [moved, setMoved] = useState(false); // no entry animation for the first card on page load
-  const n = items.length;
+  const [moved, setMoved] = useState(false); // no entry animation or shake on page load
 
   useEffect(() => {
     const on = () => setHidden(document.hidden);
@@ -133,7 +137,8 @@ export function TxFeed({ items, runId, finishedAt, limit }: { items: readonly Fe
     if (!running) return;
     const t = setTimeout(() => {
       setMoved(true);
-      setPos((p) => (p + 1) % n);
+      setPos((pos + 1) % n);
+      if (pos === n - 1) setReplays((r) => r + 1);
     }, pos === n - 1 ? HOLD_LAST_MS : INTERVAL_MS);
     return () => clearTimeout(t);
   }, [running, pos, n]);
@@ -166,9 +171,11 @@ export function TxFeed({ items, runId, finishedAt, limit }: { items: readonly Fe
   }
 
   const cur = items[pos];
-  // Newest first; one extra card (the oldest) stays under the fade while the new one grows in.
-  const shown = Array.from({ length: Math.min(pos + 1, VISIBLE + 1) }, (_, i) => pos - i);
-  const pulse = cur.ok ? 0 : pos + 1;
+  // Newest first; one extra card (the oldest) stays under the fade while the new one grows in. After the
+  // first replay the list wraps around, so the box never empties when the story starts again.
+  const count = Math.min(n, VISIBLE + 1, replays > 0 ? n : pos + 1);
+  const shown = Array.from({ length: count }, (_, k) => ({ i: (pos - k + n) % n, prev: pos - k < 0 }));
+  const pulse = cur.ok || !moved ? 0 : pos + 1;
 
   return (
     <div
@@ -181,8 +188,12 @@ export function TxFeed({ items, runId, finishedAt, limit }: { items: readonly Fe
       {head}
       <BudgetBar left={cur.budgetLeft} limit={limit} revoked={cur.revoked} pulse={pulse} />
       <ol className="feed-list" aria-label="Recorded transactions of the run, newest first">
-        {shown.map((i, k) => (
-          <li key={i} className={`tx-slot${k === 0 && moved ? " fresh" : ""}${k >= VISIBLE ? " leaving" : ""}`} aria-hidden={k >= VISIBLE || undefined}>
+        {shown.map(({ i, prev }, k) => (
+          <li
+            key={i}
+            className={`tx-slot${k === 0 && moved ? " fresh" : ""}${prev ? " prev-run" : ""}${k >= VISIBLE ? " leaving" : ""}`}
+            aria-hidden={k >= VISIBLE || undefined}
+          >
             <div className="tx-slot-inner">
               <TxCard f={items[i]} />
             </div>
