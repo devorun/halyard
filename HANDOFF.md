@@ -120,13 +120,14 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
 
 ## Next steps
 
-- **Day 5.5 step E (not started in the repo):** a 5-step progress indicator at the top of `/app`:
-  1 Create vault → 2 Migrate → 3 Grant agent → 4 Run agent → 5 Revoke. Done steps get a check, the next step is
-  highlighted, a click scrolls to its card. Flows and behaviour unchanged, existing tests must pass. Suggested
-  state, all already in `Panel.tsx`: vault ≠ null; vault balance > 0; `vault.agent` ≠ null (a rule was granted);
-  an agent payment was attempted (needs a small optional `onRun` callback from `AgentConsole.run`); revoked =
-  `vault.agent` ≠ null and `vault.ruleId === null`. Cards need ids to scroll to (create, migrate, demo agent /
-  rule, run, revoke). CSS goes in `panel/panel.css` (panel chunk only). Own commit, then push.
+- **Day 5.5 step E DONE** `4ceb65f`: `lib/progress.ts` (pure `panelProgress`, 3 tests in `lib/lib.test.ts`) +
+  `panel/Progress.tsx` + CSS in `panel/panel.css`; cards have ids `step-*`; `AgentSection` got an optional `onRun`.
+  Checks: app:typecheck, typecheck, vitest 34/34, app:build (panel 139.46 kB gzip, landing JS 101.46 kB unchanged).
+  **Not yet checked in a browser** (no preview run this session).
+- **Still to do (owner brief 2026-12-20):** /proof "Showcase" tab (`docs/proof/showcase-*.json`, `showcaseSummary`
+  in `lib/proof-runs.ts`, plus live `showcase:pay` payments like `transfersFrom` in `lib/live.ts`); hero feed box
+  (`.feed-list` fixed 376 px in `styles/site.css` / `site/TxFeed.tsx`: fit height or start with 3 cards, keep the
+  reduced-motion summary); then the final check below + gzip before/after.
 - **Day 5.5 final check (DOĞRULAMA)** after E: build, typecheck, app:typecheck, vitest, test:digest, test:client,
   config:check, proof:verify (showcase included); showcase tx table checked on Horizon; landing gzip before/after;
   production deploy **Ready** after each push (`npx -y vercel@69.2.0 ls halyard-stellar`); short Turkish report.
