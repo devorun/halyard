@@ -25,3 +25,12 @@ export function formatDuration(seconds: number): string {
   if (m === 0) return `${r} s`;
   return r === 0 ? `${m} min` : `${m} min ${r} s`;
 }
+
+/** "23 h 41 min", "9 min 35 s", "45 s": for windows of hours. */
+export function formatDurationLong(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  const h = Math.floor(s / 3600);
+  if (h === 0) return formatDuration(s);
+  const m = Math.floor((s % 3600) / 60);
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+}

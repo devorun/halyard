@@ -5,14 +5,17 @@
 // reported as "not checked" and do not fail the run (Horizon stays the check of record).
 //
 // Accepted files: demo runs (docs/proof/<run>.json, latest.json, regression-<run>.json; code field
-// `errorCode`) and the panel end-to-end record (docs/proof/panel-e2e-<date>.json; `expectedErrorCode`).
+// `errorCode`), the panel end-to-end record (docs/proof/panel-e2e-<date>.json; `expectedErrorCode`) and the
+// showcase vault (docs/proof/showcase-<date>.json). For the showcase vault it also checks that the agent rule
+// is still active: the spending limit policy still holds its data (it is removed with the rule).
 //
-//   npm run proof:verify                         # docs/proof/latest.json
+//   npm run proof:verify                         # docs/proof/latest.json and the newest showcase-<date>.json
 //   npm run proof:verify -- docs/proof/<file>.json
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { rpc } from "@stellar/stellar-sdk";
 import { testnetConfig } from "../packages/client/src/network.ts";
 import { errorsFromEvents } from "../packages/client/src/tx.ts";
+import { budgetAt, spendingData, stroopsToXlm } from "../app/src/lib/live.ts";
 
 interface Step {
   n: number;
@@ -31,13 +34,13 @@ interface ProofFile {
   kind?: string;
   network?: string;
   vault?: string;
+  ruleId?: number;
+  contracts?: { spendingLimitPolicy?: string };
   steps: Step[];
 }
 
-const file = process.argv[2] ?? "docs/proof/latest.json";
-const proof = JSON.parse(readFileSync(file, "utf8")) as ProofFile;
-if (proof.network && proof.network !== "testnet") throw new Error(`${file}: not a testnet record`);
-if (!Array.isArray(proof.steps) || proof.steps.length === 0) throw new Error(`${file}: no steps`);
+const showcase = readdirSync("docs/proof").filter((f) => /^showcase-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().at(-1);
+const files = process.argv[2] ? [process.argv[2]] : ["docs/proof/latest.json", ...(showcase ? [`docs/proof/${showcase}`] : [])];
 const cfg = testnetConfig();
 const server = new rpc.Server(cfg.rpcUrl);
 
@@ -61,38 +64,61 @@ async function rpcCode(hash: string): Promise<number | null | "n/a"> {
   return errorsFromEvents(got.diagnosticEventsXdr).contractErrors[0]?.code ?? null;
 }
 
-let bad = 0;
-let codesChecked = 0;
-let codesSkipped = 0;
-console.log(`${proof.kind ?? "demo run"} ${proof.runId}${proof.vault ? `, vault ${proof.vault}` : ""}`);
-console.log(`Horizon ${cfg.horizonUrl}, RPC ${cfg.rpcUrl} (error codes)\n`);
-console.log("| # | Step | Expected | Horizon `successful` | Ledger | Code (expected / RPC) | Tx hash | Match |");
-console.log("|---|---|---|---|---|---|---|---|");
-for (const s of proof.steps) {
-  if (!s.txHash) {
-    bad++;
-    console.log(`| ${s.n} | ${s.step} | ${s.expected} | (no hash) | | | | ⚠ |`);
-    continue;
+async function verify(file: string): Promise<number> {
+  const proof = JSON.parse(readFileSync(file, "utf8")) as ProofFile;
+  if (proof.network && proof.network !== "testnet") throw new Error(`${file}: not a testnet record`);
+  if (!Array.isArray(proof.steps) || proof.steps.length === 0) throw new Error(`${file}: no steps`);
+  let bad = 0;
+  let codesChecked = 0;
+  let codesSkipped = 0;
+  console.log(`${file}`);
+  console.log(`${proof.kind ?? "demo run"} ${proof.runId}${proof.vault ? `, vault ${proof.vault}` : ""}`);
+  console.log(`Horizon ${cfg.horizonUrl}, RPC ${cfg.rpcUrl} (error codes)\n`);
+  console.log("| # | Step | Expected | Horizon `successful` | Ledger | Code (expected / RPC) | Tx hash | Match |");
+  console.log("|---|---|---|---|---|---|---|---|");
+  for (const s of proof.steps) {
+    if (!s.txHash) {
+      bad++;
+      console.log(`| ${s.n} | ${s.step} | ${s.expected} | (no hash) | | | | ⚠ |`);
+      continue;
+    }
+    const h = await horizonTx(s.txHash);
+    const want = s.expected === "✅";
+    let ok = h !== null && h.successful === want && (s.ledger === null || h.ledger === s.ledger);
+    const wantCode = s.expectedErrorCode ?? s.errorCode ?? null;
+    let codeCell = "";
+    if (s.expected === "❌" && wantCode !== null) {
+      const got = await rpcCode(s.txHash);
+      if (got === "n/a") {
+        codesSkipped++;
+        codeCell = `${wantCode} / not checked (outside RPC retention)`;
+      } else {
+        codesChecked++;
+        if (got !== wantCode) ok = false;
+        codeCell = `${wantCode} / ${got ?? "none"}`;
+      }
+    }
+    if (!ok) bad++;
+    console.log(`| ${s.n} | ${s.step} | ${s.expected} | ${h === null ? "not found" : String(h.successful)} | ${h?.ledger ?? ""} | ${codeCell} | \`${s.txHash}\` | ${ok ? "yes" : "NO"} |`);
   }
-  const h = await horizonTx(s.txHash);
-  const want = s.expected === "✅";
-  let ok = h !== null && h.successful === want && (s.ledger === null || h.ledger === s.ledger);
-  const wantCode = s.expectedErrorCode ?? s.errorCode ?? null;
-  let codeCell = "";
-  if (s.expected === "❌" && wantCode !== null) {
-    const got = await rpcCode(s.txHash);
-    if (got === "n/a") {
-      codesSkipped++;
-      codeCell = `${wantCode} / not checked (outside RPC retention)`;
+  console.log(`\n${proof.steps.length - bad}/${proof.steps.length} transactions match their expectation (Horizon status and ledger, plus the error code where checked).`);
+  console.log(`Contract error codes: ${codesChecked} checked against the RPC${codesSkipped ? `, ${codesSkipped} not checked (outside RPC retention)` : ""}.`);
+  if (proof.kind?.startsWith("showcase") && proof.vault && proof.ruleId !== undefined && proof.contracts?.spendingLimitPolicy) {
+    const data = await spendingData(cfg.rpcUrl, proof.contracts.spendingLimitPolicy, proof.vault, proof.ruleId);
+    if (!data) {
+      bad++;
+      console.log(`Showcase agent rule ${proof.ruleId}: NOT FOUND in the spending limit policy (revoked or archived).`);
     } else {
-      codesChecked++;
-      if (got !== wantCode) ok = false;
-      codeCell = `${wantCode} / ${got ?? "none"}`;
+      const b = budgetAt(data, (await server.getLatestLedger()).sequence);
+      console.log(`Showcase agent rule ${proof.ruleId}: active, ${stroopsToXlm(b.remaining)} of ${stroopsToXlm(b.limit)} XLM left in the ${b.periodLedgers}-ledger window (ledger ${b.atLedger}).`);
     }
   }
-  if (!ok) bad++;
-  console.log(`| ${s.n} | ${s.step} | ${s.expected} | ${h === null ? "not found" : String(h.successful)} | ${h?.ledger ?? ""} | ${codeCell} | \`${s.txHash}\` | ${ok ? "yes" : "NO"} |`);
+  return bad;
 }
-console.log(`\n${proof.steps.length - bad}/${proof.steps.length} transactions match their expectation (Horizon status and ledger, plus the error code where checked).`);
-console.log(`Contract error codes: ${codesChecked} checked against the RPC${codesSkipped ? `, ${codesSkipped} not checked (outside RPC retention)` : ""}.`);
-if (bad) process.exit(1);
+
+let failed = 0;
+for (const [i, f] of files.entries()) {
+  if (i) console.log("");
+  if ((await verify(f)) > 0) failed++;
+}
+if (failed) process.exit(1);

@@ -152,10 +152,14 @@ Focus: every interactive element gets `outline: 2px solid var(--accent); outline
               │ STEPS  │ ATTACKS│ BYTES  │ CPU    │  each → source
               └────────┴────────┴────────┴────────┘
 
-6 LIVE STATUS  ┌ vault balance ┐┌ agent budget left ┐┌ recent tx ──────┐
-               │ skeleton→data ││ skeleton→data     ││ list (Horizon)  │
-               └───────────────┘└───────────────────┘└─────────────────┘
+6 LIVE STATUS  (5.5: the showcase vault, config/testnet.json `showcase`; its agent rule is never revoked)
+               ┌ showcase vault ┐┌ agent budget left ┐┌ window resets in ┐
+               │ balance (SAC)  ││ budget bar 30/50  ││ ≈ 23 h 41 min    │
+               └────────────────┘└───────────────────┘└──────────────────┘
+               ┌ last agent payments: RPC transfer events + recorded setup payments on Horizon ┐
                error → "Testnet data cannot be reached" + link to /proof
+               Reads: getLedgerEntries (SAC Balance; OZ spending limit AccountContext(vault, rule)),
+               getHealth + getEvents (paged, ~10,000 ledgers per call), Horizon /transactions.
 
 7 TRY IT BAND  ┌──────── Create a vault in 20 seconds. ( Open the panel ) ────────┐
 

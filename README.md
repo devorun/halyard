@@ -67,6 +67,21 @@ panel's end-to-end testnet run is recorded in
 [docs/proof/panel-e2e-2026-12-15.json](docs/proof/panel-e2e-2026-12-15.json)
 (`npm run proof:verify -- docs/proof/panel-e2e-2026-12-15.json`).
 
+### Showcase vault (live status on the site)
+
+The landing page's live status reads a separate **showcase vault** whose agent rule stays active (it is never
+revoked): 50 XLM per 17,280 ledgers (24 h at 5 s per ledger, `docs/SPIKE.md` section 8), recipients A and B,
+on the shared contracts of the reference run. The reference proof is not touched.
+
+```sh
+npm run showcase:setup    # once: new keys in .secrets/showcase/ (gitignored), vault, rule, A 12 + B 8 XLM
+npm run config:gen        # adds the vault ID to config/testnet.json
+npm run showcase:pay      # a small agent payment (default 1 XLM to A; --to B --amount 2), e.g. before a demo
+npm run proof:verify      # checks latest.json and the newest docs/proof/showcase-<date>.json, and that the rule is active
+```
+
+The spending window rolls: 24 h after a payment its amount counts again as free budget.
+
 ### Web panel (`app/`)
 
 The panel runs the whole scenario in the browser, with no wallet: create a vault (ML-DSA-65 key and a

@@ -141,9 +141,15 @@ function Live() {
         <SectionHead
           id="live-title"
           eyebrow="Live status"
-          title="Read from the testnet now."
+          title="A showcase vault, read live."
           tone="Not a screenshot."
-          lede={<>Straight from the Stellar testnet RPC and Horizon in your browser, for the vault of the reference run.</>}
+          lede={
+            <>
+              This showcase vault was set up for this page on the shared contracts. Its agent may spend 50 XLM per 24 hours,
+              to recipients A and B only, and the rule is never revoked. Every value below comes straight from the Stellar
+              testnet RPC and Horizon in your browser.
+            </>
+          }
         />
         <div className="reveal">
           <LiveStatus />
@@ -215,6 +221,12 @@ function Technical() {
                   <dd><AddressId id={c.id} /></dd>
                 </div>
               ))}
+              {summary.showcase && (
+                <div className="tech-id">
+                  <dt>Showcase vault (live status above)</dt>
+                  <dd><AddressId id={summary.showcase.vault} /></dd>
+                </div>
+              )}
             </dl>
           </div>
         </div>

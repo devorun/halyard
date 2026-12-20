@@ -60,6 +60,67 @@ export interface FeedItem {
   readonly revoked: boolean;
 }
 
+export interface ShowcasePayment {
+  readonly label: string;
+  readonly amountStroops: string;
+  readonly to: string;
+  readonly tx: string;
+  readonly ledger: number;
+  readonly time: string;
+}
+
+/** The showcase vault (docs/proof/showcase-<date>.json): an agent rule that stays active, read live on /. */
+export interface ShowcaseSummary {
+  readonly runId: string;
+  readonly file: string;
+  readonly date: string;
+  readonly vault: string;
+  readonly ruleId: number;
+  readonly policy: string;
+  readonly limitStroops: string;
+  readonly periodLedgers: number;
+  readonly recipientA: string;
+  readonly recipientB: string;
+  readonly grantTx: string | null;
+  /** First ledger of the setup run: no transfer from the vault can be older. */
+  readonly setupLedger: number;
+  /** The agent payments recorded by the setup run (later showcase:pay payments are read live). */
+  readonly payments: readonly ShowcasePayment[];
+}
+
+export function showcaseSummary(raw: Raw, file: string): ShowcaseSummary {
+  const steps: Raw[] = raw.steps;
+  return {
+    runId: raw.runId,
+    file,
+    date: raw.date,
+    vault: raw.vault,
+    ruleId: raw.ruleId,
+    policy: raw.contracts.spendingLimitPolicy,
+    limitStroops: xlmToStroops(String(raw.agentRule.limitXlm)).toString(),
+    periodLedgers: raw.agentRule.periodLedgers,
+    recipientA: raw.addresses.recipientA,
+    recipientB: raw.addresses.recipientB,
+    grantTx: steps.find((s) => s.phase === "grant")?.txHash ?? null,
+    setupLedger: Math.min(...steps.map((s) => Number(s.ledger))),
+    payments: steps
+      .filter((s) => s.phase === "agent" && s.actual === "✅")
+      .map((s) => {
+        const to = /\bpays (A|B)\b/.exec(s.step)?.[1];
+        const amount = amountOf(s.step);
+        if (!to || !amount) throw new Error(`showcase step without recipient or amount: ${s.step}`);
+        return {
+          label: s.step,
+          amountStroops: xlmToStroops(amount).toString(),
+          to: to === "A" ? raw.addresses.recipientA : raw.addresses.recipientB,
+          tx: s.txHash,
+          ledger: s.ledger,
+          time: s.time,
+        };
+      }),
+  };
+}
+
 export interface ProofSummary {
   readonly runId: string;
   readonly file: string;
@@ -80,6 +141,7 @@ export interface ProofSummary {
   readonly feed: readonly FeedItem[];
   /** The last steps of the run, checked live against Horizon on the landing page. */
   readonly recent: readonly { n: number; action: string; expected: Mark; tx: string }[];
+  readonly showcase: ShowcaseSummary | null;
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -234,7 +296,7 @@ export function storySteps(steps: readonly Raw[]): Raw[] {
   return steps.filter((s) => ["agent", "stolen key", "revoke"].includes(s.phase) && !/muxed/i.test(String(s.step)));
 }
 
-export function summary(raw: Raw, file: string): ProofSummary {
+export function summary(raw: Raw, file: string, showcase: ShowcaseSummary | null = null): ProofSummary {
   const steps: Raw[] = raw.steps;
   const limit = xlmToStroops(String(raw.agentRule.limitXlm));
   let left = limit;
@@ -282,5 +344,6 @@ export function summary(raw: Raw, file: string): ProofSummary {
     contracts: contractsOf(raw),
     feed,
     recent: steps.slice(-5).map((s) => ({ n: s.n, action: shortAction(s.step), expected: mark(s.expected), tx: s.txHash })),
+    showcase,
   };
 }

@@ -1,0 +1,217 @@
+{
+  "runId": "showcase-2026-12-20T12-09-51Z",
+  "kind": "showcase vault: npm run showcase:setup",
+  "network": "testnet",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "protocolVersion": 30,
+  "date": "2026-12-20T12:09:51.734Z",
+  "finishedAt": "2026-12-20T12:10:34.877Z",
+  "description": "A vault for the landing page's live status, on the shared contracts of the reference run. Its agent rule (50 XLM per 17280 ledgers ≈ 24 h at 5 s per ledger, recipients A and B) stays active: it is never revoked. Two agent payments leave 30 XLM of budget. `npm run showcase:pay` adds small payments later; those are not listed here.",
+  "vault": "CA25T3SKBMPMIZSIFIY7GFKZXBFM4YHYSB4XCXCJ6V7EH3GKWDSEXN5G",
+  "ruleId": 1,
+  "referenceRun": "2026-12-14T23-14-26Z",
+  "contracts": {
+    "mldsaVerifier": "CAM3WAGHLTZ7PGJA26VUN3BAXZ5CHFCLNMB65HZDB6CU7NJK6RDKLVHV",
+    "ed25519Verifier": "CAJ3M6BYG7BN5J2RRGRNYNOI72S4DGBX7FOJS7ELMSQXYQXVKNJAR4HL",
+    "spendingLimitPolicy": "CDE2GYP4ZM3DS2IYUTGB6Q4GEXSFRSOLC2SEJ6SDTU5BRVYMTCJETU5R",
+    "allowlistPolicy": "CCXBRDZTPWH6IFKRSPOEJFPLYNTGYLYNLK4BPJVMECHRBNCS4ZKVMPFX",
+    "account": "CA25T3SKBMPMIZSIFIY7GFKZXBFM4YHYSB4XCXCJ6V7EH3GKWDSEXN5G",
+    "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "accountWasmHash": "e5eefebe1b18abfe248563c4d03df8f452cb96fc1b1b32459fe6bb8855cce198"
+  },
+  "addresses": {
+    "ownerFeePayer": "GBUHZLBRQPNJFZRQWZ64TJYHBI3LUBLZ7WYQJCURL6NXHLY3HPR26OYC",
+    "agentFeePayer": "GC3S26G5Y4IR7TGZVXH73RJWPGHJKLZVS4CDQFFFDQWZSHGOWTHFNFVM",
+    "agentPublicKey": "GACYW4AGAUGAYWLCFP5L7IR7OUFD3PFN2H6465FUEEFAMIBBV2DYJOQM",
+    "ownerKeyData": "49cb13b1cbb688828f7fce6190714192d2a43b45f67acdd1920f0a8b9dafe068",
+    "recipientA": "GAJB4GWRDU7NTFJAVDDRYEV56YCJ6G4YI3ZEUJO6JREI27YJMLABB4E3",
+    "recipientB": "GA2KCIGP6N6OVK4DK5PZTYHEWUHGVTVCOBIB255K767PQQID5SHZNG4E"
+  },
+  "agentRule": {
+    "id": 1,
+    "limitXlm": "50",
+    "periodLedgers": 17280,
+    "periodBasis": "24 h × 3600 s / 5 s per ledger (docs/SPIKE.md section 8)",
+    "recipients": [
+      "GAJB4GWRDU7NTFJAVDDRYEV56YCJ6G4YI3ZEUJO6JREI27YJMLABB4E3",
+      "GA2KCIGP6N6OVK4DK5PZTYHEWUHGVTVCOBIB255K767PQQID5SHZNG4E"
+    ],
+    "rules": [
+      {
+        "id": 0,
+        "name": "owner",
+        "context": "Default",
+        "signers": [
+          "External(CAM3WAGHLTZ7PGJA26VUN3BAXZ5CHFCLNMB65HZDB6CU7NJK6RDKLVHV, 49cb13b1cbb688828f7fce6190714192d2a43b45f67acdd1920f0a8b9dafe068)"
+        ],
+        "policies": [],
+        "validUntil": null
+      },
+      {
+        "id": 1,
+        "name": "showcase agent",
+        "context": "CallContract(CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC)",
+        "signers": [
+          "External(CAJ3M6BYG7BN5J2RRGRNYNOI72S4DGBX7FOJS7ELMSQXYQXVKNJAR4HL, 058b7006050c0c59622bfabfa23f750a3dbcadd1fdcf74b4210a062021ae8784)"
+        ],
+        "policies": [
+          "CCXBRDZTPWH6IFKRSPOEJFPLYNTGYLYNLK4BPJVMECHRBNCS4ZKVMPFX",
+          "CDE2GYP4ZM3DS2IYUTGB6Q4GEXSFRSOLC2SEJ6SDTU5BRVYMTCJETU5R"
+        ],
+        "validUntil": null
+      }
+    ]
+  },
+  "budgetAfterSetup": {
+    "limitStroops": "500000000",
+    "spentStroops": "200000000",
+    "remainingStroops": "300000000",
+    "atLedger": 6348995,
+    "nextReleaseLedger": 6366274,
+    "checkedBy": "HalyardClient.budget (SDK simulation) and app/src/lib/live.ts (getLedgerEntries, hand-written XDR); both agree",
+    "landingRemainingStroops": "300000000"
+  },
+  "balancesStroops": {
+    "vault": "4800000000",
+    "recipientA": "220000000",
+    "recipientB": "180000000"
+  },
+  "steps": [
+    {
+      "n": 1,
+      "phase": "setup",
+      "step": "Friendbot funds the owner's fee payer (G account)",
+      "actor": "friendbot",
+      "expected": "✅",
+      "actual": "✅",
+      "matches": true,
+      "txHash": "e3e158287385e7aaba77c87c368f4b053ab420571f7da455c9a0b00a0c5bf06e",
+      "ledger": 6348988,
+      "time": "2026-12-20T12:09:56.000Z",
+      "status": "SUCCESS",
+      "errorCode": null,
+      "feeChargedStroops": "100",
+      "link": "https://stellar.expert/explorer/testnet/tx/e3e158287385e7aaba77c87c368f4b053ab420571f7da455c9a0b00a0c5bf06e"
+    },
+    {
+      "n": 2,
+      "phase": "setup",
+      "step": "Friendbot funds the agent fee payer",
+      "actor": "friendbot",
+      "expected": "✅",
+      "actual": "✅",
+      "matches": true,
+      "txHash": "375fc268de5c89dd413d93f08edc57e2fed179ba381b6bd8f9538c85ed6febc1",
+      "ledger": 6348989,
+      "time": "2026-12-20T12:10:01.000Z",
+      "status": "SUCCESS",
+      "errorCode": null,
+      "feeChargedStroops": "100",
+      "link": "https://stellar.expert/explorer/testnet/tx/375fc268de5c89dd413d93f08edc57e2fed179ba381b6bd8f9538c85ed6febc1"
+    },
+    {
+      "n": 3,
+      "phase": "setup",
+      "step": "Fee payer creates recipients A and B",
+      "actor": "user",
+      "expected": "✅",
+      "actual": "✅",
+      "matches": true,
+      "txHash": "65a3680ad05fdaa22660e2a7b4b0bde3c6aa17164c40aaa4de486c7d535e064c",
+      "ledger": 6348990,
+      "time": "2026-12-20T12:10:06.000Z",
+      "status": "SUCCESS",
+      "errorCode": null,
+      "feeChargedStroops": "200",
+      "link": "https://stellar.expert/explorer/testnet/tx/65a3680ad05fdaa22660e2a7b4b0bde3c6aa17164c40aaa4de486c7d535e064c"
+    },
+    {
+      "n": 4,
+      "phase": "deploy",
+      "step": "Deploy the showcase vault (shared account wasm, owner: ML-DSA-65)",
+      "actor": "user",
+      "expected": "✅",
+      "actual": "✅",
+      "matches": true,
+      "txHash": "00d3bf27009c01ee3dd6e4a569e5e1588f47c895d1e128642895415b884b4f12",
+      "ledger": 6348991,
+      "time": "2026-12-20T12:10:11.000Z",
+      "status": "SUCCESS",
+      "errorCode": null,
+      "feeChargedStroops": "668770",
+      "link": "https://stellar.expert/explorer/testnet/tx/00d3bf27009c01ee3dd6e4a569e5e1588f47c895d1e128642895415b884b4f12",
+      "note": "CA25T3SKBMPMIZSIFIY7GFKZXBFM4YHYSB4XCXCJ6V7EH3GKWDSEXN5G"
+    },
+    {
+      "n": 5,
+      "phase": "migrate",
+      "step": "Fee payer moves 500 XLM into the showcase vault",
+      "actor": "user (Ed25519 G account)",
+      "expected": "✅",
+      "actual": "✅",
+      "matches": true,
+      "txHash": "6f73a4978fefd48be65965dc552eb69b0a793566dc9777941c9f042f8ecd9e6b",
+      "ledger": 6348992,
+      "time": "2026-12-20T12:10:16.000Z",
+      "status": "SUCCESS",
+      "errorCode": null,
+      "feeChargedStroops": "707670",
+      "link": "https://stellar.expert/explorer/testnet/tx/6f73a4978fefd48be65965dc552eb69b0a793566dc9777941c9f042f8ecd9e6b"
+    },
+    {
+      "n": 6,
+      "phase": "grant",
+      "step": "Owner adds the agent rule (50 XLM / 17280 ledgers ≈ 24 h, recipients A and B), ML-DSA-65 signature",
+      "actor": "owner (ML-DSA-65)",
+      "expected": "✅",
+      "actual": "✅",
+      "matches": true,
+      "txHash": "77a7fa1b2173cbc6f3b25962d17ba8820aaee40b91b40d2513d3429e8c12ff60",
+      "ledger": 6348993,
+      "time": "2026-12-20T12:10:21.000Z",
+      "status": "SUCCESS",
+      "errorCode": null,
+      "feeChargedStroops": "3638648",
+      "link": "https://stellar.expert/explorer/testnet/tx/77a7fa1b2173cbc6f3b25962d17ba8820aaee40b91b40d2513d3429e8c12ff60",
+      "note": "rule id 1"
+    },
+    {
+      "n": 7,
+      "phase": "agent",
+      "step": "Agent pays A 12 XLM",
+      "actor": "agent (Ed25519)",
+      "expected": "✅",
+      "actual": "✅",
+      "matches": true,
+      "txHash": "82d73c92f8f8fa6d7ebd1b08a5f84959e546d6bffb0db8859d7daea77a54010b",
+      "ledger": 6348994,
+      "time": "2026-12-20T12:10:26.000Z",
+      "status": "SUCCESS",
+      "errorCode": null,
+      "feeChargedStroops": "3381235",
+      "link": "https://stellar.expert/explorer/testnet/tx/82d73c92f8f8fa6d7ebd1b08a5f84959e546d6bffb0db8859d7daea77a54010b"
+    },
+    {
+      "n": 8,
+      "phase": "agent",
+      "step": "Agent pays B 8 XLM",
+      "actor": "agent (Ed25519)",
+      "expected": "✅",
+      "actual": "✅",
+      "matches": true,
+      "txHash": "35da4bcbe2321ac8103b0f5ce1e0fbc8121112b6ed96b2b905cc04c4b7f6c6a5",
+      "ledger": 6348995,
+      "time": "2026-12-20T12:10:31.000Z",
+      "status": "SUCCESS",
+      "errorCode": null,
+      "feeChargedStroops": "266587",
+      "link": "https://stellar.expert/explorer/testnet/tx/35da4bcbe2321ac8103b0f5ce1e0fbc8121112b6ed96b2b905cc04c4b7f6c6a5"
+    }
+  ],
+  "summary": {
+    "steps": 8,
+    "matched": 8,
+    "expectedRejections": 0,
+    "allMatched": true
+  }
+}

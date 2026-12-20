@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
-import { demoRun, panelRun, summary } from "./src/lib/proof-runs.ts";
+import { demoRun, panelRun, showcaseSummary, summary } from "./src/lib/proof-runs.ts";
 
 interface VercelJson {
   headers: { source: string; headers: { key: string; value: string }[] }[];
@@ -22,8 +22,8 @@ const newest = (prefix: string) =>
     .at(-1);
 
 /**
- * Build-time proof data from docs/proof/: `virtual:proof-summary` (landing page: summary and the
- * hero feed, a few kB) and `virtual:proof-runs` (the /proof page: every row of the reference, regression
+ * Build-time proof data from docs/proof/: `virtual:proof-summary` (landing page: summary, the hero feed
+ * and the showcase vault's setup record, a few kB) and `virtual:proof-runs` (the /proof page: every row of the reference, regression
  * and panel e2e runs). The pages never import the raw records or the Stellar SDK.
  */
 function proofData(): Plugin {
@@ -36,7 +36,9 @@ function proofData(): Plugin {
     load(id) {
       if (id === `\0${ids.summary}`) {
         this.addWatchFile(new URL("latest.json", proofDir).pathname);
-        return `export default ${JSON.stringify(summary(readProof("latest.json"), "latest.json"))};`;
+        const sc = newest("showcase-");
+        const show = sc ? showcaseSummary(readProof(sc), sc) : null;
+        return `export default ${JSON.stringify(summary(readProof("latest.json"), "latest.json", show))};`;
       }
       if (id === `\0${ids.runs}`) {
         const runs = [demoRun(readProof("latest.json"), "reference", "latest.json")];

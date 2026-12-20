@@ -3,14 +3,30 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { describe, expect, test } from "vitest";
-import { balanceFromEntryXdr, balanceKeyXdr, contractIdBytes, stroopsToXlm, toBase64 } from "./live.ts";
-import { amountOf, demoRun, panelRun, recipientOf, shortAction, splitErrorName, summary, xlmToStroops } from "./proof-runs.ts";
+import {
+  balanceFromEntryXdr,
+  balanceKeyXdr,
+  budgetAt,
+  contractIdBytes,
+  contractScValB64,
+  cursorLedger,
+  scValFromB64,
+  spendingFromEntryXdr,
+  spendingKeyXdr,
+  stroopsToXlm,
+  symbolScValB64,
+  toBase64,
+  transferFromEvent,
+} from "./live.ts";
+import { amountOf, demoRun, panelRun, recipientOf, shortAction, showcaseSummary, splitErrorName, summary, xlmToStroops } from "./proof-runs.ts";
 
 const root = new URL("../../../", import.meta.url);
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
 const latest = read("docs/proof/latest.json");
 const TOKEN = latest.contracts.nativeXlmSac as string;
 const VAULT = latest.contracts.account as string;
+const POLICY = latest.contracts.spendingLimitPolicy as string;
+const G_A = latest.addresses.recipientA as string;
 
 function sdkKeyParts(token: string, holder: string) {
   return {
@@ -42,6 +58,66 @@ describe("live.ts XDR", () => {
     ]);
     const data = xdr.LedgerEntryData.contractData(new xdr.ContractDataEntry({ ext: xdr.ExtensionPoint.v0(), ...sdkKeyParts(TOKEN, VAULT), val }));
     expect(balanceFromEntryXdr(data.toXDR("base64"), TOKEN, VAULT)).toBe(amount);
+  });
+
+  test("spending limit LedgerKey equals the SDK's encoding of AccountContext(account, rule id)", () => {
+    const key = xdr.LedgerKey.contractData(
+      new xdr.LedgerKeyContractData({
+        contract: new Address(POLICY).toScAddress(),
+        key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("AccountContext"), new Address(VAULT).toScVal(), xdr.ScVal.scvU32(1)]),
+        durability: xdr.ContractDataDurability.persistent,
+      }),
+    );
+    expect(toBase64(spendingKeyXdr(POLICY, VAULT, 1))).toBe(key.toXDR("base64"));
+    expect(toBase64(spendingKeyXdr(POLICY, VAULT, 7))).not.toBe(key.toXDR("base64"));
+  });
+
+  test("spending limit data is read from an SDK-encoded entry", () => {
+    const i128 = (v: bigint) => nativeToScVal(v, { type: "i128" });
+    const entry = (amount: bigint, ledger: number) =>
+      xdr.ScVal.scvMap([
+        new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("amount"), val: i128(amount) }),
+        new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("ledger_sequence"), val: xdr.ScVal.scvU32(ledger) }),
+      ]);
+    const val = xdr.ScVal.scvMap([
+      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("cached_total_spent"), val: i128(200_000_000n) }),
+      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("period_ledgers"), val: xdr.ScVal.scvU32(17_280) }),
+      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("spending_history"), val: xdr.ScVal.scvVec([entry(120_000_000n, 1000), entry(80_000_000n, 1003)]) }),
+      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("spending_limit"), val: i128(500_000_000n) }),
+    ]);
+    const data = xdr.LedgerEntryData.contractData(
+      new xdr.ContractDataEntry({
+        ext: xdr.ExtensionPoint.v0(),
+        contract: new Address(POLICY).toScAddress(),
+        key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("AccountContext"), new Address(VAULT).toScVal(), xdr.ScVal.scvU32(1)]),
+        durability: xdr.ContractDataDurability.persistent,
+        val,
+      }),
+    );
+    const d = spendingFromEntryXdr(data.toXDR("base64"));
+    expect(d).toEqual({ limit: 500_000_000n, periodLedgers: 17_280, history: [{ amount: 120_000_000n, ledger: 1000 }, { amount: 80_000_000n, ledger: 1003 }] });
+    // Rolling window as in OZ cleanup_old_entries: a spend at ledger L counts until ledger L + period - 1.
+    expect(budgetAt(d, 1010)).toMatchObject({ spent: 200_000_000n, remaining: 300_000_000n, nextRelease: { ledger: 18_280, amount: 120_000_000n } });
+    expect(budgetAt(d, 18_279).remaining).toBe(300_000_000n);
+    expect(budgetAt(d, 18_280)).toMatchObject({ spent: 80_000_000n, remaining: 420_000_000n, nextRelease: { ledger: 18_283 } });
+    expect(budgetAt(d, 18_283)).toMatchObject({ spent: 0n, remaining: 500_000_000n, nextRelease: null });
+  });
+
+  test("getEvents topic filters and SAC transfer events against the SDK", () => {
+    expect(symbolScValB64("transfer")).toBe(xdr.ScVal.scvSymbol("transfer").toXDR("base64"));
+    expect(contractScValB64(VAULT)).toBe(new Address(VAULT).toScVal().toXDR("base64"));
+    const topic = [xdr.ScVal.scvSymbol("transfer"), new Address(VAULT).toScVal(), new Address(G_A).toScVal(), xdr.ScVal.scvString("native")].map((t) => t.toXDR("base64"));
+    const ev = { topic, txHash: "ab".repeat(32), ledger: 42, ledgerClosedAt: "2026-12-20T12:00:00Z" };
+    const plain = transferFromEvent({ ...ev, value: nativeToScVal(120_000_000n, { type: "i128" }).toXDR("base64") });
+    expect(plain).toEqual({ to: G_A, amount: 120_000_000n, tx: ev.txHash, ledger: 42, closedAt: ev.ledgerClosedAt });
+    const muxedForm = xdr.ScVal.scvMap([
+      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("amount"), val: nativeToScVal(5n, { type: "i128" }) }),
+      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("to_muxed_id"), val: nativeToScVal(7n, { type: "u64" }) }),
+    ]);
+    expect(transferFromEvent({ ...ev, value: muxedForm.toXDR("base64") }).amount).toBe(5n);
+    expect(cursorLedger("0026800595927039999-4294967295")).toBe(6_239_999);
+    // Contract (C) addresses decode back to the same StrKey.
+    expect(scValFromB64(new Address(VAULT).toScVal().toXDR("base64"))).toBe(VAULT);
   });
 
   test("stroops format", () => {
@@ -98,6 +174,23 @@ describe("proof-runs.ts", () => {
     expect(xlmToStroops("1,000.5")).toBe(10_005_000_000n);
     expect(xlmToStroops("0.0000001")).toBe(1n);
     expect(() => xlmToStroops("1.00000001")).toThrow();
+  });
+
+  test("showcase record: active rule, two payments, 30 of 50 XLM left", () => {
+    const name = readdirSync(new URL("docs/proof/", root)).filter((f) => /^showcase-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().at(-1)!;
+    const raw = read(`docs/proof/${name}`);
+    const sc = showcaseSummary(raw, name);
+    const config = read("config/testnet.json");
+    expect(sc.vault).toBe(config.showcase.vault);
+    expect(sc.ruleId).toBe(config.showcase.ruleId);
+    expect(sc.policy).toBe(config.reference.spendingLimitPolicy);
+    expect(sc.periodLedgers).toBe(17_280); // 24 h at 5 s per ledger
+    expect(sc.payments.map((p) => [p.to, stroopsToXlm(p.amountStroops)])).toEqual([
+      [sc.recipientA, "12"],
+      [sc.recipientB, "8"],
+    ]);
+    expect(raw.budgetAfterSetup.remainingStroops).toBe("300000000");
+    expect(raw.steps.some((s: { phase: string }) => s.phase === "revoke")).toBe(false);
   });
 
   test("panel e2e record", () => {

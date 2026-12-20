@@ -3,7 +3,7 @@ import { Keypair, StrKey, encodeMuxedAccount, encodeMuxedAccountToAddress, encod
 import { addressKind, MAX_RECIPIENTS, parseRecipients } from "./address.ts";
 import { BackupError, decryptBackup, encryptBackup, parseBackup, type VaultSecrets } from "./backup.ts";
 import { CONTRACT_ERRORS, describeRejection, humanError } from "./errors.ts";
-import { formatDuration, minutesToLedgers } from "./ledger.ts";
+import { formatDuration, formatDurationLong, minutesToLedgers } from "./ledger.ts";
 
 // Fast iteration count for tests only (the panel uses 600,000).
 const ITER = 100_000;
@@ -68,6 +68,10 @@ describe("minutes → ledgers (5 s per ledger)", () => {
     expect(formatDuration(575)).toBe("9 min 35 s");
     expect(formatDuration(45)).toBe("45 s");
     expect(formatDuration(-3)).toBe("0 s");
+    expect(formatDurationLong(86_400)).toBe("24 h");
+    expect(formatDurationLong(85_260)).toBe("23 h 41 min");
+    expect(formatDurationLong(575)).toBe("9 min 35 s");
+    expect(minutesToLedgers(24 * 60)).toBe(17_280);
   });
 });
 
