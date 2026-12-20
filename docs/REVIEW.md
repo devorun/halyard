@@ -23,8 +23,8 @@ verified finding has a proof-of-concept test that passes against the current cod
 | I-02 | Keys stay in JavaScript memory for the life of the tab | Info | Verified (code) | Accepted (testnet demo; JavaScript cannot reliably wipe memory; the README says keys live in the tab's memory) |
 | I-03 | Agent rules never expire (`valid_until` is always `None`) | Info | Verified (code) | Fixed in 87f8bd0 (optional expiry; blank = no expiry) |
 | I-04 | TTL: spending-limit entries get no TTL extension at install; shared contracts depend on TTL | Info | Verified (code) | Accepted (liveness only, fails closed; extending the shared contracts' TTL is a HANDOFF next step) |
-| I-05 | README calls `/` and `/proof` placeholders | Info | Verified (doc) | Fixed in step D (this commit) |
-| I-06 | Two clippy warnings in test code | Info | Verified (tool) | Fixed in step D (this commit) |
+| I-05 | README calls `/` and `/proof` placeholders | Info | Verified (doc) | Fixed in 7acc35e |
+| I-06 | Two clippy warnings in test code | Info | Verified (tool) | Fixed in 7acc35e |
 
 Status was added after the review, when the findings were fixed (2026-12-21); see "Resolution" below.
 The contracts were not changed: L-02's fix is a doc comment, and the shared contracts on testnet are the
@@ -247,7 +247,7 @@ reference proof (`docs/proof/latest.json`) are untouched.
 - **I-03** (`87f8bd0`): optional "Expires after (hours)" on the panel's agent rule (blank = no expiry), hours →
   ledgers at 5 s per ledger, `valid_until` = latest ledger + that many ledgers when the owner signs; the status card
   shows the time left and the ledger, and marks an expired rule "expired". `AgentRuleParams.validUntil` in the client.
-- **L-02, L-05, I-05, I-06** (step D): the allowlist crate doc now says to replace the whole agent rule (remove the
+- **L-02, L-05, I-05, I-06** (`7acc35e`): the allowlist crate doc now says to replace the whole agent rule (remove the
   rule, add a new one; the wasm is byte-identical, checked with `stellar contract build`), the README Limits list
   the any-recipient gap without the allowlist and the 815-entry lock (no funds lost; the owner replaces the rule),
   the stale "placeholders" sentence is gone, and the two clippy warnings are fixed (`ScAddress::from`).
@@ -270,3 +270,13 @@ reference proof (`docs/proof/latest.json`) are untouched.
   `soroban-sdk =30.0.0` for the verifier), the contracts are not changed in this round, and the vulnerable code
   runs in tests and tools, not on-chain. Revisit when OpenZeppelin releases `stellar-accounts` on a newer SDK.
 - `npm audit` and `npm audit --omit=dev`: 0 vulnerabilities.
+
+### Testnet check after the fixes
+
+- `npm run demo -- --regression` with the fixed client: **DEMO PASSED, 26/26**, 7 expected rejections on-chain
+  (`docs/proof/regression-2026-12-20T22-30-33Z.json`; `latest.json` and the README table untouched).
+  `proof:verify` on it: 26/26, 7 error codes checked against the RPC.
+- Panel on the live site (production build of `87f8bd0`): vault → migrate → demo agent → agent rule with a 2-hour
+  expiry (`valid_until` ledger 6357894, shown on the status card) → ✅ A 10 XLM → ❌ C 5 XLM (15), no console
+  errors. Record `docs/proof/panel-e2e-2026-12-21.json`; `proof:verify` on it: 7/7, code 15 checked via the RPC
+  (both in `00ba420`).
