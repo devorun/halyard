@@ -47,6 +47,14 @@ describe("encrypted backup", () => {
     expect(() => parseBackup(JSON.stringify({ format: "something-else" }))).toThrow(/not a Halyard backup/);
     expect(() => parseBackup(JSON.stringify({ format: "halyard-vault-backup", version: 1, kdf: { name: "PBKDF2", hash: "SHA-256", iterations: 1000 }, cipher: { name: "AES-GCM" } }))).toThrow(/key derivation/);
   });
+
+  test("REVIEW I-01: more than 10,000,000 PBKDF2 iterations is refused before any key derivation", () => {
+    const withIter = (iterations: number) =>
+      JSON.stringify({ format: "halyard-vault-backup", version: 1, kdf: { name: "PBKDF2", hash: "SHA-256", iterations }, cipher: { name: "AES-GCM" } });
+    expect(() => parseBackup(withIter(10_000_001))).toThrow(/key derivation/);
+    expect(() => parseBackup(withIter(2 ** 31))).toThrow(/key derivation/);
+    expect(() => parseBackup(withIter(10_000_000))).not.toThrow();
+  });
 });
 
 describe("minutes → ledgers (5 s per ledger)", () => {

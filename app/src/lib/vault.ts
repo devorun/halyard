@@ -256,7 +256,7 @@ export async function migrate(v: Vault, amountXlm: string): Promise<TxOutcome> {
   try {
     amount = xlm(amountXlm.trim());
   } catch {
-    throw new Error("enter an XLM amount with at most 7 decimals");
+    throw new Error("enter a positive XLM amount with at most 7 decimals, such as 12.5");
   }
   if (amount <= 0n) throw new Error("the amount must be positive");
   const balance = await payerBalance(v);

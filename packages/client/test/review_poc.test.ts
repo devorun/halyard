@@ -166,34 +166,52 @@ test("REVIEW L-01 (fixed): submitForced still sends a call the enforcing simulat
   assert.equal(sent.length, 1);
 });
 
-test("REVIEW L-03: rules() stops at id 64, so an active rule with a higher id is not listed", async () => {
-  const rule = (id: number) =>
-    xdr.ScVal.scvMap([
-      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("context_type"), val: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Default")]) }),
-      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("id"), val: xdr.ScVal.scvU32(id) }),
-      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("name"), val: xdr.ScVal.scvString(id === 0 ? "owner" : "agent") }),
-      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("policies"), val: xdr.ScVal.scvVec([]) }),
-      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("signers"), val: xdr.ScVal.scvVec([]) }),
-      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("valid_until"), val: xdr.ScVal.scvVoid() }),
-    ]);
-  // Owner rule 0 plus one agent rule 70 (ids 1..69 were added and removed earlier).
-  const chain = {
+const ruleVal = (id: number) =>
+  xdr.ScVal.scvMap([
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("context_type"), val: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Default")]) }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("id"), val: xdr.ScVal.scvU32(id) }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("name"), val: xdr.ScVal.scvString(id === 0 ? "owner" : "agent") }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("policies"), val: xdr.ScVal.scvVec([]) }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("signers"), val: xdr.ScVal.scvVec([]) }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("valid_until"), val: xdr.ScVal.scvVoid() }),
+  ]);
+
+/** A fake view for get_context_rules_count / get_context_rule over the given active ids; counts get_context_rule calls. */
+function rulesChain(active: number[]) {
+  const asked: number[] = [];
+  return {
+    asked,
     view: async (_s: string, _c: string, fn: string, args: xdr.ScVal[] = []) => {
-      if (fn === "get_context_rules_count") return xdr.ScVal.scvU32(2);
+      if (fn === "get_context_rules_count") return xdr.ScVal.scvU32(active.length);
       const id = Number((args[0] as unknown as { u32: number }).u32);
-      if (id === 0 || id === 70) return rule(id);
+      asked.push(id);
+      if (active.includes(id)) return ruleVal(id);
       throw new SimulationError("HostError: Error(Contract, #3002)");
     },
   };
+}
+
+test("REVIEW L-03 (fixed): rules() finds active rules past id 64", async () => {
+  // Owner rule 0 plus agent rules 70 and 300 (ids 1..69 and 71..299 were added and removed earlier).
+  const chain = rulesChain([0, 70, 300]);
   const client = new HalyardClient(chain as unknown as Chain, contracts, payer.publicKey());
   const rules = await client.rules();
-  assert.deepEqual(rules.map((r) => r.id), [0], "rule 70 is active but missing");
+  assert.deepEqual(rules.map((r) => r.id), [0, 70, 300]);
+  assert.ok(Math.max(...chain.asked) < 316, "stops once every rule is found");
 });
 
-test("REVIEW L-04: xlm() turns '-0.5' into +0.5 XLM and accepts hex / binary integer parts", () => {
-  assert.equal(xlm("-0.5"), 5_000_000n);
-  assert.equal(xlm("-1.5"), -5_000_000n);
-  assert.equal(xlm("0x10"), 160_000_000n);
-  assert.equal(xlm("0b11"), 30_000_000n);
-  assert.equal(xlm(""), 0n);
+test("REVIEW L-03 (fixed): rules() costs one call per rule when nothing was removed", async () => {
+  const chain = rulesChain([0, 1]);
+  const rules = await new HalyardClient(chain as unknown as Chain, contracts, payer.publicKey()).rules();
+  assert.deepEqual(rules.map((r) => r.id), [0, 1]);
+  assert.deepEqual(chain.asked.sort((a, b) => a - b), [0, 1]);
+});
+
+test("REVIEW L-03 (fixed): rules() refuses to return an incomplete list", async () => {
+  const chain = rulesChain([0, 500]);
+  await assert.rejects(new HalyardClient(chain as unknown as Chain, contracts, payer.publicKey()).rules(200), /found 1 of 2 rules/);
+});
+
+test("REVIEW L-04 (fixed): xlm() refuses '-0.5', '-1.5', hex, binary and empty input", () => {
+  for (const bad of ["-0.5", "-1.5", "0x10", "0b11", ""]) assert.throws(() => xlm(bad), RangeError, JSON.stringify(bad));
 });

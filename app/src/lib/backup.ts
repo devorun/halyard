@@ -11,6 +11,8 @@ export const BACKUP_VERSION = 1;
 /** OWASP 2023 figure for PBKDF2-HMAC-SHA256. */
 export const PBKDF2_ITERATIONS = 600_000;
 const MIN_ITERATIONS = 100_000;
+/** A crafted file with more iterations would keep the tab busy for minutes or hours (REVIEW I-01). */
+export const MAX_ITERATIONS = 10_000_000;
 export const MIN_PASSWORD_LENGTH = 10;
 
 /** Everything needed to pick the vault up again. Testnet keys only. */
@@ -106,7 +108,7 @@ export function parseBackup(text: string): BackupFile {
   }
   if (f?.format !== BACKUP_FORMAT) throw new BackupError("bad-file", "this is not a Halyard backup file");
   if (f.version !== BACKUP_VERSION) throw new BackupError("bad-file", `unsupported backup version ${String(f.version)}`);
-  if (f.kdf?.name !== "PBKDF2" || f.kdf.hash !== "SHA-256" || !Number.isInteger(f.kdf.iterations) || f.kdf.iterations < MIN_ITERATIONS) {
+  if (f.kdf?.name !== "PBKDF2" || f.kdf.hash !== "SHA-256" || !Number.isInteger(f.kdf.iterations) || f.kdf.iterations < MIN_ITERATIONS || f.kdf.iterations > MAX_ITERATIONS) {
     throw new BackupError("bad-file", "backup file: unsupported key derivation settings");
   }
   if (f.cipher?.name !== "AES-GCM") throw new BackupError("bad-file", "backup file: unsupported cipher");

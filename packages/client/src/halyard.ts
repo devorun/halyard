@@ -251,21 +251,40 @@ export class HalyardClient {
     return scValToNative(v) as { token: string; recipients: string[] };
   }
 
-  /** All active context rules. Ids are sequential; removed ids are skipped. */
-  async rules(maxId = 64): Promise<RuleInfo[]> {
+  /**
+   * All active context rules, sorted by id. Ids only grow and removed ids are never reused, so the
+   * scan reads ids in pages until it has found get_context_rules_count() rules. A page asks for
+   * as many ids as rules are still missing, or as many as were found removed so far (at most 16
+   * in parallel), so a vault with few removed rules costs few calls. Throws if `maxId` ids were
+   * read and rules are still missing, rather than return an incomplete list.
+   */
+  async rules(maxId = 100_000): Promise<RuleInfo[]> {
     const count = Number(scValToNative(await this.chain.view(this.viewSource, this.account, "get_context_rules_count")));
     const out: RuleInfo[] = [];
-    for (let id = 0; id < maxId && out.length < count; id++) {
-      let v: xdr.ScVal;
-      try {
-        v = await this.chain.view(this.viewSource, this.account, "get_context_rule", [xdr.ScVal.scvU32(id)]);
-      } catch (e) {
-        if (e instanceof SimulationError) continue; // removed rule (ContextRuleNotFound)
-        throw e;
+    let next = 0;
+    let removed = 0;
+    while (out.length < count) {
+      if (next >= maxId) throw new Error(`found ${out.length} of ${count} rules in ids 0..${maxId - 1}`);
+      const size = Math.min(16, Math.max(count - out.length, removed), maxId - next);
+      const ids = Array.from({ length: size }, (_, i) => next + i);
+      next += size;
+      const page = await Promise.all(ids.map((id) => this.rule(id)));
+      for (const r of page) {
+        if (r) out.push(r);
+        else removed++;
       }
-      out.push(describeRule(v));
     }
-    return out;
+    return out.sort((a, b) => a.id - b.id);
+  }
+
+  /** One context rule, or null if the id was removed (or never used). */
+  async rule(id: number): Promise<RuleInfo | null> {
+    try {
+      return describeRule(await this.chain.view(this.viewSource, this.account, "get_context_rule", [xdr.ScVal.scvU32(id)]));
+    } catch (e) {
+      if (e instanceof SimulationError) return null; // ContextRuleNotFound
+      throw e;
+    }
   }
 
   // ------------------------------------------------------------ internals

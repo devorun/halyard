@@ -33,11 +33,22 @@ export const explorer = {
 
 export const STROOPS_PER_XLM = 10_000_000n;
 
-/** Whole or decimal XLM ("12.5") to stroops. */
+const XLM_AMOUNT = /^(\d+)(?:\.(\d+))?$/;
+
+/**
+ * A positive XLM amount ("12.5", "0.0000001", or a whole number) to stroops. Strict: only plain
+ * decimal digits with at most 7 decimals; signs, spaces, exponents, hex / binary / octal, an
+ * empty string and zero are refused with a RangeError.
+ */
 export function xlm(amount: string | number): bigint {
-  const [whole, frac = ""] = String(amount).split(".");
-  if (frac.length > 7) throw new RangeError("XLM has 7 decimals");
-  return BigInt(whole) * STROOPS_PER_XLM + BigInt(frac.padEnd(7, "0") || "0");
+  if (typeof amount === "number" && !Number.isSafeInteger(amount)) throw new RangeError("XLM amount: pass decimals as a string");
+  const m = XLM_AMOUNT.exec(String(amount));
+  if (!m) throw new RangeError("XLM amount must be a positive decimal number such as 12.5");
+  const [, whole, frac = ""] = m;
+  if (frac.length > 7) throw new RangeError("XLM has at most 7 decimals");
+  const stroops = BigInt(whole) * STROOPS_PER_XLM + BigInt(frac.padEnd(7, "0"));
+  if (stroops <= 0n) throw new RangeError("XLM amount must be more than 0");
+  return stroops;
 }
 
 /** Stroops to an XLM string with up to 7 decimals. */
