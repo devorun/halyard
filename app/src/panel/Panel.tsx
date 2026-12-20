@@ -5,9 +5,11 @@ import { formatXlm } from "../../../packages/client/src/index.ts";
 import type { VaultSecrets } from "../lib/backup.ts";
 import { config } from "../lib/config.ts";
 import { humanError } from "../lib/errors.ts";
+import { panelProgress, PROGRESS_TARGET } from "../lib/progress.ts";
 import { checkTestnet, payerBalance, type Health, type Step, type Vault } from "../lib/vault.ts";
 import { AddressLink, Banner, StepList, TxLink } from "./ui.tsx";
 import { AgentSection } from "./AgentSection.tsx";
+import { Progress } from "./Progress.tsx";
 import { BackupCard, MigrateCard, StartCard } from "./VaultSetup.tsx";
 import "./panel.css";
 
@@ -26,6 +28,10 @@ export default function Panel() {
   const [payerXlm, setPayerXlm] = useState<bigint | null>(null);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [entries, setEntries] = useState<LogEntry[]>([]);
+  // Progress indicator only: the vault object is mutated in place, so a tick re-renders the indicator.
+  const [funded, setFunded] = useState(false);
+  const [ran, setRan] = useState(false);
+  const [, setTick] = useState(0);
 
   const log = useCallback((text: string, tx?: string) => {
     setEntries((xs) => [{ at: new Date().toLocaleTimeString(), text, tx }, ...xs].slice(0, 200));
@@ -54,6 +60,7 @@ export default function Panel() {
     try {
       const [v, p] = await Promise.all([vault.client.balance(vault.account), payerBalance(vault)]);
       setVaultXlm(v);
+      if (v > 0n) setFunded(true);
       setPayerXlm(p);
       setRefreshError(null);
     } catch (e) {
@@ -67,19 +74,33 @@ export default function Panel() {
 
   const onAgentChange = useCallback(() => {
     setBackedUp(false);
+    setTick((t) => t + 1);
     void refresh();
   }, [refresh]);
+  const onRun = useCallback(() => setRan(true), []);
 
   const onVault = (v: Vault, steps: Step[]) => {
     setSetupSteps(steps);
     setVault(v);
     setBackedUp(false);
+    setFunded(false);
+    setRan(false);
   };
   const onRestored = (v: Vault, _s: VaultSecrets) => {
     setVault(v);
     setBackedUp(true);
+    setFunded(false);
+    setRan(false);
   };
 
+  const progress = panelProgress({
+    vault: vault !== null,
+    funded,
+    demo: vault?.demo != null,
+    granted: vault?.agent != null,
+    ruleActive: vault?.ruleId != null,
+    ran,
+  });
   const unreachable = health !== null && !health.ok;
   return (
     <div className="container panel">
@@ -89,6 +110,8 @@ export default function Panel() {
         <h1>Panel</h1>
         <span className="badge badge-testnet">Stellar testnet</span>
       </div>
+
+      <Progress steps={progress} />
 
       {health === null && <p className="muted small">Checking the testnet…</p>}
       {unreachable && (
@@ -115,7 +138,7 @@ export default function Panel() {
 
       {vault && (
         <>
-          <section className="card">
+          <section className="card" id={PROGRESS_TARGET.create} tabIndex={-1}>
             <div className="row">
               <h2>Your vault</h2>
               <button onClick={() => void refresh()} title="Refresh balances" aria-label="Refresh balances">
@@ -142,7 +165,7 @@ export default function Panel() {
             <MigrateCard vault={vault} payerXlm={payerXlm} onDone={() => void refresh()} log={log} />
             <BackupCard secrets={() => vault.secrets()} onDownloaded={() => setBackedUp(true)} />
           </div>
-          <AgentSection vault={vault} log={log} onChange={onAgentChange} />
+          <AgentSection vault={vault} log={log} onChange={onAgentChange} onRun={onRun} />
         </>
       )}
 

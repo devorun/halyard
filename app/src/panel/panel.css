@@ -18,6 +18,31 @@
 .panel details summary:hover { color: var(--text); }
 .panel ul { padding-left: 1.1em; }
 
+/* progress indicator (5 steps): state only, a click scrolls to the step's card */
+.progress { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); padding: var(--s-2); }
+.progress ol { list-style: none; margin: 0; padding: 0 !important; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-2); }
+.progress li { position: relative; min-width: 0; }
+.progress li + li::before { content: ""; position: absolute; top: 50%; left: calc(-1 * var(--s-2)); width: var(--s-2); height: 1px; background: var(--border-strong); }
+.progress li.done + li::before { background: var(--accent-line); }
+.progress button {
+  width: 100%; height: auto; min-height: 44px; justify-content: flex-start; gap: var(--s-2); padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-sm); border-color: transparent; background: transparent; color: var(--text-2);
+  font-size: 13px; line-height: 1.25; white-space: normal; text-align: left;
+}
+.progress button:hover:not(:disabled) { background: var(--surface-2); border-color: var(--border); }
+.progress button:active:not(:disabled) { transform: none; }
+.progress button:disabled { opacity: 0.6; cursor: default; }
+.progress-n {
+  flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--border-strong);
+  display: inline-flex; align-items: center; justify-content: center; font: 500 12px/1 var(--mono); font-variant-numeric: tabular-nums;
+  transition: background var(--t-mid) var(--ease), border-color var(--t-mid) var(--ease), color var(--t-mid) var(--ease);
+}
+.progress li.done button { color: var(--text); }
+.progress li.done .progress-n { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
+.progress li.current button { color: var(--text); border-color: var(--accent-line); }
+.progress li.current .progress-n { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.12); }
+.panel section[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+
 /* fields */
 .panel label, .panel .field-label { display: block; font-size: 13px; color: var(--text-2); margin-bottom: 6px; }
 .panel input, .panel textarea, .panel select {
@@ -86,4 +111,7 @@
   .panel { padding-top: var(--s-7); }
   .panel .fields-2, .compare { grid-template-columns: 1fr; }
   .panel .grid { grid-template-columns: 1fr; }
+  .progress ol { gap: 2px; }
+  .progress li + li::before { display: none; }
+  .progress button { flex-direction: column; justify-content: center; gap: 6px; padding: var(--s-2) 2px; font-size: 11.5px; text-align: center; }
 }

@@ -5,12 +5,13 @@ import { formatXlm, xlm } from "../../../packages/client/src/index.ts";
 import { isTransferRecipient, MAX_RECIPIENTS, parseRecipients } from "../lib/address.ts";
 import { humanError } from "../lib/errors.ts";
 import { formatDuration, ledgersToSeconds, minutesToLedgers, SECONDS_PER_LEDGER } from "../lib/ledger.ts";
+import { PROGRESS_TARGET } from "../lib/progress.ts";
 import { addAgentRule, agentPay, prepareDemo, revokeAgent, vaultStatus, type PayAttempt, type Step, type Vault, type VaultStatus } from "../lib/vault.ts";
 import { AddressLink, ErrorText, StepList, TxLink } from "./ui.tsx";
 
 type Log = (text: string, tx?: string) => void;
 
-export function AgentSection({ vault, log, onChange }: { vault: Vault; log: Log; onChange: () => void }) {
+export function AgentSection({ vault, log, onChange, onRun }: { vault: Vault; log: Log; onChange: () => void; onRun?: () => void }) {
   const [, setTick] = useState(0);
   const bump = useCallback(() => {
     setTick((t) => t + 1);
@@ -53,7 +54,7 @@ export function AgentSection({ vault, log, onChange }: { vault: Vault; log: Log;
           <RevokeCard vault={vault} log={log} onChange={changed} />
         </div>
       )}
-      {vault.agent && <AgentConsole vault={vault} status={status} log={log} onChange={changed} />}
+      {vault.agent && <AgentConsole vault={vault} status={status} log={log} onChange={changed} onRun={onRun} />}
     </>
   );
 }
@@ -83,7 +84,7 @@ function DemoCard({ vault, log, onChange }: { vault: Vault; log: Log; onChange: 
   }
 
   return (
-    <section className="card">
+    <section className="card" id={PROGRESS_TARGET.demo} tabIndex={-1}>
       <h2 className="row"><Bot size={18} aria-hidden /> Demo agent</h2>
       <p className="muted small">
         A rule-based demo agent (no AI model). Its Ed25519 key is generated in this browser; a separate testnet G
@@ -163,7 +164,7 @@ function RuleCard({ vault, log, onChange }: { vault: Vault; log: Log; onChange: 
   }
 
   return (
-    <section className="card">
+    <section className="card" id={PROGRESS_TARGET.grant} tabIndex={-1}>
       <h2 className="row"><Gauge size={18} aria-hidden /> Give the agent a limited right</h2>
       <form onSubmit={submit}>
         <div className="fields-2">
@@ -222,7 +223,7 @@ function RevokeCard({ vault, log, onChange }: { vault: Vault; log: Log; onChange
   }
 
   return (
-    <section className="card">
+    <section className="card" id={PROGRESS_TARGET.revoke} tabIndex={-1}>
       <h2 className="row"><ShieldX size={18} aria-hidden /> Revoke the agent</h2>
       <p className="muted small">One transaction, signed by the ML-DSA-65 owner key. The agent key keeps existing but no rule accepts it any more.</p>
       <button className="danger" onClick={revoke} disabled={busy || vault.ruleId === null}>
@@ -279,7 +280,7 @@ function StatusCard({ vault, status, statusAt, error, onRefresh }: { vault: Vaul
   );
 }
 
-function AgentConsole({ vault, status, log, onChange }: { vault: Vault; status: VaultStatus | null; log: Log; onChange: () => void }) {
+function AgentConsole({ vault, status, log, onChange, onRun }: { vault: Vault; status: VaultStatus | null; log: Log; onChange: () => void; onRun?: () => void }) {
   const d = vault.demo!;
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -294,6 +295,7 @@ function AgentConsole({ vault, status, log, onChange }: { vault: Vault; status: 
       const value = await amt();
       const r = await agentPay(vault, who, label, dest, value);
       setResults((xs) => [r, ...xs]);
+      onRun?.();
       log(`${r.ok ? "✅" : "❌"} ${label}${r.reason ? ` (${r.reason.code}: ${r.reason.title})` : ""}`, r.hash ?? undefined);
       onChange();
     } catch (e) {
@@ -324,7 +326,7 @@ function AgentConsole({ vault, status, log, onChange }: { vault: Vault; status: 
   const off = busy !== null;
 
   return (
-    <section className="card">
+    <section className="card" id={PROGRESS_TARGET.run} tabIndex={-1}>
       <h2 className="row"><Play size={18} aria-hidden /> Run the agent</h2>
       <p className="muted small">
         Every button sends a real testnet transaction signed with the demo agent's Ed25519 key. Payments the vault

@@ -4,6 +4,7 @@ import { addressKind, MAX_RECIPIENTS, parseRecipients } from "./address.ts";
 import { BackupError, decryptBackup, encryptBackup, parseBackup, type VaultSecrets } from "./backup.ts";
 import { CONTRACT_ERRORS, describeRejection, humanError } from "./errors.ts";
 import { formatDuration, formatDurationLong, minutesToLedgers } from "./ledger.ts";
+import { panelProgress, PROGRESS_TARGET, type ProgressInput } from "./progress.ts";
 
 // Fast iteration count for tests only (the panel uses 600,000).
 const ITER = 100_000;
@@ -132,5 +133,39 @@ describe("allowlist recipients", () => {
     expect(parseRecipients("  ").errors[0]).toMatch(/at least one/);
     const many = Array.from({ length: MAX_RECIPIENTS + 1 }, () => Keypair.random().publicKey()).join("\n");
     expect(parseRecipients(many).errors.at(-1)).toMatch(/at most 20/);
+  });
+});
+
+describe("panel progress", () => {
+  const none: ProgressInput = { vault: false, funded: false, demo: false, granted: false, ruleActive: false, ran: false };
+  const view = (i: ProgressInput) => panelProgress(i).map((s) => `${s.n}${s.done ? "✓" : s.current ? ">" : "-"}`).join(" ");
+
+  test("five steps in order, the first not-done step is current", () => {
+    const steps = panelProgress(none);
+    expect(steps.map((s) => s.label)).toEqual(["Create vault", "Migrate", "Grant agent", "Run agent", "Revoke"]);
+    expect(view(none)).toBe("1> 2- 3- 4- 5-");
+    expect(steps.filter((s) => s.target !== null).map((s) => s.target)).toEqual([PROGRESS_TARGET.create]);
+  });
+
+  test("follows the demo from vault to revoke", () => {
+    const vault = { ...none, vault: true };
+    expect(view(vault)).toBe("1✓ 2> 3- 4- 5-");
+    const funded = { ...vault, funded: true };
+    expect(view(funded)).toBe("1✓ 2✓ 3> 4- 5-");
+    expect(panelProgress(funded)[2].target).toBe(PROGRESS_TARGET.demo);
+    const demo = { ...funded, demo: true };
+    expect(panelProgress(demo)[2].target).toBe(PROGRESS_TARGET.grant);
+    const granted = { ...demo, granted: true, ruleActive: true };
+    expect(view(granted)).toBe("1✓ 2✓ 3✓ 4> 5-");
+    expect(panelProgress(granted)[3].target).toBe(PROGRESS_TARGET.run);
+    const ran = { ...granted, ran: true };
+    expect(view(ran)).toBe("1✓ 2✓ 3✓ 4✓ 5>");
+    expect(view({ ...ran, ruleActive: false })).toBe("1✓ 2✓ 3✓ 4✓ 5✓");
+  });
+
+  test("a revoke without a run leaves Run agent as the next step; no rule means nothing to revoke", () => {
+    expect(view({ ...none, vault: true, funded: true, demo: true, granted: true, ruleActive: false })).toBe("1✓ 2✓ 3✓ 4> 5✓");
+    expect(view({ ...none, vault: true, demo: true })).toBe("1✓ 2> 3- 4- 5-");
+    expect(panelProgress({ ...none, ran: true, granted: true })[3].done).toBe(false);
   });
 });

@@ -4,6 +4,7 @@ import { Download, FileUp, KeyRound, ShieldCheck, ShieldAlert, Upload, Vault as 
 import { formatXlm } from "../../../packages/client/src/index.ts";
 import { MIN_PASSWORD_LENGTH, decryptBackup, encryptBackup, type VaultSecrets } from "../lib/backup.ts";
 import { humanError } from "../lib/errors.ts";
+import { PROGRESS_TARGET } from "../lib/progress.ts";
 import { createVault, migrate, PAYER_HEADROOM_XLM, restoreVault, type Step, type Vault } from "../lib/vault.ts";
 import { AddressLink, ErrorText, StepList, TxLink } from "./ui.tsx";
 
@@ -35,7 +36,7 @@ export function StartCard({ onVault, onRestored, log, disabled }: { onVault: (v:
 
   return (
     <div className="grid">
-      <section className="card">
+      <section className="card" id={PROGRESS_TARGET.create} tabIndex={-1}>
         <h2 className="row"><VaultIcon size={18} aria-hidden /> Create a vault</h2>
         <p className="muted small">
           Generates an ML-DSA-65 owner key and a temporary testnet fee payer in this browser, funds the fee payer with
@@ -129,7 +130,7 @@ export function MigrateCard({ vault, payerXlm, onDone, log }: { vault: Vault; pa
 
   const max = payerXlm === null ? null : payerXlm - PAYER_HEADROOM_XLM * 10_000_000n;
   return (
-    <section className="card">
+    <section className="card" id={PROGRESS_TARGET.migrate} tabIndex={-1}>
       <h2>Migrate XLM into the vault</h2>
       <p className="muted small">
         A normal token transfer from the old account (here: the temporary fee-payer G account) to the vault.
