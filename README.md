@@ -94,7 +94,7 @@ npm install
 npm run app:dev         # http://localhost:5173/app (Vite dev server)
 npm run app:build       # static build in app/dist; /app is a separate lazy-loaded chunk
 npm run preview -w app  # serves app/dist with the same security headers as vercel.json
-npm run app:test        # Vitest: backup encryption, minutes → ledgers, error codes, M/W refusal
+npm run app:test        # Vitest: backup encryption, minutes / hours → ledgers, error codes, M/W refusal
 npm run app:typecheck
 ```
 
@@ -222,9 +222,8 @@ Fees charged in this run (XLM, average per transaction):
 - **Web panel.** Nothing on-chain is mocked; every button sends a real testnet transaction. What is simplified:
   the "old account" that migrates into the vault is the panel's temporary Friendbot-funded fee payer, not a
   wallet you connect; the demo agent is rule-based (no AI model) and runs in the same tab, with its own fee
-  payer; recipients A, B, C and the "attacker" are fresh testnet accounts the panel creates. The landing page
-  (`/`) and the proof page (`/proof`) are placeholders. The demo script (`npm run demo`) still generates and
-  stores its own keys in `.secrets/`.
+  payer; recipients A, B, C and the "attacker" are fresh testnet accounts the panel creates. The demo script
+  (`npm run demo`) still generates and stores its own keys in `.secrets/`.
 - **How rejected transactions reach the chain.** A simulation of a call the account rejects returns no
   resource footprint, so `submitForced` in `packages/client/src/halyard.ts` builds it by hand: the footprint of
   the same call simulated in recording mode (token balances, the auth entry's nonce) united with the footprint
@@ -245,12 +244,22 @@ Fees charged in this run (XLM, average per transaction):
   host cannot register. The testnet demo uses the native XLM SAC.
 - **`W...` muxed contract recipients** cannot be built in soroban-sdk 28 tests; they are exercised on testnet by
   the demo (Protocol 30).
-- **The allowlist is fixed at install time.** To change it, the owner removes the agent rule and adds it again.
+- **The allowlist is fixed at install time.** To change it, the owner removes the agent rule and adds a new one
+  with the new list. The allowlist policy is what limits the recipients: an agent rule without it, even for a
+  moment, lets the agent pay any address up to the spending limit.
 - **Policy order.** When both policies reject a call, the error reported comes from whichever runs first
   (OpenZeppelin orders a rule's policies by address). The demo accepts either error for the stolen-key transfer
   to the attacker.
 - **Removing policies.** If the owner removes both policies from the agent rule, OpenZeppelin falls back to
   plain signer matching for that rule. Revoke an agent with `remove_context_rule`, not `remove_policy`.
+- **Spending history cap (OpenZeppelin spending limit).** The policy keeps at most 815 spends per window. A
+  stolen agent key can fill it with many tiny payments to listed recipients and lock the agent rule for one
+  window (error 3224): no funds can be stolen (the limit and the allowlist still hold), but the real agent
+  cannot pay until old spends leave the window. The owner fixes it by removing the agent rule and adding a new
+  one (with a new agent key if the old one was stolen).
+- **Rule expiry is optional.** The panel's "Expires after (hours)" field sets OpenZeppelin's `valid_until`
+  (hours → ledgers at 5 s per ledger, so the wall-clock time is approximate); blank means the rule lasts until
+  it is revoked. The demo and the showcase vault use rules without expiry.
 - **Spending window** is set in ledgers (120 ≈ 10 minutes on testnet at 5 s per ledger), so it is exact in
   ledgers and approximate in wall-clock time. The demo stops if the window has moved on before a limit step.
 - Two Cargo workspaces: soroban-sdk 28 contracts in `contracts/`, the ML-DSA verifier (soroban-sdk 30) on its

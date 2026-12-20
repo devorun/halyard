@@ -11,20 +11,24 @@ verified finding has a proof-of-concept test that passes against the current cod
 
 ## Summary
 
-| ID | Title | Severity | Status |
-|---|---|---|---|
-| M-01 | Client signs the invocation the RPC returns, not the one it built | Medium | Verified (PoC) |
-| L-01 | `submitForced` sends the transfer even when the enforcing simulation accepts it | Low | Verified (PoC) |
-| L-02 | Documented "remove and re-add the allowlist" step lets the agent pay anyone up to the limit | Low | Verified (PoC) |
-| L-03 | `rules()` stops at id 64: active rules with higher ids are not shown | Low | Verified (PoC) |
-| L-04 | `xlm()` accepts `-0.5` as +0.5 XLM and hex / binary integers | Low | Verified (PoC) |
-| L-05 | 815 tiny transfers fill the spending history and lock the agent rule for a window | Low | Verified (PoC) |
-| I-01 | Backup import has no upper bound on PBKDF2 iterations | Info | Verified (code) |
-| I-02 | Keys stay in JavaScript memory for the life of the tab | Info | Verified (code) |
-| I-03 | Agent rules never expire (`valid_until` is always `None`) | Info | Verified (code) |
-| I-04 | TTL: spending-limit entries get no TTL extension at install; shared contracts depend on TTL | Info | Verified (code) |
-| I-05 | README calls `/` and `/proof` placeholders | Info | Verified (doc) |
-| I-06 | Two clippy warnings in test code | Info | Verified (tool) |
+| ID | Title | Severity | Finding | Status |
+|---|---|---|---|---|
+| M-01 | Client signs the invocation the RPC returns, not the one it built | Medium | Verified (PoC) | Fixed in 9b07455 |
+| L-01 | `submitForced` sends the transfer even when the enforcing simulation accepts it | Low | Verified (PoC) | Fixed in 9b07455 |
+| L-02 | Documented "remove and re-add the allowlist" step lets the agent pay anyone up to the limit | Low | Verified (PoC) | Documented (crate doc and README now say: replace the whole agent rule; contract code unchanged) |
+| L-03 | `rules()` stops at id 64: active rules with higher ids are not shown | Low | Verified (PoC) | Fixed in 5950f53 |
+| L-04 | `xlm()` accepts `-0.5` as +0.5 XLM and hex / binary integers | Low | Verified (PoC) | Fixed in 5950f53 |
+| L-05 | 815 tiny transfers fill the spending history and lock the agent rule for a window | Low | Verified (PoC) | Documented (upstream OZ behaviour; README Limits: no funds lost, owner replaces the rule) |
+| I-01 | Backup import has no upper bound on PBKDF2 iterations | Info | Verified (code) | Fixed in 5950f53 |
+| I-02 | Keys stay in JavaScript memory for the life of the tab | Info | Verified (code) | Accepted (testnet demo; JavaScript cannot reliably wipe memory; the README says keys live in the tab's memory) |
+| I-03 | Agent rules never expire (`valid_until` is always `None`) | Info | Verified (code) | Fixed in 87f8bd0 (optional expiry; blank = no expiry) |
+| I-04 | TTL: spending-limit entries get no TTL extension at install; shared contracts depend on TTL | Info | Verified (code) | Accepted (liveness only, fails closed; extending the shared contracts' TTL is a HANDOFF next step) |
+| I-05 | README calls `/` and `/proof` placeholders | Info | Verified (doc) | Fixed in step D (this commit) |
+| I-06 | Two clippy warnings in test code | Info | Verified (tool) | Fixed in step D (this commit) |
+
+Status was added after the review, when the findings were fixed (2026-12-21); see "Resolution" below.
+The contracts were not changed: L-02's fix is a doc comment, and the shared contracts on testnet are the
+ones of the reference run.
 
 No Critical or High findings. Nothing found lets the agent key reach owner operations, exceed the limit, pay an
 unlisted or muxed recipient while both policies are installed, or call any token function but `transfer`.
@@ -215,5 +219,54 @@ unlisted or muxed recipient while both policies are installed, or call any token
 - `contracts/account/tests/review_poc.rs`: run with `(cd contracts && cargo test -p halyard-account --test review_poc)`.
 - `packages/client/test/review_poc.test.ts`: run with `node --test packages/client/test/review_poc.test.ts`.
 
-The PoCs assert today's behaviour. When a finding is fixed, its PoC should be turned into a regression test that
-asserts the fixed behaviour.
+The PoCs asserted the behaviour at review time. The client ones for fixed findings (M-01, L-01, L-03, L-04) are
+now regression tests that assert the fixed behaviour (marked "(fixed)"); I-03 got its own tests there. The Rust
+PoCs (L-02, L-05) still pass unchanged: both are documented, not fixed in code, and the contracts did not change.
+
+## Resolution (2026-12-21)
+
+Fixed in `packages/client` and `app/` only; no contract code changed, the shared testnet contracts and the
+reference proof (`docs/proof/latest.json`) are untouched.
+
+- **M-01** (`9b07455`): `recordAndSign` compares the RPC's auth entry with the call the client built
+  (`expectedInvocation`: contract, function, every argument, no sub-invocations) and throws
+  `AuthEntryMismatchError` before any key signs. One code path serves the owner (ML-DSA-65) and the agent
+  (Ed25519). Tests: drain entry refused for the owner; changed amount, recipient, contract, function and an extra
+  sub-invocation refused for the agent; an exact entry is signed once. Also checked against real testnet
+  recording simulations (read-only, nothing signed or sent) of `transfer` (agent and owner), `add_context_rule`
+  and `remove_context_rule`: all four real entries match. Not changed: the expiry still comes from the RPC's
+  `latestLedger` + 100.
+- **L-01** (`9b07455`): `submitForced` throws `NotRejectedError` and sends nothing when the enforcing simulation
+  accepts the call; `ForcedOutcome.simulationPassed` was removed.
+- **L-03** (`5950f53`): `rules()` reads ids in pages until it has found `get_context_rules_count()` rules (page size
+  = rules still missing or removed ids seen so far, at most 16 in parallel; one call per rule when nothing was
+  removed) and throws instead of returning an incomplete list.
+- **L-04** (`5950f53`): `xlm()` accepts only `^\d+(\.\d{1,7})?$` and a result above 0; signs, spaces, exponents,
+  hex / binary / octal, empty input and zero throw `RangeError`. The panel trims its inputs before calling it.
+- **I-01** (`5950f53`): a backup with more than 10,000,000 PBKDF2 iterations is refused before key derivation.
+- **I-03** (`87f8bd0`): optional "Expires after (hours)" on the panel's agent rule (blank = no expiry), hours →
+  ledgers at 5 s per ledger, `valid_until` = latest ledger + that many ledgers when the owner signs; the status card
+  shows the time left and the ledger, and marks an expired rule "expired". `AgentRuleParams.validUntil` in the client.
+- **L-02, L-05, I-05, I-06** (step D): the allowlist crate doc now says to replace the whole agent rule (remove the
+  rule, add a new one; the wasm is byte-identical, checked with `stellar contract build`), the README Limits list
+  the any-recipient gap without the allowlist and the 815-entry lock (no funds lost; the owner replaces the rule),
+  the stale "placeholders" sentence is gone, and the two clippy warnings are fixed (`ScAddress::from`).
+
+### Tool output after the fixes
+
+- `cargo test` in `contracts/`: 5 + 14 + 2 + 27 passed; in `contracts/mldsa-verifier/`: 11 + 1 passed.
+- `cargo clippy --all-targets`: no warnings in either workspace.
+- `node --test packages/client/test/*.test.ts`: 12 digest + 5 client + 11 review tests passed.
+- `cargo audit` (cargo-audit 0.23.0, installed with the owner's OK; advisory database of 2026-12-21), same result
+  in both workspaces: **2 vulnerabilities, both only in the host / test build**, not in the contract wasm
+  (`cargo tree -i <crate> --target wasm32v1-none -e normal` prints nothing for them):
+  - `crypto-bigint` 0.5.5, RUSTSEC-2026-0387 (timing variability), via `soroban-env-host` 28 / 30;
+  - `curve25519-dalek` 4.1.3, RUSTSEC-2026-0620 (AVX-512 backend scalar multiplication), via `ed25519-dalek`
+    ← `soroban-env-host`.
+  Warnings: `chrono` and `paste` unmaintained (host / proc-macro only); in `contracts/` also nine "unsound"
+  advisories for `heapless` 0.8.0 (RUSTSEC-2026-0574 … -0582). `heapless` is the one of these that is in the
+  wasm, through `stellar-strkey` 0.0.16 ← `soroban-sdk` 28; `stellar-strkey` uses only `heapless::String` and
+  `Vec`. Accepted: the versions are pinned by `soroban-sdk =28.0.0` / `stellar-accounts =0.8.0` (and
+  `soroban-sdk =30.0.0` for the verifier), the contracts are not changed in this round, and the vulnerable code
+  runs in tests and tools, not on-chain. Revisit when OpenZeppelin releases `stellar-accounts` on a newer SDK.
+- `npm audit` and `npm audit --omit=dev`: 0 vulnerabilities.

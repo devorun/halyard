@@ -15,8 +15,14 @@
 //! - `to` is on the rule's allowlist (at most [`MAX_RECIPIENTS`] entries).
 //!
 //! One deployment serves any number of smart accounts. Storage is keyed by
-//! `(smart account, context rule id)`. The list is fixed at install time;
-//! to change it the owner removes the policy and adds it again.
+//! `(smart account, context rule id)`. The list is fixed at install time.
+//! To change it, the owner replaces the whole agent rule: remove the rule
+//! (`remove_context_rule`, which uninstalls both policies with it) and add a
+//! new agent rule with the new list. Rule ids are never reused, so the new
+//! rule starts with fresh policy storage.
+//!
+//! This policy is what limits the recipients: while it is not installed on
+//! the agent rule, the spending limit alone admits a transfer to any address.
 //!
 //! ## Signers
 //!

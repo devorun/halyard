@@ -183,7 +183,7 @@ fn mint(e: &Env, token: &Address, admin: &Address, to: &Address, amount: i128) {
 /// Creates the account entry and an authorized trustline for `holder`, so the
 /// SAC can credit a G-account recipient in the test host.
 fn add_trustline(e: &Env, asset: &xdr::Asset, holder: &Address) {
-    let ScAddress::Account(account_id) = ScAddress::try_from(holder).unwrap() else {
+    let ScAddress::Account(account_id) = ScAddress::from(holder) else {
         panic!("holder must be an account address")
     };
     let account_key = Rc::new(xdr::LedgerKey::Account(xdr::LedgerKeyAccount {
@@ -599,7 +599,7 @@ fn s07_muxed_variants_of_listed_recipients_are_rejected() {
     // The plain A still works.
     agent_transfer(&h, h.a.clone(), 5).expect("plain A");
 
-    let ScAddress::Contract(xdr::ContractId(XdrHash(b_id))) = ScAddress::try_from(&h.b).unwrap() else {
+    let ScAddress::Contract(xdr::ContractId(XdrHash(b_id))) = ScAddress::from(&h.b) else {
         panic!("B is a contract")
     };
     let w_strkey = stellar_strkey::Strkey::MuxedContract(stellar_strkey::MuxedContract {
