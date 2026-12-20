@@ -115,7 +115,7 @@
 .feature { display: flex; flex-direction: column; gap: var(--s-3); transition: border-color var(--t-mid) var(--ease); }
 .feature:hover { border-color: var(--border-strong); }
 .feature h3 { margin-top: var(--s-2); }
-.feature p { color: var(--text-2); margin: 0; }
+.feature p { color: var(--text-soft); margin: 0; font-size: 16px; line-height: 1.6; }
 .feature-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(45,212,191,0.2); }
 .feature-link { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-small); margin-top: auto; padding-top: var(--s-2); }
 .cards-3 .reveal:nth-child(2) { transition-delay: 80ms; }
@@ -148,37 +148,47 @@
   .how-step .how-n { color: var(--accent); border-color: var(--accent-line); }
 }
 
-/* diagram */
-.flow { width: 100%; height: auto; font-family: var(--sans); }
+/* diagram: rounded nodes, lucide icons, thin connectors. Active nodes glow teal; active connectors fill and
+   then carry a slow flow. Under reduced motion the same states apply without the fill and flow animation. */
+.flow { width: 100%; height: auto; font-family: var(--sans); overflow: visible; }
 .flow .f-bg { fill: var(--surface); stroke: var(--border); }
-.flow .f-dot { fill: rgba(255,255,255,0.06); }
-.flow text { text-anchor: middle; fill: var(--text-2); transition: fill var(--t-slow) var(--ease); }
-.flow .f-title { font-size: 15px; font-weight: 600; }
-.flow .f-mono { font-family: var(--mono); font-size: 11px; }
-.flow .f-label { text-anchor: start; font-family: var(--mono); font-size: 10.5px; }
-.flow .f-node rect { fill: var(--bg); stroke: rgba(255,255,255,0.14); stroke-width: 1; transition: stroke var(--t-slow) var(--ease), fill var(--t-slow) var(--ease); }
-.flow .f-node .f-chip { fill: var(--surface-2); stroke: rgba(255,255,255,0.1); }
-.flow .f-edge line { stroke: rgba(255,255,255,0.18); stroke-width: 1.5; stroke-dasharray: 4 4; transition: stroke var(--t-slow) var(--ease); }
+.flow text { fill: var(--text-2); transition: fill var(--t-slow) var(--ease); }
+.flow .f-title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.flow .f-note { font-size: 12px; }
+.flow .f-label { font-size: 11.5px; }
+.flow .f-chip-t { font-size: 11.5px; text-anchor: middle; }
+.flow .f-node { transition: opacity var(--t-slow) var(--ease), filter 400ms var(--ease); }
+.flow .f-box { fill: var(--bg); stroke: rgba(255,255,255,0.12); stroke-width: 1; transition: stroke 400ms var(--ease), fill 400ms var(--ease); }
+.flow .f-ic { fill: rgba(255,255,255,0.05); stroke: rgba(255,255,255,0.1); transition: fill 400ms var(--ease), stroke 400ms var(--ease); }
+.flow .f-icon { color: var(--text-2); transition: color 400ms var(--ease); }
+.flow .f-chip { fill: var(--surface-2); stroke: rgba(255,255,255,0.1); transition: stroke 400ms var(--ease); }
+.flow .f-edge path { fill: none; stroke-width: 1.25; stroke-linecap: round; }
+.flow .f-base { stroke: rgba(255,255,255,0.14); }
+.flow .f-fill { stroke: var(--accent); stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 700ms var(--ease); }
+.flow .f-flow { stroke: var(--accent-hover); stroke-width: 2; stroke-dasharray: 0.06 0.94; stroke-dashoffset: 1; opacity: 0; transition: opacity 300ms var(--ease); }
 .flow .f-revoke { opacity: 0; transition: opacity var(--t-slow) var(--ease); }
-.flow .f-revoke line { stroke: var(--bad); stroke-width: 2; }
 .flow .f-revoke rect { fill: var(--bg); stroke: var(--bad-line); }
-.flow .f-revoke text { fill: var(--bad); }
-/* step 0: owner + vault */
-.flow[data-step="0"] :is(.f-owner, .f-vault) rect:not(.f-chip) { stroke: var(--accent); fill: rgba(45,212,191,0.06); }
-.flow[data-step="0"] :is(.f-owner, .f-vault) text { fill: var(--text); }
-.flow[data-step="0"] .f-own line { stroke: var(--accent); stroke-dasharray: none; }
-.flow[data-step="0"] :is(.f-rule, .f-agent, .f-grant, .f-use) { opacity: 0.45; }
-/* step 1: rule + agent */
-.flow[data-step="1"] :is(.f-rule, .f-agent) rect:not(.f-chip) { stroke: var(--accent); fill: rgba(45,212,191,0.06); }
-.flow[data-step="1"] .f-rule .f-chip { stroke: var(--accent-line); }
-.flow[data-step="1"] :is(.f-rule, .f-agent) text { fill: var(--text); }
-.flow[data-step="1"] :is(.f-grant, .f-use) line { stroke: var(--accent); stroke-dasharray: none; }
-.flow[data-step="1"] .f-vault text { fill: var(--text); }
-/* step 2: revoke */
-.flow[data-step="2"] .f-owner rect { stroke: var(--accent); fill: rgba(45,212,191,0.06); }
-.flow[data-step="2"] .f-owner text { fill: var(--text); }
-.flow[data-step="2"] :is(.f-rule, .f-agent, .f-use, .f-grant) { opacity: 0.35; }
+.flow .f-revoke svg { color: var(--bad); }
+.flow .f-revoke .f-revoke-t { fill: var(--bad); font-size: 12px; font-weight: 500; }
+/* active node and active edge */
+.flow :is(.f-node.on) { filter: drop-shadow(0 0 14px rgba(45,212,191,0.28)); }
+.flow .f-node.on .f-box { stroke: var(--accent); fill: rgba(45,212,191,0.06); }
+.flow .f-node.on .f-ic { fill: var(--accent-soft); stroke: var(--accent-line); }
+.flow .f-node.on .f-icon { color: var(--accent); }
+.flow .f-node.on .f-chip { stroke: var(--accent-line); }
+.flow .f-node.on text { fill: var(--text); }
+.flow .f-node.on .f-note, .flow .f-node.on .f-chip-t { fill: #c4cad1; }
+.flow .f-edge.on .f-fill { stroke-dashoffset: 0; }
+.flow .f-edge.on .f-flow { opacity: 1; animation: flow-run 1.6s linear 700ms infinite; }
+.flow .f-edge.on .f-label { fill: var(--text); }
+@keyframes flow-run { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.flow .f-node.dim, .flow .f-edge.dim { opacity: 0.35; }
 .flow[data-step="2"] .f-revoke { opacity: 1; }
+.flow[data-step="2"] .f-grant .f-label { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .flow .f-fill { transition: none; }
+  .flow .f-edge.on .f-flow { animation: none; opacity: 0; }
+}
 
 /* ---------- numbers ---------- */
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; }

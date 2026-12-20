@@ -19,7 +19,8 @@ apple-touch icon and the Open Graph image are generated from it (`npm run brand:
 | `--border` | `rgba(255,255,255,0.08)` | 1 px card and divider lines | — |
 | `--border-strong` | `rgba(255,255,255,0.14)` | hover borders, inputs | — |
 | `--text` | `#F5F7F8` | primary text, H2 first sentence | 18.4 : 1 |
-| `--text-2` | `#8A9099` | secondary text, H2 second sentence, labels | 6.1 : 1 (5.8 : 1 on `--surface`) |
+| `--text-2` | `#9AA1AB` (5.5: was `#8A9099`) | secondary text, H2 second sentence, labels | 7.6 : 1 (7.1 : 1 on `--surface`, 6.8 : 1 on `--surface-2`) |
+| `--text-soft` | `#B4BAC2` | body text of the problem cards (16 px) | 10.1 : 1 (9.5 : 1 on `--surface`) |
 | `--accent` | `#2DD4BF` | the one brand colour: links, focus ring, highlight word, symbol | 10.5 : 1 |
 | `--accent-hover` | `#5EEAD4` | hover tone of accent | 13.6 : 1 |
 | `--accent-ink` | `#04201C` | text on accent fills | 9.9 : 1 on `--accent` |
@@ -45,7 +46,7 @@ background (`--text` fill, `--bg` text) are the primary call to action; the acce
 | H2 (two-tone) | `clamp(28px, 3.5vw, 44px)` | 600 | 1.12 | -0.02em |
 | H3 | 18 px | 600 | 1.35 | -0.01em |
 | Body large (hero sub) | 18–20 px | 400 | 1.55 | 0 |
-| Body | 15 px | 400 | 1.6 | 0 |
+| Body | 15 px (problem cards: 16 px in `--text-soft`) | 400 | 1.6 | 0 |
 | Small | 13 px | 400 | 1.5 | 0 |
 | Eyebrow / section label | 12 px mono | 500 | 1.4 | 0.14em, uppercase |
 | Big number | `clamp(40px, 5vw, 64px)` | 600 | 1 | -0.03em |
@@ -140,6 +141,11 @@ Focus: every interactive element gets `outline: 2px solid var(--accent); outline
 │  owner ─▶ vault ─▶ agent │   03 Revoke with one signature
 │  highlights current step │   (mobile: diagram on top, steps stacked)
 └──────────────────────────┘
+   Diagram (5.5): rounded nodes (owner key, vault, agent rule with two policy chips, agent key), each with a lucide
+   icon (KeyRound, Vault, ListChecks, Bot) in a tinted circle; thin 1.25 px connectors. The active step's nodes glow
+   teal (accent stroke + drop-shadow); its connectors fill with accent in 700 ms, then carry a slow moving dash.
+   Step 03 dims the rule and the agent and shows a "rule removed" badge (Ban icon, --bad). Reduced motion: the same
+   states with no fill or flow animation.
 
 5 NUMBERS     ┌────────┬────────┬────────┬────────┐
               │  19    │   7    │ 3,309  │ 1.2 %  │

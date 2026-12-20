@@ -1,5 +1,8 @@
-// "How it works": three steps beside a sticky, original SVG diagram that follows the step in view.
+// "How it works": three steps beside a sticky, original SVG diagram that follows the step in view: rounded
+// nodes with lucide icons, thin connectors that fill and flow when their step is active, a teal glow on the
+// active nodes. Static under prefers-reduced-motion.
 import { useEffect, useRef, useState } from "react";
+import { Ban, Bot, KeyRound, ListChecks, Vault } from "lucide-react";
 
 const STEPS = [
   {
@@ -22,68 +25,75 @@ const STEPS = [
   },
 ] as const;
 
-function Diagram({ step }: { step: number }) {
+type Icon = typeof KeyRound;
+
+/** A rounded node: an icon in a tinted circle, a title and a one-line note. */
+function Node({ cls, x, y, w, h, icon: I, title, note }: { cls: string; x: number; y: number; w: number; h: number; icon: Icon; title: string; note: string }) {
+  const cy = y + 34;
   return (
-    <svg className="flow" data-step={step} viewBox="0 0 400 452" role="img" aria-labelledby="flow-title flow-desc">
+    <g className={`f-node ${cls}`}>
+      <rect className="f-box" x={x} y={y} width={w} height={h} rx={18} />
+      <circle className="f-ic" cx={x + 36} cy={cy} r={18} />
+      <I x={x + 27} y={cy - 9} width={18} height={18} strokeWidth={1.75} className="f-icon" aria-hidden />
+      <text x={x + 66} y={y + 30} className="f-title">{title}</text>
+      <text x={x + 66} y={y + 49} className="f-note">{note}</text>
+    </g>
+  );
+}
+
+/** A thin connector: a base line, a fill that draws in when the edge is active, and a moving flow on top. */
+function Edge({ cls, y1, y2, label }: { cls: string; y1: number; y2: number; label?: string }) {
+  const d = `M200 ${y1} V${y2}`;
+  return (
+    <g className={`f-edge ${cls}`}>
+      <path className="f-base" d={d} />
+      <path className="f-fill" d={d} pathLength={1} />
+      <path className="f-flow" d={d} pathLength={1} />
+      {label && <text x={212} y={(y1 + y2) / 2 + 4} className="f-label">{label}</text>}
+    </g>
+  );
+}
+
+/** Which parts are lit (teal glow, filled connector) and which are dimmed, per step. */
+const LIT: readonly (readonly string[])[] = [["owner", "own", "vault"], ["vault", "grant", "rule", "use", "agent"], ["owner"]];
+const DIM: readonly (readonly string[])[] = [["grant", "rule", "use", "agent"], [], ["grant", "rule", "use", "agent"]];
+
+function Diagram({ step }: { step: number }) {
+  const st = (k: string) => `f-${k}${LIT[step].includes(k) ? " on" : DIM[step].includes(k) ? " dim" : ""}`;
+  return (
+    <svg className="flow" data-step={step} viewBox="0 0 400 484" role="img" aria-labelledby="flow-title flow-desc">
       <title id="flow-title">How Halyard works</title>
       <desc id="flow-desc">
         An ML-DSA-65 owner key controls the vault. The vault gives the Ed25519 agent key one rule with a spending limit and an
         allowlist. The owner can remove that rule with one signature.
       </desc>
-      <defs>
-        <pattern id="flow-dots" width="16" height="16" patternUnits="userSpaceOnUse">
-          <circle cx="1" cy="1" r="1" className="f-dot" />
-        </pattern>
-      </defs>
-      <rect x="0" y="0" width="400" height="452" rx="16" className="f-bg" />
-      <rect x="0" y="0" width="400" height="452" rx="16" fill="url(#flow-dots)" />
+      <rect x="0" y="0" width="400" height="484" rx="20" className="f-bg" />
 
-      {/* owner */}
-      <g className="f-node f-owner">
-        <rect x="100" y="28" width="200" height="60" rx="12" />
-        <text x="200" y="54" className="f-title">Owner key</text>
-        <text x="200" y="73" className="f-mono">ML-DSA-65 · post-quantum</text>
-      </g>
-      <g className="f-edge f-own">
-        <line x1="200" y1="88" x2="200" y2="132" />
-        <text x="212" y="115" className="f-label">owns</text>
-      </g>
+      <Node cls={st("owner")} x={60} y={24} w={280} h={68} icon={KeyRound} title="Owner key" note="ML-DSA-65 · post-quantum" />
+      <Edge cls={st("own")} y1={92} y2={136} label="owns" />
+      <Node cls={st("vault")} x={60} y={136} w={280} h={68} icon={Vault} title="Vault" note="OpenZeppelin smart account" />
+      <Edge cls={st("grant")} y1={204} y2={248} label="one agent rule" />
 
-      {/* vault */}
-      <g className="f-node f-vault">
-        <rect x="70" y="132" width="260" height="76" rx="14" />
-        <text x="200" y="164" className="f-title">Vault</text>
-        <text x="200" y="185" className="f-mono">OpenZeppelin smart account</text>
+      {/* the rule with its two policies */}
+      <g className={`f-node ${st("rule")}`}>
+        <rect className="f-box" x={24} y={248} width={352} height={104} rx={18} />
+        <circle className="f-ic" cx={60} cy={282} r={18} />
+        <ListChecks x={51} y={273} width={18} height={18} strokeWidth={1.75} className="f-icon" aria-hidden />
+        <text x={90} y={278} className="f-title">Agent rule</text>
+        <text x={90} y={297} className="f-note">signed by the owner, checked on-chain</text>
+        <rect className="f-chip" x={40} y={312} width={168} height={28} rx={14} />
+        <text x={124} y={330} className="f-chip-t">≤ 50 XLM per 120 ledgers</text>
+        <rect className="f-chip" x={216} y={312} width={144} height={28} rx={14} />
+        <text x={288} y={330} className="f-chip-t">recipients A, B only</text>
       </g>
-      <g className="f-edge f-grant">
-        <line x1="200" y1="208" x2="200" y2="250" />
-        <text x="212" y="234" className="f-label">agent rule</text>
-      </g>
+      <Edge cls={st("use")} y1={352} y2={392} label="pays within it" />
+      <Node cls={st("agent")} x={60} y={392} w={280} h={68} icon={Bot} title="Agent key" note="Ed25519 · limited" />
 
-      {/* rule with its two policies */}
-      <g className="f-node f-rule">
-        <rect x="24" y="250" width="352" height="70" rx="12" />
-        <rect x="38" y="266" width="172" height="38" rx="8" className="f-chip" />
-        <text x="124" y="290" className="f-mono">≤ 50 XLM / 120 ledgers</text>
-        <rect x="220" y="266" width="142" height="38" rx="8" className="f-chip" />
-        <text x="291" y="290" className="f-mono">allowlist: A, B</text>
-      </g>
-      <g className="f-edge f-use">
-        <line x1="200" y1="320" x2="200" y2="362" />
-      </g>
-
-      {/* agent */}
-      <g className="f-node f-agent">
-        <rect x="100" y="362" width="200" height="60" rx="12" />
-        <text x="200" y="388" className="f-title">Agent key</text>
-        <text x="200" y="407" className="f-mono">Ed25519 · limited</text>
-      </g>
-
-      {/* revoke mark */}
+      {/* revoke: the rule is gone, the agent key no longer matches anything */}
       <g className="f-revoke">
-        <line x1="12" y1="285" x2="388" y2="285" />
-        <rect x="150" y="226" width="100" height="26" rx="13" />
-        <text x="200" y="244" className="f-mono">removed</text>
+        <rect x={136} y={213} width={128} height={26} rx={13} />
+        <Ban x={146} y={218} width={16} height={16} strokeWidth={2} aria-hidden />
+        <text x={170} y={230} className="f-revoke-t">rule removed</text>
       </g>
     </svg>
   );

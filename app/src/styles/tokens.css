@@ -7,7 +7,8 @@
   --border: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.14);
   --text: #f5f7f8;
-  --text-2: #8a9099;
+  --text-2: #9aa1ab; /* 7.6:1 on --bg, 7.1:1 on --surface, 6.8:1 on --surface-2 */
+  --text-soft: #b4bac2; /* card body text: 9.5:1 on --surface */
   --accent: #2dd4bf;
   --accent-hover: #5eead4;
   --accent-ink: #04201c;
