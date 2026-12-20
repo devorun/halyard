@@ -1,8 +1,8 @@
 # HANDOFF
 
 Written 2026-12-15 at the end of session 4 (day 4 done: web panel); updated after day 4.5 (pre-deploy fixes),
-after the first Vercel deploy, after day 5 (design, PR #1, merged as `445f35f`) and on 2026-12-20 during day 5.5
-(design fixes + showcase vault, steps A–D done, **step E and the final check list not done**).
+after the first Vercel deploy, after day 5 (design, PR #1, merged as `445f35f`) and on 2026-12-20 after day 5.5
+(design fixes + showcase vault, steps A–E, the /proof Showcase tab, the hero feed fix and the final check: **all done**).
 
 **Live site:** https://halyard-stellar.vercel.app (production = `main`).
 Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs/DESIGN.md` and `docs/SPIKE.md` first.
@@ -117,20 +117,32 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
     test:client 4/4, config:check, proof:verify (latest 26/26 + 7 codes, showcase 8/8, rule active).
   - Landing JS gzip: 97.50 kB before 5.5 → 97.52 (A) → 98.02 (B) → 98.64 (C) → 101.45 kB (D). CSS 6.78 → 7.51 kB.
     /proof 8.25 kB, panel 138.67 kB (unchanged by 5.5).
+  - E `4ceb65f` panel progress indicator: `lib/progress.ts` (pure `panelProgress`, 3 tests in `lib/lib.test.ts`) +
+    `panel/Progress.tsx` + CSS in `panel/panel.css`; cards have ids `step-*`; `AgentSection` got an optional `onRun`.
+    Checked on the live site by the owner's session.
+  - `25bade5` **/proof Showcase vault tab**: `showcaseRun` in `lib/proof-runs.ts` turns the newest
+    `docs/proof/showcase-<date>.json` into a fourth run (`virtual:proof-runs`, `vite.config.ts`); `ProofRun.live`
+    names the vault, recipients A / B and the agent fee payer. Payments made later with `npm run showcase:pay` are
+    read live from **Horizon** with plain fetch (`lib/horizon-payments.ts`: `/accounts/{A|B}/payments?join=transactions`,
+    the successful native transfers from the vault, newest 200 per recipient) and listed after the 8 setup rows as
+    "read live from Horizon" (row 9 = `871a079f…7a3aa3`). Horizon instead of the RPC's `getEvents` because the event
+    store keeps only about a week (judging comes later). Kept out of `lib/live.ts` so the landing chunk does not grow;
+    the fetch runs only while the tab is open; error → "Horizon cannot be reached … showing the recorded setup only" +
+    Try again. Mobile cards now show the actor line too. 2 new Vitest tests (showcase run, Horizon parser).
+  - `1a58267` **hero feed box**: the replay opens on the first three steps (A 20 ✅, B 25 ✅, A 10 more ❌, budget 5 left,
+    no shake on load) instead of one card in the 376 px box; after each replay the list wraps around and the previous
+    replay's last cards stay below the new card at 55 % opacity until they slide out. Reduced-motion summary
+    unchanged (separate branch in `TxFeed.tsx`). Checked in the browser: box filled on the first frame and through
+    the wrap.
+  - **Final check (DOĞRULAMA)** after `1a58267`: app:build ✓, typecheck ✓, app:typecheck ✓, vitest 36/36,
+    test:digest 12/12, test:client 4/4, config:check ✓, proof:verify latest 26/26 (7 codes via RPC) + showcase 8/8,
+    showcase rule 1 active, 29 / 50 XLM left. Both pushes **Ready** in production (`vercel ls`); live site: /proof
+    Showcase tab shows row 9 from Horizon, landing feed starts with 3 cards, no console errors.
+  - Sizes (gzip), before → after this session: landing JS 101.46 → 101.52 kB, landing CSS 7.51 → 7.54 kB,
+    /proof chunk 8.26 → 10.68 kB (showcase rows + Horizon read), panel 139.46 → 139.43 kB.
 
 ## Next steps
 
-- **Day 5.5 step E DONE** `4ceb65f`: `lib/progress.ts` (pure `panelProgress`, 3 tests in `lib/lib.test.ts`) +
-  `panel/Progress.tsx` + CSS in `panel/panel.css`; cards have ids `step-*`; `AgentSection` got an optional `onRun`.
-  Checks: app:typecheck, typecheck, vitest 34/34, app:build (panel 139.46 kB gzip, landing JS 101.46 kB unchanged).
-  **Not yet checked in a browser** (no preview run this session).
-- **Still to do (owner brief 2026-12-20):** /proof "Showcase" tab (`docs/proof/showcase-*.json`, `showcaseSummary`
-  in `lib/proof-runs.ts`, plus live `showcase:pay` payments like `transfersFrom` in `lib/live.ts`); hero feed box
-  (`.feed-list` fixed 376 px in `styles/site.css` / `site/TxFeed.tsx`: fit height or start with 3 cards, keep the
-  reduced-motion summary); then the final check below + gzip before/after.
-- **Day 5.5 final check (DOĞRULAMA)** after E: build, typecheck, app:typecheck, vitest, test:digest, test:client,
-  config:check, proof:verify (showcase included); showcase tx table checked on Horizon; landing gzip before/after;
-  production deploy **Ready** after each push (`npx -y vercel@69.2.0 ls halyard-stellar`); short Turkish report.
 - Before the demo video and before the deadline: the window rolls, so 24 h after the last payment the live budget
   is back to 50 / 50 and the countdown shows "Full". Run `npm run showcase:pay` (or two) shortly before recording.
 
@@ -166,6 +178,9 @@ npm run proof:verify -- docs/proof/panel-e2e-2026-12-15.json
 
 - Vercel preview URLs are behind Vercel Authentication (302 to vercel.com/sso): the owner opens them while logged
   in. Changing that setting is the owner's call.
+- /proof Showcase tab: later payments come from Horizon's payments of A and B (newest 200 each). If testnet Horizon
+  prunes old history or is down, those rows are missing and the tab says so; the 8 setup rows always show. The tab's
+  count shows the recorded 8 when another tab is open (the live read runs only on the Showcase tab).
 - Live status now reads the showcase vault (day 5.5 D). The RPC's `getEvents` scans about 10,000 ledgers per call
   and keeps about a week: the landing scans at most 8 pages (about 4.6 days); older payments come from the setup
   record, checked on Horizon. If the showcase rule or the shared contracts disappear (testnet reset, TTL), the
