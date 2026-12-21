@@ -23,9 +23,11 @@ per-period budget, recipient allowlist) and revoke it with a single ML-DSA signa
 
 ## Who
 
-Anyone holding assets on Stellar who wants an owner key based on a post-quantum
-signature scheme (ML-DSA-65, FIPS 204), and wants to let agents or apps spend on their behalf within hard,
-on-chain limits.
+- **Developers and teams building AI agents or bots that need to pay.** Today, giving an agent a key usually means
+  giving it the whole balance. With Halyard the agent's key can only spend within a budget per period and only to the
+  addresses the owner listed, enforced on-chain, and the owner can revoke it with one signature.
+- **Stellar users who want a post-quantum owner key.** The key that controls the vault and its rules is ML-DSA-65
+  (FIPS 204), verified on-chain.
 
 ## How to run
 
@@ -483,8 +485,10 @@ What Halyard does differently:
   policy in `__check_auth`, not by the agent's code.
 - **No backend and no database.** Nothing of ours runs at run time; the site is static and the vault's state is read
   from the chain.
-- **Evidence on-chain.** Every ✅ and ❌ of the demo, the panel runs, the showcase vault and the x402 demo is a testnet
-  transaction listed in [docs/proof/](docs/proof/).
+- **Evidence on-chain.** Every ✅ and ❌ of the demo and the panel runs, and every payment of the showcase vault, is a
+  testnet transaction listed in [docs/proof/](docs/proof/). In the x402 demo the settled payment is on-chain; the two
+  refused payments stopped at the facilitator and never reached the chain. The two FAILED transactions in that record
+  are the same transfers sent directly, outside x402.
 - **x402 compatibility finding.** The published `@x402/stellar` verifier refuses a payment if any contract event other than
   the token's `transfer` is emitted, and the two policies on a Halyard agent rule each emit one. We reported this on
   [x402-foundation/x402#3764](https://github.com/x402-foundation/x402/issues/3764#issuecomment-7909129991); details in
