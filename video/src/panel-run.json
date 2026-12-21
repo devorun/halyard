@@ -1,0 +1,594 @@
+{
+ "site": "https://halyard-stellar.vercel.app",
+ "startedAt": "2026-12-21T14:31:30.953Z",
+ "width": 1440,
+ "height": 810,
+ "shots": {
+  "create": {
+   "frames": 137,
+   "start": 3,
+   "end": 136,
+   "before": {
+    "card": {
+     "x": 120,
+     "y": 151,
+     "w": 592,
+     "h": 211
+    },
+    "button": {
+     "x": 145,
+     "y": 287,
+     "w": 139,
+     "h": 38
+    }
+   },
+   "after": {},
+   "realSeconds": 11.1
+  },
+  "migrate": {
+   "frames": 81,
+   "start": 3,
+   "end": 75,
+   "before": {
+    "vault": {
+     "x": 120,
+     "y": 85,
+     "w": 1200,
+     "h": 215
+    },
+    "owner": {
+     "x": 442,
+     "y": 149,
+     "w": 134,
+     "h": 22
+    },
+    "balance": {
+     "x": 336,
+     "y": 179,
+     "w": 959,
+     "h": 32
+    },
+    "migrate": {
+     "x": 120,
+     "y": 316,
+     "w": 592,
+     "h": 582
+    },
+    "amount": {
+     "x": 145,
+     "y": 478,
+     "w": 445,
+     "h": 42
+    },
+    "button": {
+     "x": 602,
+     "y": 483,
+     "w": 85,
+     "h": 38
+    }
+   },
+   "after": {
+    "vault": {
+     "x": 120,
+     "y": 85,
+     "w": 1200,
+     "h": 215
+    },
+    "owner": {
+     "x": 442,
+     "y": 149,
+     "w": 134,
+     "h": 22
+    },
+    "balance": {
+     "x": 336,
+     "y": 179,
+     "w": 959,
+     "h": 32
+    },
+    "migrate": {
+     "x": 120,
+     "y": 316,
+     "w": 592,
+     "h": 604
+    },
+    "amount": {
+     "x": 145,
+     "y": 478,
+     "w": 445,
+     "h": 42
+    },
+    "button": {
+     "x": 602,
+     "y": 483,
+     "w": 85,
+     "h": 38
+    }
+   },
+   "realSeconds": 5.3
+  },
+  "owner": {
+   "frames": 2,
+   "start": 2,
+   "end": 2,
+   "before": {
+    "old": {
+     "x": 145,
+     "y": 330,
+     "w": 265,
+     "h": 171
+    },
+    "new": {
+     "x": 422,
+     "y": 330,
+     "w": 265,
+     "h": 171
+    }
+   },
+   "after": {
+    "old": {
+     "x": 145,
+     "y": 330,
+     "w": 265,
+     "h": 171
+    },
+    "new": {
+     "x": 422,
+     "y": 330,
+     "w": 265,
+     "h": 171
+    }
+   },
+   "realSeconds": 0
+  },
+  "rule": {
+   "frames": 120,
+   "start": 3,
+   "end": 114,
+   "before": {
+    "card": {
+     "x": 120,
+     "y": 80,
+     "w": 592,
+     "h": 507
+    },
+    "limit": {
+     "x": 145,
+     "y": 168,
+     "w": 265,
+     "h": 42
+    },
+    "minutes": {
+     "x": 422,
+     "y": 168,
+     "w": 265,
+     "h": 42
+    },
+    "list": {
+     "x": 145,
+     "y": 397,
+     "w": 542,
+     "h": 88
+    },
+    "button": {
+     "x": 145,
+     "y": 512,
+     "w": 290,
+     "h": 38
+    },
+    "steps": {
+     "x": 145,
+     "y": 562,
+     "w": 542,
+     "h": 0
+    }
+   },
+   "after": {
+    "card": {
+     "x": 120,
+     "y": 80,
+     "w": 592,
+     "h": 624
+    },
+    "limit": {
+     "x": 145,
+     "y": 168,
+     "w": 265,
+     "h": 42
+    },
+    "minutes": {
+     "x": 422,
+     "y": 168,
+     "w": 265,
+     "h": 42
+    },
+    "list": {
+     "x": 145,
+     "y": 397,
+     "w": 542,
+     "h": 88
+    },
+    "button": {
+     "x": 145,
+     "y": 512,
+     "w": 132,
+     "h": 38
+    },
+    "steps": {
+     "x": 145,
+     "y": 562,
+     "w": 542,
+     "h": 117
+    }
+   },
+   "realSeconds": 10
+  },
+  "rule-tx": {
+   "frames": 2,
+   "start": 2,
+   "end": 2,
+   "before": {
+    "button": {
+     "x": 145,
+     "y": 370,
+     "w": 132,
+     "h": 38
+    },
+    "steps": {
+     "x": 145,
+     "y": 420,
+     "w": 542,
+     "h": 117
+    },
+    "tx": {
+     "x": 175,
+     "y": 451,
+     "w": 102,
+     "h": 21
+    }
+   },
+   "after": {
+    "button": {
+     "x": 145,
+     "y": 370,
+     "w": 132,
+     "h": 38
+    },
+    "steps": {
+     "x": 145,
+     "y": 420,
+     "w": 542,
+     "h": 117
+    },
+    "tx": {
+     "x": 175,
+     "y": 451,
+     "w": 102,
+     "h": 21
+    }
+   },
+   "realSeconds": 0
+  },
+  "pay-a": {
+   "frames": 106,
+   "start": 3,
+   "end": 100,
+   "before": {
+    "card": {
+     "x": 120,
+     "y": 84,
+     "w": 1200,
+     "h": 288
+    },
+    "button": {
+     "x": 145,
+     "y": 199,
+     "w": 125,
+     "h": 38
+    }
+   },
+   "after": {
+    "card": {
+     "x": 120,
+     "y": 84,
+     "w": 1200,
+     "h": 358
+    },
+    "button": {
+     "x": 145,
+     "y": 199,
+     "w": 125,
+     "h": 38
+    },
+    "result": {
+     "x": 145,
+     "y": 347,
+     "w": 1150,
+     "h": 70
+    }
+   },
+   "realSeconds": 5.6
+  },
+  "limit": {
+   "frames": 144,
+   "start": 3,
+   "end": 138,
+   "before": {
+    "card": {
+     "x": 120,
+     "y": 84,
+     "w": 1200,
+     "h": 358
+    },
+    "button": {
+     "x": 525,
+     "y": 199,
+     "w": 140,
+     "h": 38
+    },
+    "result": {
+     "x": 145,
+     "y": 347,
+     "w": 1150,
+     "h": 70
+    }
+   },
+   "after": {
+    "card": {
+     "x": 120,
+     "y": 84,
+     "w": 1200,
+     "h": 465
+    },
+    "button": {
+     "x": 525,
+     "y": 199,
+     "w": 140,
+     "h": 38
+    },
+    "result": {
+     "x": 145,
+     "y": 347,
+     "w": 1150,
+     "h": 91
+    }
+   },
+   "realSeconds": 9
+  },
+  "unknown": {
+   "frames": 173,
+   "start": 3,
+   "end": 167,
+   "before": {
+    "card": {
+     "x": 120,
+     "y": 84,
+     "w": 1200,
+     "h": 465
+    },
+    "button": {
+     "x": 282,
+     "y": 199,
+     "w": 230,
+     "h": 38
+    },
+    "result": {
+     "x": 145,
+     "y": 347,
+     "w": 1150,
+     "h": 91
+    }
+   },
+   "after": {
+    "card": {
+     "x": 120,
+     "y": 84,
+     "w": 1200,
+     "h": 572
+    },
+    "button": {
+     "x": 282,
+     "y": 199,
+     "w": 230,
+     "h": 38
+    },
+    "result": {
+     "x": 145,
+     "y": 347,
+     "w": 1150,
+     "h": 91
+    }
+   },
+   "realSeconds": 9.1
+  },
+  "drain": {
+   "frames": 148,
+   "start": 3,
+   "end": 142,
+   "before": {
+    "card": {
+     "x": 120,
+     "y": 84,
+     "w": 1200,
+     "h": 572
+    },
+    "button": {
+     "x": 676,
+     "y": 199,
+     "w": 245,
+     "h": 38
+    },
+    "result": {
+     "x": 145,
+     "y": 347,
+     "w": 1150,
+     "h": 91
+    }
+   },
+   "after": {
+    "card": {
+     "x": 120,
+     "y": 84,
+     "w": 1200,
+     "h": 679
+    },
+    "button": {
+     "x": 676,
+     "y": 199,
+     "w": 245,
+     "h": 38
+    },
+    "result": {
+     "x": 145,
+     "y": 347,
+     "w": 1150,
+     "h": 91
+    }
+   },
+   "realSeconds": 8.1
+  },
+  "revoke": {
+   "frames": 83,
+   "start": 3,
+   "end": 77,
+   "before": {
+    "card": {
+     "x": 728,
+     "y": 260,
+     "w": 592,
+     "h": 178
+    },
+    "button": {
+     "x": 753,
+     "y": 375,
+     "w": 149,
+     "h": 38
+    }
+   },
+   "after": {
+    "card": {
+     "x": 728,
+     "y": 260,
+     "w": 592,
+     "h": 212
+    },
+    "button": {
+     "x": 753,
+     "y": 375,
+     "w": 149,
+     "h": 38
+    },
+    "tx": {
+     "x": 753,
+     "y": 413,
+     "w": 542,
+     "h": 22
+    }
+   },
+   "realSeconds": 3.9
+  },
+  "after": {
+   "frames": 93,
+   "start": 3,
+   "end": 87,
+   "before": {
+    "card": {
+     "x": 120,
+     "y": 84,
+     "w": 1200,
+     "h": 679
+    },
+    "button": {
+     "x": 145,
+     "y": 199,
+     "w": 125,
+     "h": 38
+    },
+    "result": {
+     "x": 145,
+     "y": 347,
+     "w": 1150,
+     "h": 91
+    }
+   },
+   "after": {
+    "card": {
+     "x": 120,
+     "y": 84,
+     "w": 1200,
+     "h": 786
+    },
+    "button": {
+     "x": 145,
+     "y": 199,
+     "w": 125,
+     "h": 38
+    },
+    "result": {
+     "x": 145,
+     "y": 347,
+     "w": 1150,
+     "h": 91
+    }
+   },
+   "realSeconds": 5.6
+  }
+ },
+ "tx": [
+  {
+   "step": "migrate",
+   "ok": true,
+   "hash": "5aaecf2147cb603d4aa2bc85a36c3cdf30f280bb004f307728bf6ced7fb3c11a"
+  },
+  {
+   "step": "rule",
+   "ok": true,
+   "hash": "7ba178ffc30f9e6aa761ba17d286ed3a468d6072510bfdabd84c57edede47965"
+  },
+  {
+   "step": "pay-a",
+   "ok": true,
+   "hash": "2dd28aa4a8a4db7c916139fdb2ff332c8f2abbaf4f06960552c224440db1b890",
+   "text": "✅Agent pays A 10 XLM · 10 XLM · demo agent 2dd28aa4a8… SUCCESS · budget before: 50 XLM"
+  },
+  {
+   "step": "limit",
+   "ok": false,
+   "hash": "ab80f33c2aefca30df099a2bf88a8dfd00ff470dfab7c13c7f59103c42cf143a",
+   "text": "❌Agent pays A more than the budget left · 41 XLM · demo agent ab80f33c2a… FAILED · budget before: 40 XLM 3221 · Spending limit exceeded. The amount is more than the budget left in the current window (OpenZeppelin spending limit policy)."
+  },
+  {
+   "step": "unknown",
+   "ok": false,
+   "hash": "9c1f40a5b6172f8c6234474f60b9d9e5e9a0ae1e84f147187833e4e0e66df4a4",
+   "text": "❌Agent pays C 5 XLM (not on the list) · 5 XLM · demo agent 9c1f40a5b6… FAILED · budget before: 40 XLM 15 · Recipient not on the allowlist. The agent may only pay the recipients the owner listed (Halyard allowlist policy)."
+  },
+  {
+   "step": "drain",
+   "ok": false,
+   "hash": "24058dc704fe1049ebdf1c95bef308748e3257c393ea25aad50c602b9a2d940a",
+   "text": "❌Stolen agent key: drain the vault to the attacker · 990 XLM · attacker (stolen agent key) 24058dc704… FAILED · budget before: 40 XLM 15 · Rejected by a policy (limit or allowlist). Both the spending limit and the allowlist refuse this payment; the first policy to run reported 15 (recipient not on the allowlist)."
+  },
+  {
+   "step": "revoke",
+   "ok": true,
+   "hash": "af8e483d72adfc5e9a1580a0c1c9ee5ca8a0ef2986a2d807d8e6a8e6b653786a"
+  },
+  {
+   "step": "after",
+   "ok": false,
+   "hash": "8cee8ee0ccfa300c9ea0c0bf6ca253981778f05daadcddbf0d13cbab4c752008",
+   "text": "❌Agent pays A 10 XLM · 10 XLM · demo agent 8cee8ee0cc… FAILED 3000 · No such rule: agent revoked. The agent's rule no longer exists on the account (OpenZeppelin smart account)."
+  }
+ ],
+ "rule": {
+  "limit": "50",
+  "minutes": "10",
+  "recipients": [
+   "GDXTQB7MWM4JDK2YNGI4ODTVQLWRWIG6FBQHPQYMMSDXITD4ABXV2YVN",
+   "GDR72LOHB6CUVHSGNNTG6FZGAMSNISVKP7HST7VH5ITM7WI375OT4VMR"
+  ]
+ },
+ "finishedAt": "2026-12-21T14:32:53.844Z",
+ "consoleErrors": []
+}

@@ -1,0 +1,31 @@
+// Checks what the video shows against its sources: node scripts/check-numbers.mjs
+// The panel run: every hash on Horizon (accepted or failed as recorded). The proof figures: docs/proof/.
+import { readFileSync } from "node:fs";
+
+const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
+const panel = read("../src/panel-run.json"), page = read("../src/proof-page.json");
+const latest = read("../../docs/proof/latest.json"), x402 = read("../../docs/proof/x402-2026-12-21.json");
+const voice = read("../src/voice.json"), script = read("../src/script.json");
+let bad = 0;
+const check = (name, ok, detail = "") => { if (!ok) bad++; console.log(`${ok ? "ok  " : "FAIL"} ${name}${detail ? `: ${detail}` : ""}`); };
+const horizon = async (h) => (await fetch(`https://horizon-testnet.stellar.org/transactions/${h}`)).json();
+
+await Promise.all(panel.tx.map(async (t) => { const r = await horizon(t.hash); check(`panel ${t.step} ${t.hash.slice(0, 10)}`, r.successful === t.ok, `successful=${r.successful}, ledger ${r.ledger}`); }));
+const has = (step, text) => check(`panel ${step} shows`, panel.tx.find((t) => t.step === step).text.includes(text), text);
+check("rule 50 XLM / 10 min, two recipients", panel.rule.limit === "50" && panel.rule.minutes === "10" && panel.rule.recipients.length === 2);
+has("pay-a", "budget before: 50 XLM"); has("limit", "budget before: 40 XLM"); has("limit", "3221"); has("unknown", "15 ·"); has("drain", "990 XLM"); has("drain", "15 ·"); has("after", "3000");
+const failed = latest.steps.filter((s) => s.actual === "❌").length;
+check("26/26 verified", latest.summary.matched === 26 && latest.summary.steps === 26 && latest.steps.every((s) => s.matches));
+check("7 attacks rejected", failed === 7 && latest.summary.expectedRejections === 7, `${failed} ❌ steps`);
+check("/proof page text", page.resultText.includes("26/26") && page.resultText.includes("7 rejected"));
+check("explorer page is step 19, failed", page.step.hash === latest.steps[18].txHash && page.expertText.includes("Status:Failed"));
+check("1,000 XLM in the illustration = migration of the reference run", latest.steps.some((s) => s.step.includes("1,000 XLM")));
+const [a, b] = x402.scenarios;
+check("x402 6 XLM, 402 → 200", a.offer.amountXlm === "6" && a.httpStatus.withoutPayment === 402 && a.httpStatus.withPayment === 200, a.settlementTx.slice(0, 8));
+check("x402 402 → 402, code 3221, nothing sent", b.httpStatus.withPayment === 402 && b.simulation.errorCodes[0] === 3221 && b.settlementTx === null);
+const settled = await horizon(a.settlementTx);
+check("x402 settlement on Horizon", settled.successful === true);
+check("x402 budget 10 XLM, 1 XLM spent before", x402.agentRule.limitXlm === "10" && x402.steps[7].step.includes("1 XLM"));
+check("captions = the owner's script", script.every((l) => voice.find((v) => v.id === l.id)?.words.map((w) => w.w).join(" ") === l.text));
+console.log(bad ? `${bad} FAILED` : "all figures match");
+process.exit(bad ? 1 : 0);

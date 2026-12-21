@@ -1,0 +1,35 @@
+{
+ "width": 1440,
+ "height": 3300,
+ "step": {
+  "n": 19,
+  "hash": "e2d690c16cf97df1656b2de36e95431763a0c98e7cceee2442b128f01520e1e2",
+  "link": "https://stellar.expert/explorer/testnet/tx/e2d690c16cf97df1656b2de36e95431763a0c98e7cceee2442b128f01520e1e2"
+ },
+ "result": {
+  "x": 1023,
+  "y": 558,
+  "w": 273,
+  "h": 71
+ },
+ "table": {
+  "x": 120,
+  "y": 1098,
+  "w": 1200,
+  "h": 2073
+ },
+ "row": {
+  "x": 121,
+  "y": 2530,
+  "w": 1198,
+  "h": 91
+ },
+ "hash": {
+  "x": 957,
+  "y": 2544,
+  "w": 132,
+  "h": 23
+ },
+ "resultText": "RESULT\n\n26/26 as expected · 7 rejected on-chain",
+ "expertText": "stellarexpert NETWORK STATSASSETSMARKETSSERVICESBLOG Network testnet Transaction e2d690c16cf97df1656b2de36e95431763a0c98e7cceee2442b128f01520e1e2 Summary Status:Failed Ledger:6253303 Source Account:GBWWFF…I5TATY Sequence Number:26857654567567363 Transaction size:2,084 bytes Processed:2026-12-14 23:16:08 UTC Max Fee:0.1507968 XLM Fee Charged:0.0016006 XLM (0.0015906 non-refundable + 0 refundable + 0.00001 min op fee) Preconditions Valid before 2026-12-14 23:19:06 GBWW…TATY invoked contract CDLZ…CYSC XLMstellar.org transfer(CBAO…Z4N4, GAON…H5TV, 100000000i128) Signatures GBWWFF…I5TATY: 0nRPN7FH+1yi6PPWZLYEd+JtnJSPaF0pZVAuAwCYGcbsmQwHaEPEb4XB3Ij5TPxxvRfZ8lHpNWt7xt50vxnACg== 2026 © StellarExpert v1.1.2 API docs Pricing Report a bug Light theme Terms of service Privacy policy Refund policy Status Donations: GDQ75AS5VSH3ZHZI3P4TAVAOOSNHN346KXJOPZVQMMS27KNCC5TOQEXP"
+}

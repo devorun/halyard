@@ -192,22 +192,15 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
   - Fee: 340,043 stroops simulated, ceiling 400,000 (`X402_MAX_FEE_STROOPS`). First payment on a rule: 3,738,672.
   - No site or panel integration, by decision. Contracts, `latest.json` and the showcase vault untouched.
 
-- **Demo video, stage 1** (2026-12-21, in progress; `docs/VIDEO.md`): `video/` is a separate npm project (not a root
-  workspace) with Remotion 4.0.550 and Playwright; `video/tts/` makes the voice samples locally. Five candidates in
-  `video/voice-samples/` (not in git). **Voice chosen: Qwen Aiden.** Stage 2 (5 s test recording,
-  1080p60) **approved by the owner**. Stage 3 **paused by the owner on 2026-12-21, before anything was produced**: the
-  owner first fixes some gaps. No voice line, panel recording, music or scene exists yet. If the site or the panel
-  changes, record after that change. Resume in this order:
-  1. Voice lines (text: `video/src/script.json`; `text` is the owner's fixed script, `say` only spells out abbreviations):
-     `cd video && HALYARD_TTS_MODELS=~/halyard-video-tools/models HF_HUB_OFFLINE=1 ~/halyard-video-tools/venv-qwen/bin/python
-     tts/narrate.py src/script.json ~/halyard-video-tools/vo 2` (not run to the end yet; slow on the CPU, so in the
-     background), then check every take with `tts/check_voice.py`.
-  2. `npm run showcase:pay`, then record the panel (new vault in the browser), `/proof` and stellar.expert with
-     `video/capture/`. No wallet scene. Shortened testnet waits get a small "waits shortened" note.
-  3. Music (CC0 or our own), captions from Whisper timings, scenes, mix at -14 to -16 LUFS, render
-     `video/out/halyard-demo.mp4` and `contact-sheet.png`, then check every on-screen number against `docs/proof/`. Fixed by the owner: the last scene says "AI-generated voice-over"
-  whichever voice is used, plus any credit its licence asks for; the x402 scene is labelled "local, patched
-  facilitator · testnet".
+- **Demo video** (2026-12-21): **done**, `docs/VIDEO.md`. `video/out/halyard-demo.mp4` (2:15, 1080p60, H.264 + AAC,
+  -15 LUFS) and `video/out/contact-sheet.png` exist on the owner's machine only (`video/out/` is not in git).
+  - `video/` is a separate npm project (Remotion 4.0.550, Playwright), not a root workspace; site and app untouched.
+  - Voice: Qwen3-TTS, Aiden (owner's choice). Music: our own (`video/audio/music.py`). Chapter titles "Protect ownership",
+    "Constrain autonomy", "Verify everything" (owner's addition). Text of the voice-over unchanged (`video/src/script.json`).
+  - The panel scenes are one real testnet run with a new vault (`video/src/panel-run.json`, 8 hashes, all as expected
+    on Horizon). `node video/scripts/check-numbers.mjs` checks every figure on screen.
+  - On-screen notes: "AI-generated voice-over", "Testnet only. Not audited.", "local, patched facilitator · testnet",
+    "Live testnet run · waits shortened", "Illustration" (balance counter).
 
 ## Next steps
 
@@ -219,13 +212,14 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
 - **Owner: test the wallet migration with a real Varial extension** (steps in the README, "Migrate from your own
   wallet"), then update the "Wallet migration" point in the README limits.
 
-- Before the demo video and before the deadline: the window rolls, so 24 h after the last payment the live budget
-  is back to 50 / 50 and the countdown shows "Full". Run `npm run showcase:pay` (or two) shortly before recording.
+- Before the deadline: the window rolls, so 24 h after the last payment the live budget
+  is back to 50 / 50 and the countdown shows "Full". Run `npm run showcase:pay` (or two) shortly before judging.
 
 - Test every CSP change on a Vercel preview deploy (open a PR) before merging to `main`.
 - Post-deploy checks from `docs/WEB_PLAN.md` (KONTROL): private window and mobile, console, every `/proof`
   link, Network tab.
-- Demo video (then add `https://www.youtube-nocookie.com` to `frame-src`).
+- Owner: watch the demo video, then upload it. To embed it on the site, add `https://www.youtube-nocookie.com` to
+  `frame-src` (preview deploy first).
 - Consider extending the TTL of the shared reference contracts and the account wasm before judging.
 - `cargo audit`: `crypto-bigint` 0.5.5 and `curve25519-dalek` 4.1.3 (host / tests only) and `heapless` 0.8.0
   warnings (in the wasm via `stellar-strkey`) are pinned by soroban-sdk 28 / stellar-accounts 0.8.0; revisit when

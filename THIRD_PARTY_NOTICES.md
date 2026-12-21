@@ -149,7 +149,7 @@ Details: [docs/VIDEO.md](docs/VIDEO.md).
 
 ## Demo video: text-to-speech models (voice candidates)
 
-Five synthetic voices were tried. No model file or sample is in this repository. The video says "AI-generated
+Five synthetic voices were tried; **the video uses Qwen3-TTS, voice Aiden**. No model file or sample is in this repository. The video says "AI-generated
 voice-over" whichever voice it uses.
 
 | Model | License | Notice |
@@ -158,3 +158,6 @@ voice-over" whichever voice it uses.
 | Supertonic 3 (Supertone Inc.), voice M1 | model: OpenRAIL-M; code: MIT | https://huggingface.co/Supertone/supertonic-3. Its use restrictions (Attachment A) ask for a clear statement that the content is machine generated |
 | Pocket TTS (Kyutai), voice "paul" | model: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); code: MIT | https://huggingface.co/kyutai/pocket-tts-without-voice-cloning, unmodified. The voice is derived by Kyutai from speaker p259 of the CSTR VCTK Corpus (J. Yamagishi, C. Veaux, K. MacDonald; University of Edinburgh, CSTR), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), https://datashare.ed.ac.uk/handle/10283/3443 |
 | Kokoro-82M (hexgrad), voice bm_fable | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M |
+
+Music: our own, synthesised by `video/audio/music.py` without samples or third-party material (MIT, as this repository).
+The video briefly shows the public transaction page of stellar.expert (StellarExpert), as the place where anyone can check a hash.

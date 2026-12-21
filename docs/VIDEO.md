@@ -39,19 +39,45 @@ take said "Halyard" wrong, so every line of the video is checked with Whisper be
 
 ## Recording
 
-`video/capture/` records the live site at 1920 × 1080 CSS pixels, as 3840 × 2160 images at 60 fps, so a zoom up to 2× stays
-sharp. The page's clock and CSS animations are stepped by hand, 1/60 s per image: no dropped frames, whatever the machine
-does. No cursor is drawn. Network calls are real. `video/src/` is the edit (Remotion).
+`video/capture/` records the live site as 3840 × 2160 images, so a zoom up to about 2× stays sharp. No cursor is drawn;
+a ring marks each press.
+
+- `hero.mjs`: 60 fps, frame by frame. The page's clock and CSS animations are stepped by hand, so no frame is dropped.
+- `panel.mjs`: one real run on testnet with a **new vault** made in the browser: create, migrate 1,000 XLM, agent rule,
+  one payment, three attacks, revoke, one more payment. The waits are time-lapsed; the video says "waits shortened".
+  Hashes, results and element positions go to `src/panel-run.json`.
+- `proof.mjs`: `/proof` and the stellar.expert page of step 19 of the reference run, as tall stills.
+
+## Editing
+
+`src/timeline.ts` derives everything from the voice: scene lengths, captions and the moment a result appears. The words
+are timed with Whisper (`tts/align.py`). Three silent chapter titles sit between the scenes: "Protect ownership",
+"Constrain autonomy", "Verify everything". The voice-over text in `src/script.json` is the owner's and is not changed;
+`say` only spells out abbreviations and numbers for the voice.
+
+## Music
+
+Our own piece, synthesised from scratch by `audio/music.py` (numpy; no samples, no third-party material), MIT like the
+rest of the repository. It is turned down while the voice speaks.
+
+## Rebuild the video
 
 ```sh
 npm run showcase:pay                                   # in the repository root: refreshes the live budget
 cd video && npm install --ignore-scripts
-node capture/hero.mjs 5                                # public/rec/hero/*.jpg (needs Playwright's Chromium, or CHROME=...)
-scripts/remotion.sh render RecordingTest out/recording-test.mp4
+node capture/hero.mjs 8 && node capture/panel.mjs && node capture/proof.mjs    # Playwright's Chromium, or CHROME=...
+# voice (see "Rebuild the voice tools"): takes, then choose and time them; s9=6 forces take 6 of the last line
+$T/venv-qwen/bin/python tts/narrate.py src/script.json $T/vo 1
+python tts/align.py src/script.json $T/vo              # environment with faster-whisper
+node scripts/timeline-json.ts                          # prints the length
+python audio/music.py public/audio/music.wav <length in seconds>
+scripts/remotion.sh render Demo out/demo-raw.mp4 --concurrency=7
+scripts/finish.sh                                      # loudness, out/halyard-demo.mp4, out/contact-sheet.png
+node scripts/check-numbers.mjs                         # every figure against docs/proof/ and Horizon
 ```
 
-Always start Remotion through `scripts/remotion.sh`: it keeps every server on 127.0.0.1 (Remotion alone also probes
-0.0.0.0, which `CLAUDE.md` forbids, and fails on this WSL).
+A new panel run or new takes change the hashes and timings. Always start Remotion through `scripts/remotion.sh`: it keeps
+every server on 127.0.0.1 (Remotion alone also probes 0.0.0.0, which `CLAUDE.md` forbids, and fails on this WSL).
 
 ## Rebuild the voice tools
 
@@ -80,4 +106,5 @@ Kokoro and faster-whisper need their own environment (`pip install kokoro==0.9.4
   it, and so does `THIRD_PARTY_NOTICES.md`. The same goes for the music.
 - The x402 scene carries the label **"local, patched facilitator · testnet"**: official and hosted facilitators refuse
   these payments today (README, "x402 demo").
+- Panel scenes: "Live testnet run · waits shortened". The balance counter in scene 2: "Illustration".
 - The last scene says "Testnet only. Not audited."

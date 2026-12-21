@@ -10,7 +10,7 @@ import { chromium } from "playwright-core";
 
 export const FPS = 60;
 export const SITE = "https://halyard-stellar.vercel.app";
-const CHROME = process.env.CHROME ?? join(homedir(), ".cache/ms-playwright/chromium-1140/chrome-linux/chrome");
+export const CHROME = process.env.CHROME ?? join(homedir(), ".cache/ms-playwright/chromium-1140/chrome-linux/chrome");
 
 export async function open(path = "/") {
   const browser = await chromium.launch({ executablePath: CHROME, args: ["--font-render-hinting=none", "--hide-scrollbars"] });
