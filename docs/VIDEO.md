@@ -34,6 +34,25 @@ Only preset voices that ship with the models are used; we clone no voice. Select
 with Whisper that every word is read correctly, and measures the pitch, so that deep, heavy voices are left out
 (Supertonic M2 to M5, Pocket TTS peter_yearsley and charles).
 
+**Chosen by the owner on 2026-12-21: Aiden** (`01-qwen-aiden.wav`). Qwen reads a line a little differently each time, and one
+take said "Halyard" wrong, so every line of the video is checked with Whisper before it is used.
+
+## Recording
+
+`video/capture/` records the live site at 1920 × 1080 CSS pixels, as 3840 × 2160 images at 60 fps, so a zoom up to 2× stays
+sharp. The page's clock and CSS animations are stepped by hand, 1/60 s per image: no dropped frames, whatever the machine
+does. No cursor is drawn. Network calls are real. `video/src/` is the edit (Remotion).
+
+```sh
+npm run showcase:pay                                   # in the repository root: refreshes the live budget
+cd video && npm install --ignore-scripts
+node capture/hero.mjs 5                                # public/rec/hero/*.jpg (needs Playwright's Chromium, or CHROME=...)
+scripts/remotion.sh render RecordingTest out/recording-test.mp4
+```
+
+Always start Remotion through `scripts/remotion.sh`: it keeps every server on 127.0.0.1 (Remotion alone also probes
+0.0.0.0, which `CLAUDE.md` forbids, and fails on this WSL).
+
 ## Rebuild the voice tools
 
 Models and Python environments stay outside the repository, in `~/halyard-video-tools` (about 6 GB, safe to delete):

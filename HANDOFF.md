@@ -194,8 +194,8 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
 
 - **Demo video, stage 1** (2026-12-21, in progress; `docs/VIDEO.md`): `video/` is a separate npm project (not a root
   workspace) with Remotion 4.0.550 and Playwright; `video/tts/` makes the voice samples locally. Five candidates in
-  `video/voice-samples/` (not in git). **The owner picks the voice before anything else is made.** Then: a 5 s test
-  recording (owner's OK again), scenes, edit, render. Fixed by the owner: the last scene says "AI-generated voice-over"
+  `video/voice-samples/` (not in git). **Voice chosen: Qwen Aiden.** Stage 2: `out/recording-test.mp4`, a 5 s test
+  (hero + zoom, 1080p60), waits for the owner's OK. Then: voice lines, scenes, music, edit, render. Fixed by the owner: the last scene says "AI-generated voice-over"
   whichever voice is used, plus any credit its licence asks for; the x402 scene is labelled "local, patched
   facilitator · testnet".
 
