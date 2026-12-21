@@ -592,6 +592,7 @@ The ceiling of 400,000 leaves about 15% above the simulated fee. Testnet rent pr
 ### 13.6 Until hosted facilitators work
 
 - Needed upstream: the event check (#3764) and, at x402.org, a higher fee ceiling. Rerun `npm run x402:probe` after a
-  release. A comment with our measurements is drafted in `docs/x402-issue-comment.md`; the owner decides on posting it.
+  release. Our measurements were posted on 2026-12-21 as [a comment on #3764](https://github.com/x402-foundation/x402/issues/3764#issuecomment-7909129991)
+  (text in `docs/x402-issue-comment.md`).
 - Not chosen: policies without events (new contracts and vault, no audit trail in events) and Rail402's `upto` scheme
   (spends through `approve` on a settlement contract, which our policies refuse).

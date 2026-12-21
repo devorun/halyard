@@ -194,9 +194,9 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
 
 ## Next steps
 
-- **Owner: review and post (or not) the comment for x402-foundation/x402#3764**: `docs/x402-issue-comment.md`. Not
-  posted. That repository asks for disclosure of significant AI use in pull requests (CONTRIBUTING.md); it says nothing
-  about issue comments, so the wording is the owner's call.
+- Watch for answers to our comment on x402-foundation/x402#3764, posted 2026-12-21 with the owner's approval:
+  https://github.com/x402-foundation/x402/issues/3764#issuecomment-7909129991 (text: `docs/x402-issue-comment.md`).
+  That repository asks for disclosure of significant AI use in pull requests (CONTRIBUTING.md), if one is ever opened.
 - After a new `@x402/stellar` release: `npm run x402:probe`, and drop the patch if the event check is fixed upstream.
   The loader refuses any version other than 2.34.0.
 - **Owner: test the wallet migration with a real Varial extension** (steps in the README, "Migrate from your own

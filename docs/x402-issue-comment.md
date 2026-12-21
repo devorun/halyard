@@ -1,4 +1,4 @@
-<!-- DRAFT for https://github.com/x402-foundation/x402/issues/3764 . Not posted. The owner reviews and posts it. -->
+<!-- Posted on 2026-12-21: https://github.com/x402-foundation/x402/issues/3764#issuecomment-7909129991 -->
 
 Still the case with `@x402/stellar` 2.34.0, from an OpenZeppelin `stellar-accounts` 0.8.0 smart account whose agent rule
 has two policies: the `spending_limit` policy and a recipient allowlist of our own. Each emits one event
