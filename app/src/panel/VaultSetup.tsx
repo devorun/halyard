@@ -1,6 +1,6 @@
 // Step B of the panel: create or restore a vault, migrate XLM into it, encrypted backup.
 import { Suspense, lazy, useState, type FormEvent } from "react";
-import { Download, FileUp, KeyRound, ShieldCheck, ShieldAlert, Upload, Vault as VaultIcon, Wallet } from "lucide-react";
+import { Download, FileUp, Info, KeyRound, ShieldCheck, ShieldAlert, Upload, Vault as VaultIcon, Wallet } from "lucide-react";
 import { formatXlm } from "../../../packages/client/src/index.ts";
 import { MIN_PASSWORD_LENGTH, decryptBackup, encryptBackup, type VaultSecrets } from "../lib/backup.ts";
 import { humanError } from "../lib/errors.ts";
@@ -248,6 +248,30 @@ export function BackupCard({ secrets, onDownloaded }: { secrets: () => VaultSecr
       </form>
       {done && <p className="small ok-text">Backup downloaded. Keep the file and the password apart.</p>}
       <ErrorText error={error} />
+    </section>
+  );
+}
+
+/** Next to the migration card, under the backup: what to know before connecting a wallet (optional). */
+export function WalletNoteCard() {
+  return (
+    <section className="card note-card" aria-labelledby="wallet-note-title">
+      <h2 className="row" id="wallet-note-title"><Info size={18} aria-hidden /> Before you connect a wallet</h2>
+      <ul className="small muted note-list">
+        <li>
+          <strong>Tested with Varial.</strong> On 21 December 2026 with the real extension on testnet: a migration into a new
+          vault, and a signature rejected in the extension (nothing was sent). Fordefi, Klever and Bitget are offered but
+          untested.
+        </li>
+        <li>
+          <strong>A warning may appear.</strong> Varial's security scan (Blockaid) may flag this new site. We reported it to
+          Blockaid as a false positive. Without a wallet you will not see this warning.
+        </li>
+        <li>
+          <strong>Use a test wallet.</strong> A new wallet switched to Testnet, never one that holds real funds. The whole demo
+          works without one, and Halyard never asks for a secret key or a recovery phrase.
+        </li>
+      </ul>
     </section>
   );
 }

@@ -10,7 +10,7 @@ import { checkTestnet, payerBalance, type Health, type Step, type Vault } from "
 import { AddressLink, Banner, StepList, TxLink } from "./ui.tsx";
 import { AgentSection } from "./AgentSection.tsx";
 import { Progress } from "./Progress.tsx";
-import { BackupCard, MigrateCard, StartCard } from "./VaultSetup.tsx";
+import { BackupCard, MigrateCard, StartCard, WalletNoteCard } from "./VaultSetup.tsx";
 import "./panel.css";
 
 interface LogEntry {
@@ -163,7 +163,10 @@ export default function Panel() {
           </section>
           <div className="grid">
             <MigrateCard vault={vault} payerXlm={payerXlm} onDone={() => void refresh()} log={log} />
-            <BackupCard secrets={() => vault.secrets()} onDownloaded={() => setBackedUp(true)} />
+            <div className="col">
+              <BackupCard secrets={() => vault.secrets()} onDownloaded={() => setBackedUp(true)} />
+              <WalletNoteCard />
+            </div>
           </div>
           <AgentSection vault={vault} log={log} onChange={onAgentChange} onRun={onRun} />
         </>

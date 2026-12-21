@@ -172,7 +172,12 @@ Focus: every interactive element gets `outline: 2px solid var(--accent); outline
 10 FOOTER      symbol · GitHub · MIT · Built for Stellar Hacks: Full Orbit · attributions
 ```
 
-No video section until a video exists (no empty box).
+Demo video (final polish, after How it works, `id="video"`, linked from the hero's fine print): eyebrow + two-tone
+H2 + lede (real testnet run with shortened waits, local patched facilitator, AI voice-over), then a 16:9 poster (grid
+background, teal play button, chapter line). Nothing is requested from YouTube until the click; then the poster becomes
+a `youtube-nocookie.com` iframe (`referrerpolicy="strict-origin-when-cross-origin"`, because the site sends no referrer
+and the player needs the origin). CSP: `frame-src https://www.youtube-nocookie.com` only. "Or watch it on YouTube" link
+below.
 
 ## 7. `/proof`
 
@@ -200,7 +205,9 @@ Horizon cannot be reached, the tab says so and shows the recorded rows only. The
 ## 8. `/app`
 
 Same tokens and components; the flows, texts and behaviour stay as built on day 4. Cards, buttons, inputs, banners,
-step lists and results take the new classes. The restore form's file input is visually hidden and driven by a
+step lists and results take the new classes. The backup card shares its column with "Before you connect a wallet" (real Varial test on
+2026-12-21, possible Blockaid warning reported as a false positive, test wallet only), so the column is as tall as the
+migration card next to it. The restore form's file input is visually hidden and driven by a
 "Choose backup file" button (a `<label>` bound to the input, keyboard reachable) that shows the chosen file name.
 
 ## 9. Weight budget
