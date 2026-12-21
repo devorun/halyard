@@ -5,7 +5,7 @@
 # cross-contract calls.
 [workspace]
 resolver = "2"
-members = ["account", "allowlist-policy", "ed25519-verifier", "spending-limit-policy"]
+members = ["account", "allowlist-policy", "ed25519-verifier", "max-payment-policy", "spending-limit-policy"]
 exclude = ["mldsa-verifier"]
 
 [workspace.package]

@@ -1,0 +1,19 @@
+[package]
+name = "halyard-max-payment-policy"
+description = "Halyard per-payment cap policy for OpenZeppelin stellar-accounts 0.8.0 smart accounts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["lib", "cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+stellar-accounts = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }

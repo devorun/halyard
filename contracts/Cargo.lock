@@ -821,6 +821,7 @@ dependencies = [
  "ed25519-dalek",
  "halyard-allowlist-policy",
  "halyard-ed25519-verifier",
+ "halyard-max-payment-policy",
  "halyard-spending-limit-policy",
  "soroban-sdk",
  "stellar-accounts",
@@ -837,6 +838,14 @@ dependencies = [
 
 [[package]]
 name = "halyard-ed25519-verifier"
+version = "0.0.1"
+dependencies = [
+ "soroban-sdk",
+ "stellar-accounts",
+]
+
+[[package]]
+name = "halyard-max-payment-policy"
 version = "0.0.1"
 dependencies = [
  "soroban-sdk",
