@@ -194,8 +194,18 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
 
 - **Demo video, stage 1** (2026-12-21, in progress; `docs/VIDEO.md`): `video/` is a separate npm project (not a root
   workspace) with Remotion 4.0.550 and Playwright; `video/tts/` makes the voice samples locally. Five candidates in
-  `video/voice-samples/` (not in git). **Voice chosen: Qwen Aiden.** Stage 2: `out/recording-test.mp4`, a 5 s test
-  (hero + zoom, 1080p60), waits for the owner's OK. Then: voice lines, scenes, music, edit, render. Fixed by the owner: the last scene says "AI-generated voice-over"
+  `video/voice-samples/` (not in git). **Voice chosen: Qwen Aiden.** Stage 2 (5 s test recording,
+  1080p60) **approved by the owner**. Stage 3 **paused by the owner on 2026-12-21, before anything was produced**: the
+  owner first fixes some gaps. No voice line, panel recording, music or scene exists yet. If the site or the panel
+  changes, record after that change. Resume in this order:
+  1. Voice lines (text: `video/src/script.json`; `text` is the owner's fixed script, `say` only spells out abbreviations):
+     `cd video && HALYARD_TTS_MODELS=~/halyard-video-tools/models HF_HUB_OFFLINE=1 ~/halyard-video-tools/venv-qwen/bin/python
+     tts/narrate.py src/script.json ~/halyard-video-tools/vo 2` (not run to the end yet; slow on the CPU, so in the
+     background), then check every take with `tts/check_voice.py`.
+  2. `npm run showcase:pay`, then record the panel (new vault in the browser), `/proof` and stellar.expert with
+     `video/capture/`. No wallet scene. Shortened testnet waits get a small "waits shortened" note.
+  3. Music (CC0 or our own), captions from Whisper timings, scenes, mix at -14 to -16 LUFS, render
+     `video/out/halyard-demo.mp4` and `contact-sheet.png`, then check every on-screen number against `docs/proof/`. Fixed by the owner: the last scene says "AI-generated voice-over"
   whichever voice is used, plus any credit its licence asks for; the x402 scene is labelled "local, patched
   facilitator · testnet".
 

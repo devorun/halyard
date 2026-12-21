@@ -1,0 +1,12 @@
+[
+  { "id": "s1", "text": "AI agents need to pay for things. Today, that means handing them a key — and a key controls everything." },
+  { "id": "s2", "text": "If that key leaks, the whole balance goes with it. And the signature behind it, Ed25519, is quantum-vulnerable: NIST deprecates it after 2030.", "say": "If that key leaks, the whole balance goes with it. And the signature behind it, E D two five five one nine, is quantum-vulnerable: Nist deprecates it after twenty thirty." },
+  { "id": "s3", "text": "Halyard gives your agent a budget, not your keys." },
+  { "id": "s4", "text": "Your funds move into a Stellar smart account owned by a post-quantum ML-DSA key — new in Protocol 30.", "say": "Your funds move into a Stellar smart account owned by a post-quantum M L D S A key — new in Protocol thirty." },
+  { "id": "s5", "text": "The owner signs one rule for the agent: a spending limit per window, and a list of approved recipients. Enforced on-chain." },
+  { "id": "s6", "text": "Payments inside the budget go through. Over the limit — rejected. Unknown recipient — rejected. Even with a stolen key, the attacker can't drain the vault." },
+  { "id": "s7", "text": "And with one signature, the owner revokes the agent. Instantly." },
+  { "id": "s7b", "text": "It even pays for APIs over x402: inside the budget, it works; beyond it, the vault says no.", "say": "It even pays for A P Is over x four oh two: inside the budget, it works; beyond it, the vault says no." },
+  { "id": "s8", "text": "Every step is a real testnet transaction. Click any hash and check it yourself." },
+  { "id": "s9", "text": "Halyard. Give your AI agent a budget, not your keys." }
+]
