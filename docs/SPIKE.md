@@ -441,9 +441,18 @@ now"); kit 2.8.0 still uses it, and the Varial extension answers the same messag
 ## 13. x402 payments from a Halyard vault (2026-12-21)
 
 Question: can the agent pay an x402 endpoint from the vault, inside its on-chain limits? Read in the sources, not
-only in the docs: `x402-foundation/x402` (clone at `0e6e8c5`, spec and TypeScript code), the published
-`@x402/stellar` 2.34.0, `stellar/x402-stellar` (`b8f68fb`), the OpenZeppelin facilitator plugin (`310480b`), Vellar
-(`d417ef6`) and Rail402 (`2e8f678`).
+only in the docs: `x402-foundation/x402` at `6db240a` (2026-12-10, spec and TypeScript code; the commit that the npm
+provenance attestation of `@x402/stellar` 2.34.0 names), the published `@x402/stellar` and `@x402/core` 2.34.0,
+`stellar/x402-stellar` (`b8f68fb`), the OpenZeppelin facilitator plugin (`310480b`), Vellar (`d417ef6`) and Rail402
+(`2e8f678`).
+
+**Answer:** yes, with a facilitator that ignores policy events. No official or hosted facilitator does that today, so the
+demo in 13.5 runs a local one with our patch.
+
+*Correction:* the first version of this section named `x402-foundation/x402` at `0e6e8c5` as the source read. That clone
+came from `github.com/coinbase/x402`, whose last commit is from 2026-10-15 and older than 2.34.0. The spec and the
+verifier were read again at `6db240a`: the verifier file is the same as on `main` on 2026-12-21, the spec differs from the
+old clone only in example values, and the conclusions stand.
 
 ### 13.1 Answers from the sources
 
@@ -520,19 +529,69 @@ All three pass our own enforcing simulation, so the account authorizes them. The
 - Vellar's credential error on G and C-owner comes from its older `@x402/stellar` (2.20.0), which does not know the V2
   address credentials that today's testnet simulation returns.
 
-**Not done, because of the block:** the resource server, `npm run x402:demo` and a `docs/proof/x402-<date>.json`. The
-over-limit and wrong-recipient cases were not tried over x402: with every agent payment refused, a refusal would prove
-nothing about the limits. OpenZeppelin Channels was not tried (it needs a key); its source has the same event rule and
-two users report the same refusal there in [#3764](https://github.com/x402-foundation/x402/issues/3764).
+- OpenZeppelin Channels was not tried (it needs a key); its source has the same event rule and two users report the same
+  refusal there in [#3764](https://github.com/x402-foundation/x402/issues/3764).
 
-### 13.5 Options (the owner decides)
+### 13.5 Decision and result: a local facilitator with our own patch
 
-1. **Local facilitator with the upstream fix.** Run `@x402/stellar` on 127.0.0.1 with the event check of the open pull
-   request #4796 or #3399 and a higher fee ceiling. Halyard's contracts stay as they are, and all three planned cases
-   can be shown on testnet. It must be described as a patched facilitator, not as support by hosted ones. A user of
-   #3399 reports a settled payment from an OpenZeppelin 0.8.0 account with a spending limit.
-2. **Wait for upstream.** Rerun `npm run x402:probe` after a release. x402.org would also have to raise its fee ceiling.
-3. **Policies without events.** New policy contracts and a new vault; removes the audit trail in events, and x402.org
-   would still refuse on the fee unless it drops below 50,000. Not recommended.
-4. **The `upto` scheme (Rail402).** Accepts policy events by its docs, but it spends through `approve` on a settlement
-   contract, which our policies refuse; it needs new policies and another token.
+The owner chose a local, patched facilitator. The open upstream pull requests were not used: the patch is written from
+the rule proposed in [#3764](https://github.com/x402-foundation/x402/issues/3764). The spec asks for the same thing: the events must show the expected balance change
+and no other balance change. It does not forbid events that report none.
+
+**The patch** (`patches/x402-stellar-2.34.0-policy-events.patch`, 17 added lines, nothing removed) adds one test before
+the existing event checks. An event is skipped only if all of these hold; every other event reaches the unchanged checks:
+
+1. it carries a contract ID, and that contract is not the paid asset;
+2. its first topic is a symbol;
+3. that symbol is not `transfer`, `mint`, `burn` or `clawback`.
+
+`scripts/x402/patched-verifier.ts` copies the installed package to a temporary directory, applies the patch with
+`git apply`, checks the file's SHA-256 before and after, and imports the copy. No patch tool or fork is needed. New
+development dependencies: `@x402/stellar` and `@x402/core` 2.34.0 (Apache-2.0) and their `zod` (MIT); `npm audit` is 0 and
+the site bundle does not contain them.
+
+`npm run test:x402` (10 tests, no network): policy events are accepted, and the published verifier refuses the same list;
+a second transfer, a `transfer` / `mint` / `burn` / `clawback` from another contract, any non-transfer event of the asset,
+a wrong sender, recipient or amount, and events without a contract ID or a symbol name are refused.
+
+**What the patch leaves open.** The verifier relies on events. A contract that changes balances without a standard event
+is not noticed, and the facilitator pays the fee for whatever the payer's policies run. The fee ceiling bounds that cost,
+and the checks that keep the facilitator's own accounts out of the payment are unchanged.
+
+**The demo** (`npm run x402:demo`, about a minute) makes a new vault on the shared contracts, starts the facilitator and
+two resource servers on `127.0.0.1` and closes them at the end. Server, client and facilitator use the official
+`@x402/core`; our parts are the patch, the HTTP glue and the client scheme that signs for the vault (needed because of
+[#4453](https://github.com/x402-foundation/x402/issues/4453)). Agent rule: 10 XLM per 17,280 ledgers, one allowed recipient, 1 XLM spent directly before.
+
+| # | Purchase | x402 result | Decided by | Transaction |
+|---|---|---|---|---|
+| 1 | 6 XLM, allowlisted `payTo` | ✅ 402 → 200 with the content | settled on-chain | `0c63696c66b103b01e3e59c731a905e1521c972026df99433350179197731053` |
+| 2 | the same again (13 > 10) | ❌ 402, `simulation_failed`, code 3221 | facilitator simulation | none; separate direct submission FAILED `9ece030c2ab1c6155fa6922f8dbcbfeb5619e7be704f163f822ec7b6af68b0e4` |
+| 3 | 1 XLM, `payTo` not on the allowlist | ❌ 402, `simulation_failed`, code 15 | facilitator simulation | none; separate direct submission FAILED `0fd85ed5c8cf3a7495363f374671912260856f59e752b3de189cb8a05a104903` |
+
+- The refusals are the vault's policies speaking: the facilitator only reports that the simulation failed; the contract
+  codes come from the demo's own enforcing simulation of the same signed payment. Nothing is sent and no balance moves.
+- The two FAILED transactions are ordinary direct submissions (`agentTransferForced`), not x402 settlements.
+- Control: on the signed payment of purchase 1, the unmodified verifier with the same fee ceiling answers
+  `invalid_exact_stellar_payload_event_not_transfer`. The patch is the only difference.
+- `npm run proof:verify` checks the record: all 11 transactions on Horizon, that the settlement moved exactly 6 XLM from
+  the vault to `payTo` and was sent and paid by the facilitator, and that the `payTo`
+  that is not on the allowlist received nothing.
+
+**Fees** (native XLM SAC, both policies, Ed25519 agent signature):
+
+| | Stroops |
+|---|---|
+| Agent payment, simulated (what the ceiling is compared with, plus 100) | 340,043 |
+| The same payment, charged | 293,236 |
+| First payment on a new rule, charged (includes one-time rent) | 3,738,672 |
+
+The ceiling of 400,000 leaves about 15% above the simulated fee. Testnet rent prices move, so if a run stops with
+`fee_exceeds_maximum`, raise `X402_MAX_FEE_STROOPS` (the demo prints both numbers).
+
+### 13.6 Until hosted facilitators work
+
+- Needed upstream: the event check (#3764) and, at x402.org, a higher fee ceiling. Rerun `npm run x402:probe` after a
+  release. A comment with our measurements is drafted in `docs/x402-issue-comment.md`; the owner decides on posting it.
+- Not chosen: policies without events (new contracts and vault, no audit trail in events) and Rail402's `upto` scheme
+  (spends through `approve` on a settlement contract, which our policies refuse).

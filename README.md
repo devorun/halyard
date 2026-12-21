@@ -77,7 +77,7 @@ on the shared contracts of the reference run. The reference proof is not touched
 npm run showcase:setup    # once: new keys in .secrets/showcase/ (gitignored), vault, rule, A 12 + B 8 XLM
 npm run config:gen        # adds the vault ID to config/testnet.json
 npm run showcase:pay      # a small agent payment (default 1 XLM to A; --to B --amount 2), e.g. before a demo
-npm run proof:verify      # checks latest.json and the newest docs/proof/showcase-<date>.json, and that the rule is active
+npm run proof:verify      # checks latest.json, the newest showcase-<date>.json (rule still active) and x402-<date>.json
 ```
 
 The spending window rolls: 24 h after a payment its amount counts again as free budget.
@@ -149,6 +149,60 @@ signer is not verified and it would add an unaudited dependency.
 Hosting: a static build on Vercel's free plan (`vercel.json`: SPA rewrite, CSP limited to the testnet RPC,
 Horizon and Friendbot, `frame-ancestors 'none'`, no analytics). Any static host works.
 
+### x402 demo: an agent pays an HTTP endpoint (local, patched facilitator)
+
+[x402](https://www.x402.org) lets a server answer `402 Payment Required` with a price; the client signs a payment and a
+*facilitator* checks it and settles it on-chain. This demo lets a Halyard agent buy from such an endpoint with the vault
+as the payer, inside the vault's on-chain limits.
+
+> **This does not work with the official or hosted facilitators yet.** The published verifier refuses every payment from
+> a Halyard agent rule ([x402-foundation/x402#3764](https://github.com/x402-foundation/x402/issues/3764)). The demo runs its own facilitator on `127.0.0.1` with a
+> small patch of ours. It shows that the vault's limits hold for x402 payments, not that x402 supports Halyard today.
+
+```sh
+npm install
+npm run x402:demo       # about a minute, testnet only; writes docs/proof/x402-<date>.json and stops its servers
+npm run test:x402       # the patch: what it lets through and what it still refuses (no network)
+npm run x402:probe      # do the hosted facilitators accept these payments now? (needs `-- setup` once)
+```
+
+Run of 2026-12-21 ([docs/proof/x402-2026-12-21.json](docs/proof/x402-2026-12-21.json)), agent rule: 10 XLM per 17,280
+ledgers, one allowed recipient, 1 XLM already spent:
+
+| Purchase | Result | Where it was decided | On-chain |
+|---|---|---|---|
+| 6 XLM, allowlisted seller | ✅ 402 → 200, the endpoint returns its content | settled by the local facilitator | [`0c63696c…`](https://stellar.expert/explorer/testnet/tx/0c63696c66b103b01e3e59c731a905e1521c972026df99433350179197731053) |
+| the same again, now over the limit | ❌ 402 | facilitator `/verify`: the vault's policy fails the simulation (3221) | nothing sent; the same transfer sent directly **fails**: [`9ece030c…`](https://stellar.expert/explorer/testnet/tx/9ece030c2ab1c6155fa6922f8dbcbfeb5619e7be704f163f822ec7b6af68b0e4) |
+| 1 XLM to a `payTo` that is not on the allowlist | ❌ 402 | facilitator `/verify`: the vault's policy fails the simulation (15) | nothing sent; the same transfer sent directly **fails**: [`0fd85ed5…`](https://stellar.expert/explorer/testnet/tx/0fd85ed5c8cf3a7495363f374671912260856f59e752b3de189cb8a05a104903) |
+
+An x402 refusal has no transaction, because a facilitator sends nothing that fails in simulation. The two failed
+transactions are separate direct submissions, not x402 settlements; they show that the chain refuses the same transfers
+without any facilitator.
+
+**Why a patch.** The verifier accepts no contract event except the token's `transfer`. The policies that enforce a
+Halyard agent's limits emit one event each (`allowlist_enforced`, `spending_limit_enforced`), so the payment is refused
+although only the right transfer happens. In the same run the unmodified verifier refused the settled payment with
+`invalid_exact_stellar_payload_event_not_transfer`. The default fee ceiling (50,000 stroops) is also too low for a smart
+account with policies (about 340,000).
+
+**What the patch does** ([patches/x402-stellar-2.34.0-policy-events.patch](patches/x402-stellar-2.34.0-policy-events.patch),
+applied at run time to a copy of `@x402/stellar` 2.34.0): it skips an event only if it has a name, comes from an
+identified contract other than the paid asset, and is not `transfer`, `mint`, `burn` or `clawback`.
+
+**What it does not do:**
+
+- Balance-changing events (`transfer`, `mint`, `burn`, `clawback`) from any contract are still refused, except the one
+  expected payment. All checks on the asset contract's own events, and on sender, recipient, amount, auth entries and
+  expiry, are unchanged.
+- It does not check what a skipped event means. A contract that changes balances without a standard event is not
+  noticed, and the facilitator pays for whatever the payer's policies run, up to the fee ceiling.
+- It does not change the fee check. The ceiling is an existing option of the package; the demo sets it to 400,000
+  stroops (`X402_MAX_FEE_STROOPS`). An agent's first payment on a new rule also pays one-time rent (3,738,672 stroops in
+  this run), so the demo makes that one directly.
+- Halyard's contracts are not changed, and the patch is neither reviewed nor endorsed by the x402 project.
+
+Details, and the search for a hosted facilitator: [docs/SPIKE.md](docs/SPIKE.md), section 13.
+
 ### Contracts and tests (no network)
 
 ```sh
@@ -157,7 +211,7 @@ Horizon and Friendbot, `frame-ancestors 'none'`, no analytics). Any static host 
 for c in account allowlist-policy ed25519-verifier spending-limit-policy mldsa-verifier; do
   stellar contract build --manifest-path contracts/$c/Cargo.toml
 done
-npm run test:digest && npm run test:client && npm run typecheck
+npm run test:digest && npm run test:client && npm run test:x402 && npm run typecheck
 ```
 
 | Path | What |
@@ -170,6 +224,7 @@ npm run test:digest && npm run test:client && npm run typecheck
 | `packages/client` | TypeScript client: deploy, owner operations (ML-DSA), agent transfers (Ed25519), balance / budget / rule reads |
 | `agent/agent.ts` | Rule-based demo agent |
 | `scripts/demo.ts` | The one-command testnet scenario |
+| `scripts/x402/`, `patches/` | x402 demo: local facilitator, resource server, client, and our patch for the verifier |
 
 Scenario tests (agent within limit, over limit, unlisted recipient, stolen key, approve/burn/other token,
 owner-only operations, muxed recipients, zero amount, window reset, revocation):
@@ -260,6 +315,9 @@ Fees charged in this run (XLM, average per transaction):
   only: other assets, trustlines and offers stay in the wallet, and so does the account's minimum reserve. The wallet's
   key is still Ed25519, so what stays behind is as quantum-vulnerable as before. "Disconnect" makes the panel forget
   the wallet; the extension may keep its own permission for the site until you remove it there.
+- **x402 works only with our local, patched facilitator.** No official or hosted facilitator accepts an agent payment
+  from a Halyard vault today. The x402 demo's facilitator and endpoints run on `127.0.0.1` for the length of the demo;
+  its paid content is a small testnet status report. The site and the panel have no x402 feature.
 - **How rejected transactions reach the chain.** A simulation of a call the account rejects returns no
   resource footprint, so `submitForced` in `packages/client/src/halyard.ts` builds it by hand: the footprint of
   the same call simulated in recording mode (token balances, the auth entry's nonce) united with the footprint
@@ -303,11 +361,9 @@ Fees charged in this run (XLM, average per transaction):
 
 ## Roadmap
 
-- **x402: tested, blocked by the facilitators' event check** (and, at x402.org, by a 50,000 stroop fee ceiling). An
-  agent cannot pay an x402 endpoint from a Halyard vault yet: the x402 verifier for Stellar refuses any payment whose
-  authorization emits an event other than the token transfer, and the policies that enforce the agent's limits emit
-  one each. Known upstream ([#3764](https://github.com/x402-foundation/x402/issues/3764)), not fixed as of
-  2026-12-21. `npm run x402:probe` repeats the test; details in [docs/SPIKE.md](docs/SPIKE.md), section 13.
+- **x402 with hosted facilitators.** Works only with a local, patched facilitator today (see "x402 demo"). It needs the
+  event check fixed upstream ([#3764](https://github.com/x402-foundation/x402/issues/3764), open on 2026-12-21) and hosted facilitators with a fee ceiling of about
+  400,000 stroops. `npm run x402:probe` repeats the test against the hosted ones.
 
 ## Repository notes
 
