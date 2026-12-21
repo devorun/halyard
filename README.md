@@ -187,7 +187,8 @@ client (`packages/client`), not Smart Account Kit, because Smart Account Kit's c
 signer is not verified and it would add an unaudited dependency.
 
 Hosting: a static build on Vercel's free plan (`vercel.json`: SPA rewrite, CSP limited to the testnet RPC,
-Horizon and Friendbot, `frame-ancestors 'none'`, no analytics). Any static host works.
+Horizon and Friendbot, `frame-src` only `https://www.youtube-nocookie.com` for the demo video, `frame-ancestors 'none'`,
+no analytics). The video player loads only after a click on the landing page. Any static host works.
 
 ### x402 demo: an agent pays an HTTP endpoint (local, patched facilitator)
 

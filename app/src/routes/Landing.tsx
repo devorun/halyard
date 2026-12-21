@@ -1,7 +1,8 @@
 // The landing page (/). Light by design: no Stellar SDK, no ML-DSA. Proof data comes from a build-time
 // summary of docs/proof/latest.json (virtual:proof-summary); live data from plain fetch (lib/live.ts).
+import { useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, ExternalLink, Flame, Hourglass, KeyRound } from "lucide-react";
+import { ArrowRight, ExternalLink, Flame, Hourglass, KeyRound, Play } from "lucide-react";
 import summary from "virtual:proof-summary";
 import { HowItWorks } from "../site/HowItWorks.tsx";
 import { LiveStatus } from "../site/LiveStatus.tsx";
@@ -12,6 +13,8 @@ const NIST_IR_8547 = "https://csrc.nist.gov/pubs/ir/8547/final";
 const CAP_87 = "https://github.com/stellar/stellar-protocol/blob/master/core/cap-0087.md";
 const CAP_84 = "https://github.com/stellar/stellar-protocol/blob/master/core/cap-0084.md";
 const SPIKE = "docs/SPIKE.md";
+const VIDEO_ID = "NS012IEV6Xk";
+const VIDEO_URL = `https://youtu.be/${VIDEO_ID}`;
 
 function Hero() {
   return (
@@ -35,7 +38,10 @@ function Hero() {
             </Link>
             <Link to="/proof" className="btn btn-lg">See on-chain proof</Link>
           </div>
-          <p className="hero-fine">Stellar testnet only. Not audited. Not for real funds.</p>
+          <p className="hero-fine">
+            Stellar testnet only. Not audited. Not for real funds.{" "}
+            <a href="#video" className="hero-video-link"><Play size={12} aria-hidden /> Watch the demo (2:10)</a>
+          </p>
         </div>
         <div className="hero-product">
           <TxFeed items={summary.feed} runId={summary.runId} finishedAt={summary.finishedAt} limit={summary.limitStroops} />
@@ -98,6 +104,51 @@ function How() {
       <div className="container">
         <SectionHead id="how-title" eyebrow="How it works" title="Limits live on-chain." tone="The agent cannot change them." />
         <HowItWorks />
+      </div>
+    </section>
+  );
+}
+
+// Click to load: nothing is requested from YouTube until the visitor presses play. The site sends no referrer
+// (Referrer-Policy: no-referrer); the iframe sends its origin, which YouTube needs to play an embed.
+function Video() {
+  const [playing, setPlaying] = useState(false);
+  return (
+    <section className="section" id="video" aria-labelledby="video-title">
+      <div className="container">
+        <SectionHead
+          id="video-title"
+          eyebrow="Demo video"
+          title="See it run."
+          tone="Two minutes, ten seconds."
+          lede={
+            <>
+              The panel scenes are one real testnet run, with the waits shortened. The x402 scene uses our local, patched
+              facilitator. The voice-over is AI-generated.
+            </>
+          }
+        />
+        <div className="video reveal">
+          {playing ? (
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${VIDEO_ID}?autoplay=1&rel=0`}
+              title="Halyard demo video"
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              allowFullScreen
+              referrerPolicy="strict-origin-when-cross-origin"
+            />
+          ) : (
+            <button type="button" className="video-poster" onClick={() => setPlaying(true)}>
+              <span className="video-play" aria-hidden><Play size={28} /></span>
+              <span className="video-title">Play the demo video <span className="muted">· 2:10</span></span>
+              <span className="video-chapters" aria-hidden>Protect ownership · Constrain autonomy · Verify everything</span>
+              <span className="video-note">Loads the YouTube player (youtube-nocookie.com) only after you click.</span>
+            </button>
+          )}
+        </div>
+        <p className="video-alt small muted">
+          Or watch it <Ext href={VIDEO_URL}>on YouTube <ExternalLink size={12} aria-hidden /></Ext>
+        </p>
       </div>
     </section>
   );
@@ -279,6 +330,7 @@ export function Landing() {
       <TrustLine />
       <Problem />
       <How />
+      <Video />
       <Numbers />
       <Live />
       <TryBand />

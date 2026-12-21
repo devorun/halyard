@@ -43,4 +43,12 @@ describe("public config", () => {
       expect(connect).toContain(new URL(url).origin);
     }
   });
+
+  test("vercel.json frame-src allows only the youtube-nocookie player", () => {
+    const vercel = read("vercel.json");
+    const csp: string = vercel.headers[0].headers.find((h: { key: string }) => h.key === "Content-Security-Policy").value;
+    const frame = csp.split(";").map((d) => d.trim()).find((d) => d.startsWith("frame-src"))!;
+    expect(frame).toBe("frame-src https://www.youtube-nocookie.com");
+    expect(csp).toContain("frame-ancestors 'none'");
+  });
 });

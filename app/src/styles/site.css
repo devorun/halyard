@@ -241,6 +241,43 @@
   .live-check, .live-list li > .hash { grid-column: 2; }
 }
 
+/* ---------- demo video ---------- */
+/* A plain poster until the click (no third-party request before it); then the youtube-nocookie iframe. */
+.hero-video-link { display: inline-flex; align-items: center; gap: 4px; margin-left: var(--s-2); white-space: nowrap; }
+.video { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r-lg); border: 1px solid var(--border-strong); overflow: hidden; background: var(--surface); }
+.video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.video-poster {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--s-3); padding: var(--s-6); border: 0; border-radius: 0; color: var(--text); text-align: center; white-space: normal; cursor: pointer;
+  background:
+    radial-gradient(ellipse 55% 60% at 50% 45%, rgba(45,212,191,0.12), transparent 70%),
+    linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px) 0 0 / 56px 56px,
+    var(--surface);
+}
+.video-poster:hover, .video-poster:active { background-color: var(--surface); transform: none; }
+.video-play {
+  width: 72px; height: 72px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent); color: var(--bg); box-shadow: 0 0 0 8px rgba(45,212,191,0.14);
+  transition: transform var(--t-mid) var(--ease), box-shadow var(--t-mid) var(--ease);
+}
+.video-play svg { margin-left: 4px; fill: currentColor; }
+.video-poster:hover .video-play { transform: scale(1.06); box-shadow: 0 0 0 12px rgba(45,212,191,0.16); }
+.video-poster:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.video-title { font-size: clamp(18px, 2vw, 22px); font-weight: 600; margin-top: var(--s-2); }
+.video-chapters { font: 400 var(--fs-label) / 1.4 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-2); }
+.video-note { font-size: var(--fs-small); color: var(--text-2); }
+.video-alt { margin: var(--s-4) 0 0; }
+.video-alt a { display: inline-flex; align-items: center; gap: 4px; }
+@media (max-width: 640px) {
+  .video-chapters, .video-note { display: none; }
+  .video-play { width: 56px; height: 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .video-play { transition: none; }
+  .video-poster:hover .video-play { transform: none; }
+}
+
 /* ---------- try band ---------- */
 .try {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s-7);
