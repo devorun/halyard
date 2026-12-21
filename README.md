@@ -118,6 +118,25 @@ npm run proof:verify      # checks latest.json, the newest showcase-<date>.json 
 
 The spending window rolls: 24 h after a payment its amount counts again as free budget.
 
+#### Keeping the testnet entries alive
+
+Contract instances, wasm code and persistent storage on Stellar have a time to live (TTL) and are archived when it
+runs out. Every panel vault uses the shared reference contracts and the account wasm, and the landing page reads the
+showcase vault, so those entries must stay live. `npm run ttl:extend` extends them on testnet (anyone may extend any
+entry; nothing else changes):
+
+```sh
+npm run ttl:extend -- --dry-run    # read only: each entry and how many days it still lives
+npm run ttl:extend                 # extends every entry that lives less than 60 days to 60 days (--days 1..180)
+```
+
+The entries: the instance and wasm code of the four shared contracts, the account wasm, and the showcase vault's
+instance, storage (context rules, signers, policies), the policies' entries for it and its XLM balance entry, found
+from the footprints of the showcase vault's own transactions on Horizon. The fee payer is a new Friendbot account kept
+in memory; no key is read. Rent grows with size and time, so the script splits the work into several transactions.
+Run on 2026-12-22 with `--days 90`: 23 entries, 4 transactions, about 519 testnet XLM, every entry live until ledger
+7,928,001 (about 2027-03-22). Vaults made in the panel by visitors are not extended.
+
 ### Web panel (`app/`)
 
 The panel runs the whole scenario in the browser, with no wallet needed: create a vault (ML-DSA-65 key and a

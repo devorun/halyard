@@ -15,6 +15,7 @@
     "showcase:pay": "node --env-file-if-exists=.env scripts/showcase.ts pay",
     "x402:demo": "node --env-file-if-exists=.env scripts/x402/demo.ts",
     "x402:probe": "node --env-file-if-exists=.env scripts/x402/probe.ts",
+    "ttl:extend": "node scripts/ttl-extend.ts",
     "config:gen": "node scripts/config-gen.ts",
     "config:check": "node scripts/config-gen.ts --check",
     "brand:gen": "node scripts/brand-gen.ts",
