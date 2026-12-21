@@ -1,0 +1,34 @@
+diff --git a/dist/esm/exact/facilitator/index.mjs b/dist/esm/exact/facilitator/index.mjs
+--- a/dist/esm/exact/facilitator/index.mjs
++++ b/dist/esm/exact/facilitator/index.mjs
+@@ -36,6 +36,20 @@ function invalidVerifyResponse(reason, payer, message) {
+ function validVerifyResponse(payer) {
+   return { isValid: true, payer };
+ }
++// Halyard patch, see x402-foundation/x402#3764. Events that report a balance change: never ignored, whoever emits them.
++var BALANCE_CHANGING_EVENTS = /* @__PURE__ */ new Set(["transfer", "mint", "burn", "clawback"]);
++// True only for a named event of an identified contract that is not the asset and that does not report a balance
++// change, such as the events of a smart account's policies. Everything else goes through the checks below.
++function isIgnorableEvent(event, expectedAsset) {
++  const topic = event.body.v0.topics[0];
++  if (!event.contractId || topic?.type !== "scvSymbol") {
++    return false;
++  }
++  const emitter = Address.fromScAddress(
++    xdr.ScAddress.scAddressTypeContract(event.contractId)
++  ).toString();
++  return emitter !== expectedAsset && !BALANCE_CHANGING_EVENTS.has(topic.sym.toString());
++}
+ var ExactStellarScheme = class {
+   /**
+    * Creates a new ExactStellarScheme instance.
+@@ -462,6 +476,9 @@ var ExactStellarScheme = class {
+         if (event.type.name !== "contract") {
+           continue;
+         }
++        if (isIgnorableEvent(event, expectedAsset)) {
++          continue;
++        }
+         const body = event.body.v0;
+         const topics = body.topics;
+         const topic = topics[0];

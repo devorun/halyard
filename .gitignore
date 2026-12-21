@@ -22,3 +22,6 @@ docs/proof/failed-run.json
 
 # Vercel CLI project link (local only)
 .vercel/
+
+# Patched copy of the x402 verifier (built from node_modules and patches/)
+.x402/

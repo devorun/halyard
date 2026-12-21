@@ -20,6 +20,7 @@
     "spike": "node scripts/spike/spike.ts",
     "test:digest": "node --test packages/client/test/digest.test.ts",
     "test:client": "node --test packages/client/test/client.test.ts",
+    "test:x402": "node --test scripts/x402/patched-verifier.test.ts",
     "typecheck": "tsc -p .",
     "measure:ledgers": "node scripts/measure-ledgers.ts",
     "app:dev": "npm run dev -w app",
@@ -34,6 +35,8 @@
   },
   "devDependencies": {
     "@types/node": "22.20.8",
+    "@x402/core": "2.34.0",
+    "@x402/stellar": "2.34.0",
     "typescript": "7.0.2"
   },
   "workspaces": [

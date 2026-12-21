@@ -81,6 +81,18 @@ SOFTWARE.
 - `@stellar/stellar-sdk` — Apache-2.0
 - `@noble/post-quantum`, `@noble/hashes` — MIT
 
+## x402 — Stellar verifier and core packages (local demo only)
+
+- Source: https://github.com/x402-foundation/x402, npm packages `@x402/stellar` 2.34.0 and `@x402/core` 2.34.0, built
+  from commit `6db240ae6b70fd8b5bc9eb02b9224c53a9d664da` (npm provenance attestation).
+- License: Apache-2.0, "Copyright 2026 x402 Foundation". Their dependency `zod` 4.6.7 is MIT.
+- Used as development dependencies by `scripts/x402/`, not vendored and not part of the site.
+- **Changed by us:** `patches/x402-stellar-2.34.0-policy-events.patch` changes one check in the verifier file
+  `dist/esm/exact/facilitator/index.mjs`. `scripts/x402/patched-verifier.ts` applies it to a local copy in `.x402/`
+  (gitignored), together with the package's `LICENSE` and `NOTICE`; the installed package is not modified. The patch is
+  our own code, follows the rule proposed in x402-foundation/x402#3764, and is not endorsed by the x402 Foundation. The
+  patched file stays under Apache-2.0.
+
 ## Web panel (`app/`) — npm packages
 
 Bundled into the site:
