@@ -223,16 +223,40 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
     test:digest, test:client, app:build). Actions pinned by commit SHA. No testnet, deploy, Docker or secrets.
     First run green (both jobs): https://github.com/devorun/halyard/actions/runs/50895952602. README has the CI badge.
 
+- **Final polish, part 2: site, TTL and jury simulation** (2026-12-22). Contracts, shared contracts and `docs/proof/`
+  untouched. One commit per step:
+  - `e132fd4` README "Who": first the developers and teams whose AI agents or bots must pay (a key = the whole
+    balance), then Stellar users who want a post-quantum owner key. "Evidence on-chain": the x402 demo's settled payment
+    is on-chain; the two refused payments stopped at the facilitator; the two FAILED txs are the same transfers sent
+    directly. No other place in README, site or docs made the old claim (SPIKE 13.5 and the x402 section were right).
+  - `3b25f19` landing "Demo video" section after How it works (`id="video"`, "Watch the demo (2:10)" link in the hero's
+    fine print): a poster until the click, then the `youtube-nocookie.com` iframe (`referrerpolicy=
+    "strict-origin-when-cross-origin"`, since the site sends no referrer). `vercel.json` `frame-src 'none'` →
+    `frame-src https://www.youtube-nocookie.com`, guarded by a new Vitest test. Tested with the same headers on a local
+    127.0.0.1 build (plays, no console errors); PR https://github.com/devorun/halyard/pull/2 got a Vercel preview, which
+    sits behind Vercel Authentication, so by the owner's decision it was merged (fast-forward) and checked on production
+    right away: CSP served, player loads and plays, no console errors.
+  - `cfbcfa8` panel: "Before you connect a wallet" card under the backup card (real Varial test 2026-12-21, Blockaid may
+    warn, reported as a false positive, no warning without a wallet; test wallet only). The column is now about as tall
+    as the migration card (582 / 601 px at 1280 px).
+  - `dd6fdb2` `npm run ttl:extend` (`scripts/ttl-extend.ts`, `--dry-run`, `--days 1..180`, default 60): instances and
+    wasm code of the four shared contracts, the account wasm, the showcase vault's instance and persistent storage (found
+    from the footprints of its own transactions on Horizon), the policies' entries for it and its XLM balance entry.
+    Fee payer = a new Friendbot account in memory; no key read. Splits into several transactions when the rent does not
+    fit one (u32 fee). **The dry run found the shared contracts and the account wasm 0.1 days from archival (ML-DSA
+    verifier code about 48 minutes).** Run with the owner's OK, `--days 90`: 4 txs `c7abceb8…`, `d785b622…`, `3d52c8af…`,
+    `8c0e1213…` (about 519 testnet XLM), 23 entries live until ledger ~7,928,001 (about 2027-03-22).
+  - Sizes (gzip): landing JS 101.66 → 102.17 kB, landing CSS 7.54 → 7.91 kB, panel 141.32 → 141.78 kB.
+  - `1a4f515` jury simulation: a clean `git clone` (branch tip `dd6fdb2`) in a `mktemp -d` folder, README "How to run" step
+    by step: `npm ci` (0 vulnerabilities), typecheck + app:typecheck, app:test 56/56, test:digest 12/12, test:client
+    5/5, `cargo test` 5+14+2+27 and 11+1, `proof:verify` (latest 26/26 with 7 codes, showcase 8/8 + rule 1 active,
+    x402 11/11), app:build: all passed. Stumbles fixed in the README: the `.env not found` line, the RPC's one-week
+    window for error codes (reported as not checked, not a failure), the slow first `cargo test`, and `npm run preview`
+    on WSL with `virtioproxy` networking (every port "in use" here; use the live site or a 127.0.0.1 static server).
+
 ## Next steps
 
-- **Final polish, part 2** (new session):
-  - E Site: a video section (YouTube embed needs `https://www.youtube-nocookie.com` in `frame-src`; test on a Vercel
-    preview deploy first), check labels, the wallet note (real Varial test, Blockaid warning) and the empty space next
-    to the backup card.
-  - F `npm run ttl:extend`: a script that extends the TTL of the shared reference contracts, the account wasm and the
-    showcase vault entries on testnet (does not exist yet).
-  - G Jury simulation: a clean `git clone` in a temporary folder, follow the README "How to run" literally (npm ci,
-    offline checks, proof:verify, app:build), note every stumble and fix the README.
+- Before judging: `npm run ttl:extend -- --dry-run`; entries live until about 2027-03-22 after the 2026-12-22 run.
 
 - Watch for answers to our comment on x402-foundation/x402#3764, posted 2026-12-21 with the owner's approval:
   https://github.com/x402-foundation/x402/issues/3764#issuecomment-7909129991 (text: `docs/x402-issue-comment.md`).
@@ -246,9 +270,6 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
 - Test every CSP change on a Vercel preview deploy (open a PR) before merging to `main`.
 - Post-deploy checks from `docs/WEB_PLAN.md` (KONTROL): private window and mobile, console, every `/proof`
   link, Network tab.
-- Owner: watch the demo video, then upload it. To embed it on the site, add `https://www.youtube-nocookie.com` to
-  `frame-src` (preview deploy first).
-- Consider extending the TTL of the shared reference contracts and the account wasm before judging.
 - `cargo audit`: `crypto-bigint` 0.5.5 and `curve25519-dalek` 4.1.3 (host / tests only) and `heapless` 0.8.0
   warnings (in the wasm via `stellar-strkey`) are pinned by soroban-sdk 28 / stellar-accounts 0.8.0; revisit when
   OpenZeppelin moves to a newer SDK. Review regression tests: `node --test packages/client/test/review_poc.test.ts`.
@@ -273,6 +294,7 @@ npm run x402:demo                               # local patched facilitator, 3 s
 npm run test:x402                               # the patch's unit tests (10)
 npm run x402:probe                              # do x402 facilitators accept an agent payment? (-- --settle: 0.1 XLM)
 npm run showcase:pay                            # 1 XLM to A; -- --to B --amount 2 (at most 5 XLM, A or B only)
+npm run ttl:extend -- --dry-run                 # TTL of shared contracts, account wasm, showcase vault (no --dry-run: extends, testnet)
 npm run proof:verify                            # latest.json + newest showcase-<date>.json (rule active) + newest x402-<date>.json
 npx -y vercel@69.2.0 ls halyard-stellar         # production deploy status after a push
 npm run proof:verify -- docs/proof/panel-e2e-2026-12-15.json
@@ -303,7 +325,7 @@ reused inside WSL, and `wsl --shutdown` plus compacting the disk gives it back t
   and keeps about a week: the landing scans at most 8 pages (about 4.6 days); older payments come from the setup
   record, checked on Horizon. If the showcase rule or the shared contracts disappear (testnet reset, TTL), the
   budget card says "Rule not found" and `proof:verify` fails on the showcase check.
-- The showcase vault, like every panel vault, depends on the shared reference contracts' TTL (see Next steps).
+- The showcase vault, like every panel vault, depends on the shared reference contracts' TTL: `npm run ttl:extend`.
 - Local preview: built site served by a small 127.0.0.1-only static server with the vercel.json headers (Vite on
   WSL still cannot bind localhost).
 
