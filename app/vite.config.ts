@@ -71,5 +71,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],
+    // The wallet kit imports names from a CommonJS package; let Vite resolve them, as in the build.
+    server: { deps: { inline: [/@creit\.tech\/stellar-wallets-kit/] } },
   },
 });

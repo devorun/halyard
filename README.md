@@ -84,7 +84,7 @@ The spending window rolls: 24 h after a payment its amount counts again as free 
 
 ### Web panel (`app/`)
 
-The panel runs the whole scenario in the browser, with no wallet: create a vault (ML-DSA-65 key and a
+The panel runs the whole scenario in the browser, with no wallet needed: create a vault (ML-DSA-65 key and a
 temporary Friendbot-funded fee payer, generated in the tab), migrate XLM into it, download an encrypted backup,
 give a demo agent a limited rule, run the agent (✅ / ❌ on-chain, with the contract error in plain words) and
 revoke it. Every action is a real testnet transaction with an explorer link.
@@ -94,9 +94,40 @@ npm install
 npm run app:dev         # http://localhost:5173/app (Vite dev server)
 npm run app:build       # static build in app/dist; /app is a separate lazy-loaded chunk
 npm run preview -w app  # serves app/dist with the same security headers as vercel.json
-npm run app:test        # Vitest: backup encryption, minutes / hours → ledgers, error codes, M/W refusal
+npm run app:test        # Vitest: backup encryption, minutes / hours → ledgers, error codes, M/W refusal, wallet checks
 npm run app:typecheck
 ```
+
+#### Migrate from your own wallet (optional, testnet)
+
+By default the panel migrates XLM from its own temporary account. "Connect wallet" in the migration card moves
+testnet XLM from a browser wallet instead, through [Stellar Wallets Kit](https://github.com/Creit-Tech/Stellar-Wallets-Kit)
+2.8.0 (MIT; loaded only after the click):
+
+- Offered wallets: Varial (formerly Freighter), Fordefi, Klever and Bitget, as browser extensions only. No
+  WalletConnect, popup or iframe wallet, and no change to the site's CSP.
+- A wallet that is not on testnet, or does not say which network it is on, is refused: when it connects and again
+  right before it signs.
+- Before the wallet is asked, the panel shows the recipient (your vault), the amount and the highest fee, read back
+  from the transaction itself. It refuses to continue unless the transaction is exactly one native XLM `transfer`
+  from the wallet to the vault with that amount. A signed transaction that differs from the reviewed one, or is not
+  signed by the connected account, is not sent.
+- The wallet signs this one transaction and nothing else. Halyard never asks for a secret key or a recovery phrase,
+  and owner and agent transactions are still paid by the temporary fee payer.
+
+Manual test with a real extension (use a new wallet made for testing, never one that holds real funds):
+
+1. Install Varial from https://varialwallet.com, create a **new** wallet and switch its network to **Testnet**.
+2. Copy its G address and fund it: open `https://friendbot.stellar.org/?addr=<G address>`.
+3. Open `/app`, click "Create vault" and wait for the vault. (Install the extension before this step: a page reload
+   forgets the vault's keys.)
+4. In "Migrate from my wallet (testnet)" click "Connect wallet", then "Connect Varial", and approve in the extension.
+   The short address, the balance and the "Your wallet" comparison card appear.
+5. Enter an amount and click "Review transfer". Check the vault address and the amount.
+6. Click "Sign with Varial", compare the same values in the extension and approve. The panel shows the transaction
+   link and the vault balance grows by the amount.
+7. Negative checks: reject a signature in the extension (nothing is sent); disconnect, switch the wallet to the public
+   network and connect again (the panel refuses it).
 
 Configuration: the panel reads [config/testnet.json](config/testnet.json) at build time (public: contract IDs,
 the account wasm hash, RPC, Horizon and Friendbot URLs, the testnet passphrase), so a build needs no
@@ -220,10 +251,15 @@ Fees charged in this run (XLM, average per transaction):
 
 - **Not audited.** Testnet only.
 - **Web panel.** Nothing on-chain is mocked; every button sends a real testnet transaction. What is simplified:
-  the "old account" that migrates into the vault is the panel's temporary Friendbot-funded fee payer, not a
-  wallet you connect; the demo agent is rule-based (no AI model) and runs in the same tab, with its own fee
+  by default the "old account" that migrates into the vault is the panel's temporary Friendbot-funded fee payer
+  (a wallet is optional, see the next point); the demo agent is rule-based (no AI model) and runs in the same tab, with its own fee
   payer; recipients A, B, C and the "attacker" are fresh testnet accounts the panel creates. The demo script
   (`npm run demo`) still generates and stores its own keys in `.secrets/`.
+- **Wallet migration.** Tested on testnet with a simulated extension that answers Varial's messages and signs with a
+  throwaway key, not yet with a real wallet extension; Fordefi, Klever and Bitget are untested. It moves native XLM
+  only: other assets, trustlines and offers stay in the wallet, and so does the account's minimum reserve. The wallet's
+  key is still Ed25519, so what stays behind is as quantum-vulnerable as before. "Disconnect" makes the panel forget
+  the wallet; the extension may keep its own permission for the site until you remove it there.
 - **How rejected transactions reach the chain.** A simulation of a call the account rejects returns no
   resource footprint, so `submitForced` in `packages/client/src/halyard.ts` builds it by hand: the footprint of
   the same call simulated in recording mode (token balances, the auth entry's nonce) united with the footprint
