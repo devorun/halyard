@@ -1,10 +1,17 @@
 # Halyard
 
-**Live site (Stellar testnet):** https://halyard-stellar.vercel.app (`/` · `/app` panel · `/proof`)
+**Protect ownership · Constrain autonomy · Verify everything**
+
+A self-custodial, serverless smart-account vault for AI agents, combining post-quantum owner authorization with
+on-chain recipient restrictions and verifiable spending policies.
 
 > Testnet only. Not audited. Not for real funds.
->
-> Work in progress.
+
+- **Demo video (2:10):** https://youtu.be/NS012IEV6Xk
+- **Live site (Stellar testnet):** https://halyard-stellar.vercel.app, with the panel at
+  [/app](https://halyard-stellar.vercel.app/app)
+- **Proof:** [/proof](https://halyard-stellar.vercel.app/proof) on the site, and every transaction hash in
+  [docs/proof/](docs/proof/)
 
 ## What
 
@@ -14,14 +21,39 @@ per-period budget, recipient allowlist) and revoke it with a single ML-DSA signa
 
 ## Who
 
-Anyone holding assets on Stellar who wants an owner key that is not exposed to
-quantum attacks, and wants to let agents or apps spend on their behalf within hard,
+Anyone holding assets on Stellar who wants an owner key based on a post-quantum
+signature scheme (ML-DSA-65, FIPS 204), and wants to let agents or apps spend on their behalf within hard,
 on-chain limits.
 
 ## How to run
 
-Prerequisites: Node 22.18+ and, to build the contracts, Rust 1.91+ with `wasm32v1-none` and Stellar CLI 30.0.1+.
-No account, key or secret is needed: the demo creates its own testnet keys.
+**Without installing anything:** open [/app](https://halyard-stellar.vercel.app/app) on the live site. "Create vault"
+makes a testnet vault in the tab (no wallet, no sign-up), and the panel walks through migration, backup, the agent rule,
+the agent's ✅ / ❌ payments and revocation. [/proof](https://halyard-stellar.vercel.app/proof) lists the recorded runs.
+
+**From a clone.** Prerequisites: Node 22.18+ (`engines`: 22.x) and, for the contracts, Rust 1.91+ with the
+`wasm32v1-none` target and Stellar CLI 30.0.1+. Linux, macOS or WSL. No account, key or secret is needed: the
+scripts that use testnet create their own keys in `.secrets/` (gitignored).
+
+```sh
+git clone https://github.com/devorun/halyard && cd halyard
+npm ci                                   # exact versions from package-lock.json
+
+# checks that need no network (CI runs these too, plus clippy and the build)
+npm run typecheck && npm run app:typecheck
+npm run app:test && npm run test:digest && npm run test:client
+(cd contracts && cargo test) && (cd contracts/mldsa-verifier && cargo test)
+
+# read-only on testnet: re-check the recorded transactions against Horizon and the RPC
+npm run proof:verify
+
+# the site on this machine
+npm run app:build && npm run preview -w app
+```
+
+The commands below send testnet transactions. `npm run demo` deploys new contracts and **replaces** the reference run
+(`docs/proof/latest.json`, the table below and `config/testnet.json` after `npm run config:gen`); to repeat it
+without touching the reference, use `npm run demo -- --regression`.
 
 ### The testnet demo (one command)
 
@@ -114,6 +146,10 @@ testnet XLM from a browser wallet instead, through [Stellar Wallets Kit](https:/
   signed by the connected account, is not sent.
 - The wallet signs this one transaction and nothing else. Halyard never asks for a secret key or a recovery phrase,
   and owner and agent transactions are still paid by the temporary fee payer.
+
+Tested with the real Varial extension on testnet (2026-12-21): a migration into a new vault, and a signature rejected
+in the extension (nothing was sent). Varial's security scan (Blockaid) may show a warning for this new site; we
+reported it to Blockaid as a false positive. The default flow, without a wallet, shows no such warning.
 
 Manual test with a real extension (use a new wallet made for testing, never one that holds real funds):
 
@@ -460,8 +496,10 @@ What Halyard does differently:
   (a wallet is optional, see the next point); the demo agent is rule-based (no AI model) and runs in the same tab, with its own fee
   payer; recipients A, B, C and the "attacker" are fresh testnet accounts the panel creates. The demo script
   (`npm run demo`) still generates and stores its own keys in `.secrets/`.
-- **Wallet migration.** Tested on testnet with a simulated extension that answers Varial's messages and signs with a
-  throwaway key, not yet with a real wallet extension; Fordefi, Klever and Bitget are untested. It moves native XLM
+- **Wallet migration.** Tested on testnet with the real Varial extension (2026-12-21: migration, and a rejected
+  signature that sent nothing) and with a simulated extension (network, balance and amount refusals); Fordefi, Klever
+  and Bitget are untested. Varial's security scan (Blockaid) may warn about the site; reported to Blockaid as a false
+  positive. It moves native XLM
   only: other assets, trustlines and offers stay in the wallet, and so does the account's minimum reserve. The wallet's
   key is still Ed25519, so what stays behind is as quantum-vulnerable as before. "Disconnect" makes the panel forget
   the wallet; the extension may keep its own permission for the site until you remove it there.
