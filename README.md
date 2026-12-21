@@ -301,6 +301,14 @@ Fees charged in this run (XLM, average per transaction):
 - Two Cargo workspaces: soroban-sdk 28 contracts in `contracts/`, the ML-DSA verifier (soroban-sdk 30) on its
   own, until OpenZeppelin releases `stellar-accounts` on soroban-sdk 30.
 
+## Roadmap
+
+- **x402: tested, blocked by the facilitators' event check** (and, at x402.org, by a 50,000 stroop fee ceiling). An
+  agent cannot pay an x402 endpoint from a Halyard vault yet: the x402 verifier for Stellar refuses any payment whose
+  authorization emits an event other than the token transfer, and the policies that enforce the agent's limits emit
+  one each. Known upstream ([#3764](https://github.com/x402-foundation/x402/issues/3764)), not fixed as of
+  2026-12-21. `npm run x402:probe` repeats the test; details in [docs/SPIKE.md](docs/SPIKE.md), section 13.
+
 ## Repository notes
 
 - [CLAUDE.md](CLAUDE.md): development rules for the AI coding assistant.

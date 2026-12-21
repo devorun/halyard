@@ -13,6 +13,7 @@
     "proof:readme": "node scripts/proof-readme.ts",
     "showcase:setup": "node --env-file-if-exists=.env scripts/showcase.ts setup",
     "showcase:pay": "node --env-file-if-exists=.env scripts/showcase.ts pay",
+    "x402:probe": "node --env-file-if-exists=.env scripts/x402/probe.ts",
     "config:gen": "node scripts/config-gen.ts",
     "config:check": "node scripts/config-gen.ts --check",
     "brand:gen": "node scripts/brand-gen.ts",

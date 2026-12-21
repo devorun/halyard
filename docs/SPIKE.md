@@ -485,3 +485,54 @@ official one is `@x402/stellar` (Apache-2.0).
 
 The hosted services may run other code than their repositories, so the three without a key are tried live. None of
 them asks for a card or a paid plan.
+
+### 13.4 Live result: the vault can pay, the agent rule cannot
+
+`npm run x402:probe` (`scripts/x402/probe.ts`) signs three x402 v2 `exact` payments of 0.1 XLM to the same allowlisted
+recipient and sends them to each facilitator's `/verify`. Test vault
+`CD3ILAJUCPX5RU776Y5NO7MT7Q2YKYAUWSQRQAASDLCZKSWJSODIMCEM` on the shared reference contracts, agent rule 1 (10 XLM per
+17,280 ledgers, one recipient), after a first direct agent payment (`96a43c0e…`) so that the first-use rent is paid.
+
+| Payer | Contract events in the simulation | Simulated fee (stroops) |
+|---|---|---|
+| G: classic account | `transfer` | 15,548 |
+| C-owner: the vault, ML-DSA-65 owner on rule 0, no policies | `transfer` | 29,187 |
+| **C-agent: the vault, agent rule** | `allowlist_enforced`, `spending_limit_enforced`, `transfer` | about 339,000 |
+
+All three pass our own enforcing simulation, so the account authorizes them. The facilitators' answers
+(`invalid_exact_stellar_` left out of the codes):
+
+| Attempt | G | C-owner | C-agent |
+|---|---|---|---|
+| 1. x402.org (hosted) | valid | **valid, settled** | ❌ `payload_fee_exceeds_maximum` (339,106 > 50,000) |
+| 2. Vellar (hosted) | ❌ `payload_unsupported_credential_type` | ❌ same | ❌ `payload_event_not_transfer` |
+| 3. `@x402/stellar` 2.34.0 verifier, unmodified, on 127.0.0.1 with the documented `maxTransactionFeeStroops` set to 2,000,000 | valid | valid | ❌ `payload_event_not_transfer` |
+| Rail402 (hosted) | ❌ `requirements_asset_not_accepted` | ❌ same | ❌ same: it does not take XLM, so it says nothing about the agent rule |
+
+- **C-address payer: works.** x402.org settled the C-owner payment as
+  `35a23f82d305bf3318b18ba3dc9934204bc2be6a1a87e69c8623d312831b7e7d` (ledger 6364769, Horizon `successful: true`, fee paid
+  by the facilitator). It only shows that a contract account with an ML-DSA-65 signer can be an x402 payer. It is
+  **not** the use case: the owner key has no spending limit and no allowlist, and an agent must never hold it.
+- **Agent payment: blocked.** Root cause: the verifier accepts no contract event except the token's `transfer`, and a
+  policy that enforces a limit emits one. Second, independent obstacle: the 50,000 stroop default ceiling at x402.org.
+  Both have to go before a hosted facilitator accepts the agent rule.
+- All refusals happen at the facilitator's `/verify`: nothing reaches the chain and nothing moves.
+- Vellar's credential error on G and C-owner comes from its older `@x402/stellar` (2.20.0), which does not know the V2
+  address credentials that today's testnet simulation returns.
+
+**Not done, because of the block:** the resource server, `npm run x402:demo` and a `docs/proof/x402-<date>.json`. The
+over-limit and wrong-recipient cases were not tried over x402: with every agent payment refused, a refusal would prove
+nothing about the limits. OpenZeppelin Channels was not tried (it needs a key); its source has the same event rule and
+two users report the same refusal there in [#3764](https://github.com/x402-foundation/x402/issues/3764).
+
+### 13.5 Options (the owner decides)
+
+1. **Local facilitator with the upstream fix.** Run `@x402/stellar` on 127.0.0.1 with the event check of the open pull
+   request #4796 or #3399 and a higher fee ceiling. Halyard's contracts stay as they are, and all three planned cases
+   can be shown on testnet. It must be described as a patched facilitator, not as support by hosted ones. A user of
+   #3399 reports a settled payment from an OpenZeppelin 0.8.0 account with a spending limit.
+2. **Wait for upstream.** Rerun `npm run x402:probe` after a release. x402.org would also have to raise its fee ceiling.
+3. **Policies without events.** New policy contracts and a new vault; removes the audit trail in events, and x402.org
+   would still refuse on the fee unless it drops below 50,000. Not recommended.
+4. **The `upto` scheme (Rail402).** Accepts policy events by its docs, but it spends through `approve` on a settlement
+   contract, which our policies refuse; it needs new policies and another token.
