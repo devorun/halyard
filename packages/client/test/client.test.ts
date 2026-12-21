@@ -1,8 +1,8 @@
 // Offline unit tests for the client helpers (no network).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Keypair, SorobanDataBuilder, xdr } from "@stellar/stellar-sdk";
-import { SimulationError, agentSigner, formatXlm, unionFootprint, xlm } from "../src/index.ts";
+import { Address, Keypair, SorobanDataBuilder, StrKey, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { SimulationError, agentPolicyMap, agentSigner, formatXlm, unionFootprint, xlm, type HalyardContracts } from "../src/index.ts";
 
 test("xlm and formatXlm round-trip with 7 decimals", () => {
   assert.equal(xlm(50), 500_000_000n);
@@ -51,4 +51,59 @@ test("unionFootprint keeps every key once and read-write wins over read-only", (
   const ids = (ks: xdr.LedgerKey[]) => ks.map((k) => Buffer.from(k.toXDR()).toString("base64")).sort();
   assert.deepEqual(ids(u.readWrite), ids([key(2), key(3)]));
   assert.deepEqual(ids(u.readOnly), ids([key(1), key(4)]));
+});
+
+const contractId = (n: number) => StrKey.encodeContract(Buffer.alloc(32, n));
+const CONTRACTS: HalyardContracts = {
+  mldsaVerifier: contractId(1),
+  ed25519Verifier: contractId(2),
+  spendingLimitPolicy: contractId(9),
+  allowlistPolicy: contractId(3),
+  maxPaymentPolicy: contractId(5),
+  account: contractId(7),
+  token: contractId(8),
+};
+const RULE = { limit: xlm(50), periodLedgers: 120, recipients: [Keypair.fromRawEd25519Seed(Buffer.alloc(32, 4)).publicKey()] };
+
+test("agentPolicyMap without maxPerPayment is byte-for-byte the two-policy map of earlier versions", () => {
+  // The construction used before the max-payment policy existed (spending limit + allowlist only).
+  const sym = (k: string) => xdr.ScVal.scvSymbol(k);
+  const field = (k: string, v: xdr.ScVal) => new xdr.ScMapEntry({ key: sym(k), val: v });
+  const spending = xdr.ScVal.scvMap([field("period_ledgers", xdr.ScVal.scvU32(120)), field("spending_limit", nativeToScVal(xlm(50), { type: "i128" }))]);
+  const allowlist = xdr.ScVal.scvMap([
+    field("recipients", xdr.ScVal.scvVec(RULE.recipients.map((r) => Address.fromString(r).toScVal()))),
+    field("token", Address.fromString(CONTRACTS.token).toScVal()),
+  ]);
+  // allowlist (0x03…) sorts before the spending limit (0x09…).
+  const old = xdr.ScVal.scvMap([
+    new xdr.ScMapEntry({ key: Address.fromString(CONTRACTS.allowlistPolicy).toScVal(), val: allowlist }),
+    new xdr.ScMapEntry({ key: Address.fromString(CONTRACTS.spendingLimitPolicy).toScVal(), val: spending }),
+  ]);
+  for (const p of [RULE, { ...RULE, maxPerPayment: null }, { ...RULE, maxPerPayment: undefined }]) {
+    assert.equal(agentPolicyMap(CONTRACTS, p).toXDR("base64"), old.toXDR("base64"));
+  }
+  // No max-payment contract configured: still fine without a cap.
+  const { maxPaymentPolicy: _, ...without } = CONTRACTS;
+  assert.equal(agentPolicyMap(without, RULE).toXDR("base64"), old.toXDR("base64"));
+});
+
+test("agentPolicyMap with maxPerPayment adds the max-payment policy, keys sorted", () => {
+  const map = agentPolicyMap(CONTRACTS, { ...RULE, maxPerPayment: xlm(10) });
+  assert.equal(map.type, "scvMap");
+  const keys = (map.type === "scvMap" ? (map.map ?? []) : []).map((e) => Address.fromScVal(e.key).toString());
+  assert.deepEqual(keys, [CONTRACTS.allowlistPolicy, CONTRACTS.maxPaymentPolicy, CONTRACTS.spendingLimitPolicy]);
+  const native = scValToNative(map) as Record<string, { max_payment?: bigint }>;
+  assert.equal(native[CONTRACTS.maxPaymentPolicy!].max_payment, 100_000_000n);
+  // i128::MAX is accepted (the contract accepts any cap > 0).
+  const top = (1n << 127n) - 1n;
+  assert.ok(agentPolicyMap(CONTRACTS, { ...RULE, maxPerPayment: top }));
+});
+
+test("agentPolicyMap refuses a cap of 0, a negative cap, one above i128 and a cap without the policy contract", () => {
+  for (const bad of [0n, -1n, 1n << 127n]) {
+    assert.throws(() => agentPolicyMap(CONTRACTS, { ...RULE, maxPerPayment: bad }), RangeError, String(bad));
+  }
+  assert.throws(() => agentPolicyMap(CONTRACTS, { ...RULE, maxPerPayment: 5 as unknown as bigint }), RangeError);
+  const { maxPaymentPolicy: _, ...without } = CONTRACTS;
+  assert.throws(() => agentPolicyMap(without, { ...RULE, maxPerPayment: xlm(1) }), /max-payment policy contract/);
 });

@@ -5,6 +5,7 @@ import { BackupError, decryptBackup, encryptBackup, parseBackup, type VaultSecre
 import { CONTRACT_ERRORS, describeRejection, humanError, RULE_EXPIRED } from "./errors.ts";
 import { formatDuration, formatDurationLong, hoursToLedgers, minutesToLedgers, parseExpiryHours, validUntilLedger } from "./ledger.ts";
 import { panelProgress, PROGRESS_TARGET, type ProgressInput } from "./progress.ts";
+import { maxPerPaymentWarning, parseMaxPerPayment } from "./rule-form.ts";
 
 // Fast iteration count for tests only (the panel uses 600,000).
 const ITER = 100_000;
@@ -124,6 +125,21 @@ describe("contract error mapping", () => {
     expect(describeRejection([15], { notListed: true, overLimit: false }).title).toBe("Recipient not on the allowlist");
   });
 
+  test("max-payment policy codes read as sentences", () => {
+    expect(describeRejection([111]).title).toBe("Above the per-payment cap");
+    expect(describeRejection([110]).title).toBe("Invalid amount");
+    expect(describeRejection([111], { notListed: false, overLimit: false, overMax: true }).title).toBe("Above the per-payment cap");
+  });
+
+  test("when two or three policies would refuse, the message names them", () => {
+    expect(describeRejection([111], { notListed: true, overLimit: false, overMax: true }).title).toBe("Rejected by a policy (allowlist or per-payment cap)");
+    expect(describeRejection([3221], { notListed: false, overLimit: true, overMax: true }).title).toBe("Rejected by a policy (limit or per-payment cap)");
+    const all = describeRejection([15], { notListed: true, overLimit: true, overMax: true });
+    expect(all.title).toBe("Rejected by a policy (limit, allowlist or per-payment cap)");
+    expect(all.detail).toMatch(/^The spending limit, the allowlist and the per-payment cap all refuse this payment; the first policy to run reported 15/);
+    expect(describeRejection([3221], { notListed: true, overLimit: true }).detail).toMatch(/^Both the spending limit and the allowlist refuse this payment; the first policy to run reported 3221 \(spending limit exceeded\)/);
+  });
+
   test("unknown and missing codes still give a message", () => {
     expect(describeRejection([42]).title).toBe("Contract error 42");
     expect(describeRejection([]).title).toBe("Rejected");
@@ -199,5 +215,26 @@ describe("panel progress", () => {
     expect(view({ ...none, vault: true, funded: true, demo: true, granted: true, ruleActive: false })).toBe("1✓ 2✓ 3✓ 4> 5✓");
     expect(view({ ...none, vault: true, demo: true })).toBe("1✓ 2> 3- 4- 5-");
     expect(panelProgress({ ...none, ran: true, granted: true })[3].done).toBe(false);
+  });
+});
+
+describe("max per payment field", () => {
+  test("blank = no cap, otherwise stroops", () => {
+    expect(parseMaxPerPayment("")).toBeNull();
+    expect(parseMaxPerPayment("  ")).toBeNull();
+    expect(parseMaxPerPayment("10")).toBe(100_000_000n);
+    expect(parseMaxPerPayment("0.0000001")).toBe(1n);
+  });
+
+  test("anything else is refused", () => {
+    for (const bad of ["0", "-1", "1.00000001", "abc", "1e3", "1,5"]) expect(() => parseMaxPerPayment(bad), bad).toThrow(RangeError);
+  });
+
+  test("warns when the cap is above the budget per window", () => {
+    expect(maxPerPaymentWarning(500_000_000n, 600_000_000n)).toMatch(/larger than the budget per window/);
+    expect(maxPerPaymentWarning(500_000_000n, 500_000_000n)).toBeNull();
+    expect(maxPerPaymentWarning(500_000_000n, 1n)).toBeNull();
+    expect(maxPerPaymentWarning(500_000_000n, null)).toBeNull();
+    expect(maxPerPaymentWarning(null, 1n)).toBeNull();
   });
 });

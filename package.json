@@ -9,6 +9,7 @@
   },
   "scripts": {
     "demo": "node --env-file-if-exists=.env scripts/demo.ts",
+    "demo:max-payment": "node --env-file-if-exists=.env scripts/max-payment-demo.ts",
     "proof:verify": "node --env-file-if-exists=.env scripts/verify-proof.ts",
     "proof:readme": "node scripts/proof-readme.ts",
     "showcase:setup": "node --env-file-if-exists=.env scripts/showcase.ts setup",

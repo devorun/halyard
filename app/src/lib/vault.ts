@@ -6,6 +6,7 @@ import {
   Chain,
   HalyardClient,
   deployContract,
+  formatXlm,
   fromHex,
   mldsaKeyFromSeed,
   ownerSigner,
@@ -92,6 +93,8 @@ export class Vault {
   ruleValidUntil: number | null = null;
   /** Allowlist of the active rule, as read from the policy. */
   allowlist: string[] = [];
+  /** Per-payment cap of the active rule (max-payment policy), or null if it has none. */
+  ruleMaxPayment: bigint | null = null;
   /** The demo agent and the "attacker" holding a copy of its key. Kept after revocation to show ❌ 3000. */
   agent: DemoAgent | null = null;
   thief: DemoAgent | null = null;
@@ -135,6 +138,7 @@ export function contractsFor(account: string): HalyardContracts {
     ed25519Verifier: config.ed25519Verifier,
     spendingLimitPolicy: config.spendingLimitPolicy,
     allowlistPolicy: config.allowlistPolicy,
+    ...(config.maxPaymentPolicy ? { maxPaymentPolicy: config.maxPaymentPolicy } : {}),
     account,
     token: config.token,
   };
@@ -335,6 +339,7 @@ async function attachAgents(v: Vault, ruleId: number, log: (m: string) => void):
   if (!v.demo) throw new Error("create the demo agent first");
   v.ruleId = ruleId;
   v.allowlist = (await v.client.allowlist(ruleId)).recipients;
+  v.ruleMaxPayment = await v.client.maxPayment(ruleId);
   v.agent = new DemoAgent({ client: v.client, agentKey: v.demo.agentKey, feePayer: v.demo.agentPayer, ruleId, log: (m) => log(`agent: ${m}`) });
   v.thief = new DemoAgent({ client: v.client, agentKey: v.demo.agentKey, feePayer: v.demo.attacker, ruleId, log: (m) => log(`attacker: ${m}`) });
   await v.agent.init();
@@ -347,9 +352,11 @@ export interface RuleForm {
   readonly recipients: readonly string[];
   /** Optional: the rule expires this many ledgers after the current ledger. null / omitted = never. */
   readonly expiresInLedgers?: number | null;
+  /** Optional per-payment cap in stroops (max-payment policy). null / omitted = no cap. */
+  readonly maxPerPayment?: bigint | null;
 }
 
-/** The owner (ML-DSA-65) installs the agent rule: spending limit + allowlist, scoped to XLM transfers. */
+/** The owner (ML-DSA-65) installs the agent rule: spending limit + allowlist (+ optional per-payment cap), scoped to XLM transfers. */
 export async function addAgentRule(v: Vault, f: RuleForm, onSteps: StepsListener, log: (m: string) => void): Promise<number> {
   if (!v.demo) throw new Error("create the demo agent first");
   const demo = v.demo;
@@ -369,13 +376,17 @@ export async function addAgentRule(v: Vault, f: RuleForm, onSteps: StepsListener
         limit: f.limit,
         periodLedgers: f.periodLedgers,
         recipients: f.recipients,
+        maxPerPayment: f.maxPerPayment ?? null,
         name: "demo agent",
         validUntil,
       });
       if (res.outcome.status !== "SUCCESS" || res.ruleId === null) throw new Error(`adding the rule failed: ${res.outcome.status} ${res.outcome.txResult}`);
       return { ...res, validUntil };
     },
-    (res) => ({ tx: res.outcome.hash, note: `rule id ${res.ruleId}${res.validUntil === null ? ", no expiry" : `, valid until ledger ${res.validUntil}`}` }),
+    (res) => ({
+      tx: res.outcome.hash,
+      note: `rule id ${res.ruleId}${res.validUntil === null ? ", no expiry" : `, valid until ledger ${res.validUntil}`}${f.maxPerPayment ? `, at most ${formatXlm(f.maxPerPayment)} XLM per payment` : ""}`,
+    }),
   );
   const ruleId = added.ruleId as number;
   v.ruleValidUntil = added.validUntil;
@@ -390,6 +401,7 @@ export async function revokeAgent(v: Vault): Promise<TxOutcome> {
   if (o.status !== "SUCCESS") throw new Error(`revoking failed: ${o.status} ${o.txResult}`);
   v.ruleId = null;
   v.ruleValidUntil = null;
+  v.ruleMaxPayment = null;
   return o;
 }
 
@@ -436,6 +448,7 @@ export async function agentPay(v: Vault, who: "agent" | "attacker", label: strin
     notListed: v.ruleId === null || !v.allowlist.includes(to),
     overLimit: remaining !== null && amount > remaining,
     expired: atLedger !== null && v.ruleValidUntil !== null && v.ruleValidUntil < atLedger,
+    overMax: v.ruleId !== null && v.ruleMaxPayment !== null && amount > v.ruleMaxPayment,
   };
   const r: PaymentResult = await runner.pay({ label, to, amount });
   const o = r.outcome;
@@ -463,11 +476,16 @@ export interface VaultStatus {
   readonly ledger: number;
   readonly rules: RuleInfo[];
   readonly budget: Budget | null;
+  /** Per-payment cap of the active agent rule, or null if it has none. */
+  readonly maxPayment: bigint | null;
 }
 
 export async function vaultStatus(v: Vault): Promise<VaultStatus> {
   const [balance, rules, ledger] = await Promise.all([v.client.balance(v.account), v.client.rules(), chain.latestLedger()]);
   let budget: Budget | null = null;
-  if (v.ruleId !== null && rules.some((r) => r.id === v.ruleId)) budget = await v.client.budget(v.ruleId);
-  return { balance, ledger, rules, budget };
+  let maxPayment: bigint | null = null;
+  if (v.ruleId !== null && rules.some((r) => r.id === v.ruleId)) {
+    [budget, maxPayment] = await Promise.all([v.client.budget(v.ruleId), v.client.maxPayment(v.ruleId)]);
+  }
+  return { balance, ledger, rules, budget, maxPayment };
 }

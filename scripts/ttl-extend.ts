@@ -2,6 +2,7 @@
 // on Stellar testnet only:
 //   - the shared reference contracts (ML-DSA-65 verifier, Ed25519 verifier, spending limit policy, allowlist
 //     policy): contract instance and wasm code;
+//   - the shared max-payment policy (config/testnet.json `maxPayment`, if present): instance and wasm code;
 //   - the account wasm (the code of every vault the panel creates);
 //   - the showcase vault: its instance, its persistent storage (context rules, signers, policies), the policies'
 //     entries for it and its XLM balance entry in the native asset contract.
@@ -43,11 +44,13 @@ interface Testnet {
   network: { passphrase: string };
   reference: { mldsaVerifier: string; ed25519Verifier: string; spendingLimitPolicy: string; allowlistPolicy: string; accountWasmHash: string };
   showcase: { vault: string; proof: string };
+  maxPayment?: { policy: string; wasmHash: string };
 }
 const testnet = JSON.parse(readFileSync(`${ROOT}config/testnet.json`, "utf8")) as Testnet;
 if (testnet.network.passphrase !== cfg.passphrase) throw new Error("config/testnet.json is not for testnet");
 const ref = testnet.reference;
 const vault = testnet.showcase.vault;
+const maxPaymentPolicy = testnet.maxPayment?.policy ?? null;
 const sac = Asset.native().contractId(cfg.passphrase);
 
 const NAMES: Record<string, string> = {
@@ -55,6 +58,7 @@ const NAMES: Record<string, string> = {
   [ref.ed25519Verifier]: "Ed25519 verifier",
   [ref.spendingLimitPolicy]: "spending limit policy",
   [ref.allowlistPolicy]: "allowlist policy",
+  ...(maxPaymentPolicy ? { [maxPaymentPolicy]: "max-payment policy" } : {}),
   [vault]: "showcase vault",
   [sac]: "native XLM asset contract",
 };
@@ -129,7 +133,8 @@ async function collect(): Promise<Entry[]> {
   const add = (key: xdr.LedgerKey, label: string) => {
     if (!out.has(id(key))) out.set(id(key), { key, label });
   };
-  const contracts = [ref.mldsaVerifier, ref.ed25519Verifier, ref.spendingLimitPolicy, ref.allowlistPolicy, vault];
+  const shared = [ref.mldsaVerifier, ref.ed25519Verifier, ref.spendingLimitPolicy, ref.allowlistPolicy, ...(maxPaymentPolicy ? [maxPaymentPolicy] : [])];
+  const contracts = [...shared, vault];
   for (const c of contracts) add(instanceKey(c), `${NAMES[c]}: instance`);
 
   // Code: the wasm hash each instance runs (the vault's must be the shared account wasm).
@@ -141,6 +146,7 @@ async function collect(): Promise<Entry[]> {
     if (exe.type !== "contractExecutableWasm") continue;
     const hash = Buffer.from(exe.wasmHash.value).toString("hex");
     if (c === vault && hash !== ref.accountWasmHash) throw new Error(`showcase vault runs ${hash}, not the account wasm ${ref.accountWasmHash}`);
+    if (c === maxPaymentPolicy && hash !== testnet.maxPayment?.wasmHash) throw new Error(`max-payment policy runs ${hash}, not ${testnet.maxPayment?.wasmHash}`);
     add(codeKey(hash), c === vault ? "account wasm (code of every vault)" : `${NAMES[c]}: wasm code`);
   }
   add(codeKey(ref.accountWasmHash), "account wasm (code of every vault)");

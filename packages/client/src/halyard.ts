@@ -2,7 +2,7 @@
 //
 // Owner operations are signed with the ML-DSA-65 owner key on rule 0 (Default).
 // Agent transfers are signed with the Ed25519 agent key on the agent's rule
-// (CallContract(token), spending limit + recipient allowlist).
+// (CallContract(token), spending limit + recipient allowlist, and optionally a per-payment cap).
 //
 // Flow for every call the account must authorize (same as the day-1 spike):
 //   1. simulate in recording mode: the host returns the account's auth entry (nonce, invocation),
@@ -44,6 +44,8 @@ export interface HalyardContracts {
   readonly spendingLimitPolicy: string;
   /** Halyard recipient allowlist policy. */
   readonly allowlistPolicy: string;
+  /** Halyard max-payment policy (per-payment cap). Only needed for rules with `maxPerPayment`. */
+  readonly maxPaymentPolicy?: string;
   /** The Halyard smart account. */
   readonly account: string;
   /** Token the agent may move (native XLM SAC). */
@@ -59,6 +61,11 @@ export interface AgentRuleParams {
   readonly periodLedgers: number;
   /** Allowed recipients (G or C addresses, at most 20). */
   readonly recipients: readonly string[];
+  /**
+   * Optional cap on each single payment, in token units (stroops for XLM), enforced on-chain by the max-payment
+   * policy (0 < amount <= cap). Omitted or null = no cap: the rule has only the spending limit and the allowlist.
+   */
+  readonly maxPerPayment?: bigint | null;
   readonly name?: string;
   /**
    * Optional expiry: the last ledger sequence at which the rule still authorizes (OZ `valid_until`;
@@ -134,6 +141,37 @@ const sym = (s: string) => xdr.ScVal.scvSymbol(s);
 const field = (k: string, v: xdr.ScVal) => new xdr.ScMapEntry({ key: sym(k), val: v });
 const hex = toHex;
 const AUTH_VALIDITY_LEDGERS = 100;
+const I128_MAX = (1n << 127n) - 1n;
+/** MaxPaymentError::NotInstalled (max-payment policy). */
+export const MAX_PAYMENT_NOT_INSTALLED = 101;
+
+/**
+ * The `policies` argument of add_context_rule for an agent rule: spending limit, allowlist and, when
+ * `p.maxPerPayment` is set, the max-payment policy. Keys sorted the way Soroban maps require. Without
+ * `maxPerPayment` the map is exactly the two-policy map of earlier versions.
+ */
+export function agentPolicyMap(contracts: HalyardContracts, p: Pick<AgentRuleParams, "limit" | "periodLedgers" | "recipients" | "maxPerPayment">): xdr.ScVal {
+  const spending = xdr.ScVal.scvMap([
+    field("period_ledgers", xdr.ScVal.scvU32(p.periodLedgers)),
+    field("spending_limit", nativeToScVal(p.limit, { type: "i128" })),
+  ]);
+  const allowlist = xdr.ScVal.scvMap([
+    field("recipients", xdr.ScVal.scvVec(p.recipients.map((r) => Address.fromString(r).toScVal()))),
+    field("token", Address.fromString(contracts.token).toScVal()),
+  ]);
+  const entries: [string, xdr.ScVal][] = [
+    [contracts.spendingLimitPolicy, spending],
+    [contracts.allowlistPolicy, allowlist],
+  ];
+  const max = p.maxPerPayment ?? null;
+  if (max !== null) {
+    if (typeof max !== "bigint" || max <= 0n || max > I128_MAX) throw new RangeError("maxPerPayment must be a whole number of stroops, greater than 0");
+    if (!contracts.maxPaymentPolicy) throw new Error("maxPerPayment needs the max-payment policy contract (HalyardContracts.maxPaymentPolicy)");
+    entries.push([contracts.maxPaymentPolicy, xdr.ScVal.scvMap([field("max_payment", nativeToScVal(max, { type: "i128" }))])]);
+  }
+  entries.sort(([a], [b]) => compareBytes(StrKey.decodeContract(a), StrKey.decodeContract(b)));
+  return xdr.ScVal.scvMap(entries.map(([k, v]) => new xdr.ScMapEntry({ key: Address.fromString(k).toScVal(), val: v })));
+}
 
 export class HalyardClient {
   /**
@@ -161,6 +199,7 @@ export class HalyardClient {
   async addAgentRule(owner: DigestSigner, payer: Keypair, p: AgentRuleParams): Promise<{ outcome: TxOutcome; ruleId: number | null }> {
     if (p.agentPublicKey.length !== 32) throw new TypeError("agent public key must be 32 bytes");
     const validUntil = p.validUntil ?? null;
+    const policies = agentPolicyMap(this.contracts, p); // validates maxPerPayment before anything is signed
     if (validUntil !== null && (!Number.isInteger(validUntil) || validUntil < 1 || validUntil > 0xffff_ffff)) {
       throw new RangeError("validUntil must be a ledger sequence (u32)");
     }
@@ -169,7 +208,7 @@ export class HalyardClient {
       xdr.ScVal.scvString(p.name ?? "agent"),
       validUntil === null ? xdr.ScVal.scvVoid() : xdr.ScVal.scvU32(validUntil),
       xdr.ScVal.scvVec([externalSigner(this.contracts.ed25519Verifier, p.agentPublicKey)]),
-      this.agentPolicies(p),
+      policies,
     ];
     const outcome = await this.submit(payer, this.accountCall("add_context_rule", args), this.ownerAuth(owner));
     let ruleId: number | null = null;
@@ -257,6 +296,24 @@ export class HalyardClient {
     };
   }
 
+  /**
+   * Per-payment cap of a rule (max-payment policy), or null if the rule has none (or no max-payment
+   * policy is configured).
+   */
+  async maxPayment(ruleId: number): Promise<bigint | null> {
+    if (!this.contracts.maxPaymentPolicy) return null;
+    try {
+      const v = await this.chain.view(this.viewSource, this.contracts.maxPaymentPolicy, "get_max_payment", [
+        xdr.ScVal.scvU32(ruleId),
+        Address.fromString(this.account).toScVal(),
+      ]);
+      return BigInt(scValToNative(v) as bigint);
+    } catch (e) {
+      if (e instanceof SimulationError && e.contractCodes.includes(MAX_PAYMENT_NOT_INSTALLED)) return null;
+      throw e;
+    }
+  }
+
   /** Recipients stored by the allowlist policy for a rule. */
   async allowlist(ruleId: number): Promise<{ token: string; recipients: string[] }> {
     const v = await this.chain.view(this.viewSource, this.contracts.allowlistPolicy, "get_allowlist", [
@@ -318,24 +375,6 @@ export class HalyardClient {
 
   private accountCall(fn: string, args: xdr.ScVal[]): OpFactory {
     return (auth) => Operation.invokeContractFunction({ contract: this.account, function: fn, args, auth });
-  }
-
-  /** Policies map for add_context_rule, keys sorted the way Soroban maps require. */
-  private agentPolicies(p: AgentRuleParams): xdr.ScVal {
-    const spending = xdr.ScVal.scvMap([
-      field("period_ledgers", xdr.ScVal.scvU32(p.periodLedgers)),
-      field("spending_limit", nativeToScVal(p.limit, { type: "i128" })),
-    ]);
-    const allowlist = xdr.ScVal.scvMap([
-      field("recipients", xdr.ScVal.scvVec(p.recipients.map((r) => Address.fromString(r).toScVal()))),
-      field("token", Address.fromString(this.contracts.token).toScVal()),
-    ]);
-    const entries: [string, xdr.ScVal][] = [
-      [this.contracts.spendingLimitPolicy, spending],
-      [this.contracts.allowlistPolicy, allowlist],
-    ];
-    entries.sort(([a], [b]) => compareBytes(StrKey.decodeContract(a), StrKey.decodeContract(b)));
-    return xdr.ScVal.scvMap(entries.map(([k, v]) => new xdr.ScMapEntry({ key: Address.fromString(k).toScVal(), val: v })));
   }
 
   /**

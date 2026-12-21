@@ -6,6 +6,8 @@ import { isTransferRecipient, MAX_RECIPIENTS, parseRecipients } from "../lib/add
 import { humanError } from "../lib/errors.ts";
 import { formatDuration, formatDurationLong, ledgersToSeconds, minutesToLedgers, parseExpiryHours, SECONDS_PER_LEDGER } from "../lib/ledger.ts";
 import { PROGRESS_TARGET } from "../lib/progress.ts";
+import { config } from "../lib/config.ts";
+import { maxPerPaymentWarning, parseMaxPerPayment } from "../lib/rule-form.ts";
 import { addAgentRule, agentPay, prepareDemo, revokeAgent, vaultStatus, type PayAttempt, type Step, type Vault, type VaultStatus } from "../lib/vault.ts";
 import { AddressLink, ErrorText, StepList, TxLink } from "./ui.tsx";
 
@@ -122,6 +124,7 @@ function RuleCard({ vault, ledger, log, onChange }: { vault: Vault; ledger: numb
   const [limit, setLimit] = useState("50");
   const [minutes, setMinutes] = useState("10");
   const [expiryHours, setExpiryHours] = useState("");
+  const [maxPer, setMaxPer] = useState("");
   const [list, setList] = useState(`${d.a}\n${d.b}`);
   const [steps, setSteps] = useState<Step[]>([]);
   const [busy, setBusy] = useState(false);
@@ -149,17 +152,29 @@ function RuleCard({ vault, ledger, log, onChange }: { vault: Vault; ledger: numb
   } catch {
     limitStroops = null;
   }
+  // undefined = invalid input; null = no cap (blank field).
+  const maxPerStroops = useMemo(() => {
+    try {
+      return parseMaxPerPayment(maxPer);
+    } catch {
+      return undefined;
+    }
+  }, [maxPer]);
+  const capWarning = maxPerPaymentWarning(limitStroops, maxPerStroops ?? null);
+  const capAvailable = config.maxPaymentPolicy !== null;
   const active = vault.ruleId !== null;
-  const invalid = parsed.errors.length > 0 || ledgers === null || limitStroops === null || limitStroops <= 0n || expiryLedgers === undefined;
+  const invalid =
+    parsed.errors.length > 0 || ledgers === null || limitStroops === null || limitStroops <= 0n || expiryLedgers === undefined || maxPerStroops === undefined;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (invalid || ledgers === null || limitStroops === null || expiryLedgers === undefined) return;
+    if (invalid || ledgers === null || limitStroops === null || expiryLedgers === undefined || maxPerStroops === undefined) return;
     setBusy(true);
     setError(null);
     try {
       let last: Step[] = [];
-      const id = await addAgentRule(vault, { limit: limitStroops, periodLedgers: ledgers, recipients: parsed.recipients, expiresInLedgers: expiryLedgers }, (s) => {
+      const form = { limit: limitStroops, periodLedgers: ledgers, recipients: parsed.recipients, expiresInLedgers: expiryLedgers, maxPerPayment: maxPerStroops };
+      const id = await addAgentRule(vault, form, (s) => {
         last = s;
         setSteps(s);
       }, (m) => log(m));
@@ -200,6 +215,29 @@ function RuleCard({ vault, ledger, log, onChange }: { vault: Vault; ledger: numb
               : expiryLedgers === null
                 ? "No expiry: the rule stays until the owner revokes it."
                 : `= ${expiryLedgers} ledgers (≈ ${formatDurationLong(ledgersToSeconds(expiryLedgers))} at ${SECONDS_PER_LEDGER} s per testnet ledger)${ledger === null ? "" : `: valid until about ledger ${ledger + expiryLedgers}`}; the exact ledger is fixed when you sign. After it the vault refuses the agent.`}
+          </p>
+        </div>
+        <div className="field">
+          <label htmlFor="rule-max">Max per payment (XLM, optional)</label>
+          <input
+            id="rule-max"
+            inputMode="decimal"
+            placeholder={capAvailable ? "blank = no cap per payment" : "not available in this build"}
+            value={maxPer}
+            onChange={(e) => setMaxPer(e.target.value)}
+            disabled={active || !capAvailable}
+            aria-describedby="rule-max-help"
+          />
+          <p id="rule-max-help" className={`small ${capWarning || maxPerStroops === undefined ? "bad-text" : "muted"}`} role={capWarning ? "alert" : undefined}>
+            {!capAvailable
+              ? "No max-payment policy is configured, so the rule has the budget and the allowlist only."
+              : maxPerStroops === undefined
+                ? "Enter a positive XLM amount with at most 7 decimals, or leave it blank."
+                : capWarning
+                  ? capWarning
+                  : maxPerStroops === null
+                    ? "No cap: one payment may use the whole budget left in the window."
+                    : `Each single payment may be at most ${formatXlm(maxPerStroops)} XLM (Halyard max-payment policy, checked on-chain). One stroop more is refused.`}
           </p>
         </div>
         <div className="field">
@@ -292,6 +330,8 @@ function StatusCard({ vault, status, statusAt, error, onRefresh }: { vault: Vaul
           <dd className="big">{formatXlm(status.balance)} XLM</dd>
           <dt>Remaining budget</dt>
           <dd>{b ? `${formatXlm(b.remaining)} / ${formatXlm(b.limit)} XLM per ${b.periodLedgers} ledgers` : vault.ruleId === null ? "no active agent rule" : "…"}</dd>
+          <dt>Max per payment</dt>
+          <dd>{b ? (status.maxPayment !== null ? `${formatXlm(status.maxPayment)} XLM` : "no cap") : "-"}</dd>
           <dt>Window releases</dt>
           <dd>{b ? reset ?? "nothing spent in the window" : "-"}</dd>
           <dt>Agent rule expires</dt>
@@ -300,7 +340,7 @@ function StatusCard({ vault, status, statusAt, error, onRefresh }: { vault: Vaul
           <dd>
             {status.rules.map((r) => (
               <div key={r.id} className="small">
-                #{r.id} {r.name} · {r.context === "Default" ? "everything (owner, ML-DSA-65)" : "XLM transfers only, 2 policies"}
+                #{r.id} {r.name} · {r.context === "Default" ? "everything (owner, ML-DSA-65)" : `XLM transfers only, ${r.policies.length} ${r.policies.length === 1 ? "policy" : "policies"}`}
                 {ruleExpired(r, status.ledger) && <> <span className="tag bad">expired</span></>}
               </div>
             ))}
@@ -370,6 +410,17 @@ function AgentConsole({ vault, status, log, onChange, onRun }: { vault: Vault; s
         <button onClick={() => run("a", "agent", "Agent pays A 10 XLM", d.a, async () => xlm(10))} disabled={off}>Pay A 10 XLM</button>
         <button onClick={() => run("c", "agent", "Agent pays C 5 XLM (not on the list)", d.c, async () => xlm(5))} disabled={off}>Pay an address not on the list</button>
         <button onClick={() => run("limit", "agent", "Agent pays A more than the budget left", d.a, remaining)} disabled={off}>Exceed the limit</button>
+        {vault.ruleMaxPayment !== null && (
+          <button
+            onClick={() => {
+              const cap = vault.ruleMaxPayment as bigint;
+              void run("cap", "agent", `Agent pays A one stroop more than the cap (${formatXlm(cap + 1n)} XLM)`, d.a, async () => cap + 1n);
+            }}
+            disabled={off}
+          >
+            Exceed the per-payment cap
+          </button>
+        )}
         <button className="danger" onClick={() => run("drain", "attacker", "Stolen agent key: drain the vault to the attacker", d.attacker.publicKey(), balance)} disabled={off}>
           <Skull size={16} aria-hidden /> Stolen key: drain everything
         </button>

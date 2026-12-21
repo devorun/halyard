@@ -1,0 +1,293 @@
+{
+  "runId": "max-payment-2026-12-21T21-49-18Z",
+  "kind": "max-payment demo: npm run demo:max-payment",
+  "network": "testnet",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "startedAt": "2026-12-21T21:49:18.277Z",
+  "finishedAt": "2026-12-21T21:50:13.726Z",
+  "description": "A new vault on the shared contracts. Its agent rule has three policies: OpenZeppelin spending limit, Halyard allowlist and the Halyard max-payment policy (a cap on each single payment). Rejected payments were signed by the agent and submitted anyway, so the chain refused them (FAILED).",
+  "vault": "CCASSHWSQN53E5GDKEC6FQ7QO6YPKZMW327TQRBBLOTBGC2V2EAJ6Y5F",
+  "ruleId": 1,
+  "maxPaymentPolicy": {
+    "contract": "CAITSKDTFMQKU3H5IQ5ZMQKZS5FAGXMGUN6TKAPA4T6HZ6TH3UEERKZX",
+    "wasmHash": "2bc7b13b69bfabb5474c7ea3d0898bd5238ee1c8a4d49183ef4149e450f2990d",
+    "deployedInThisRun": true
+  },
+  "contracts": {
+    "mldsaVerifier": "CAM3WAGHLTZ7PGJA26VUN3BAXZ5CHFCLNMB65HZDB6CU7NJK6RDKLVHV",
+    "ed25519Verifier": "CAJ3M6BYG7BN5J2RRGRNYNOI72S4DGBX7FOJS7ELMSQXYQXVKNJAR4HL",
+    "spendingLimitPolicy": "CDE2GYP4ZM3DS2IYUTGB6Q4GEXSFRSOLC2SEJ6SDTU5BRVYMTCJETU5R",
+    "allowlistPolicy": "CCXBRDZTPWH6IFKRSPOEJFPLYNTGYLYNLK4BPJVMECHRBNCS4ZKVMPFX",
+    "maxPaymentPolicy": "CAITSKDTFMQKU3H5IQ5ZMQKZS5FAGXMGUN6TKAPA4T6HZ6TH3UEERKZX",
+    "account": "CCASSHWSQN53E5GDKEC6FQ7QO6YPKZMW327TQRBBLOTBGC2V2EAJ6Y5F",
+    "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+  },
+  "wasm": {
+    "maxPaymentPolicy": {
+      "hash": "2bc7b13b69bfabb5474c7ea3d0898bd5238ee1c8a4d49183ef4149e450f2990d",
+      "bytes": 13385
+    }
+  },
+  "addresses": {
+    "ownerFeePayer": "GDR35WO3Z7U7S34RTBIP5Y4SZFJ6TVZMDB27VF2ZDKCSBMUNP5SFD2SP",
+    "agentFeePayer": "GDP53ORPUDG3VSJ2TQG3VRNENIUDNDJNMDPUJD5NQUQ2RUWACHUDURKV",
+    "agentPublicKey": "GCPHTOYNMFGMWNGUOGJPF26CSB2CYZPHJHVKRNN6H66GH7LBE4TMDTCW",
+    "recipientA": "GDUCCPGKJZN3KKGE2WAZSV5K5OVMNHNCUTLILIBRNWNKLOGGVDCX54KH",
+    "recipientB": "GAVBKKDRR3PHG23YAWJ2ULLPAJPNPPWW4CORVMDSBNZEZV4YWN7A6IS3",
+    "recipientC": "GDAOS55EYLJKALAXC3DKJQOYZABP7MP3LYSBMDXVKLQWEVA56YI77ESX"
+  },
+  "agentRule": {
+    "limitXlm": "100",
+    "periodLedgers": 17280,
+    "maxPerPaymentXlm": "10",
+    "maxPerPaymentStroops": "100000000",
+    "recipients": [
+      "GDUCCPGKJZN3KKGE2WAZSV5K5OVMNHNCUTLILIBRNWNKLOGGVDCX54KH",
+      "GAVBKKDRR3PHG23YAWJ2ULLPAJPNPPWW4CORVMDSBNZEZV4YWN7A6IS3"
+    ],
+    "policies": [
+      "CAITSKDTFMQKU3H5IQ5ZMQKZS5FAGXMGUN6TKAPA4T6HZ6TH3UEERKZX",
+      "CCXBRDZTPWH6IFKRSPOEJFPLYNTGYLYNLK4BPJVMECHRBNCS4ZKVMPFX",
+      "CDE2GYP4ZM3DS2IYUTGB6Q4GEXSFRSOLC2SEJ6SDTU5BRVYMTCJETU5R"
+    ]
+  },
+  "scenarios": [
+    {
+      "n": 1,
+      "name": "Below the cap: A 4 XLM",
+      "expected": "✅",
+      "to": "GDUCCPGKJZN3KKGE2WAZSV5K5OVMNHNCUTLILIBRNWNKLOGGVDCX54KH",
+      "amountStroops": "40000000",
+      "amountXlm": "4",
+      "expectedErrorCode": null,
+      "txHash": "fa849878702c1b1308bda33294ce777d139e21746aa174a30e428721da18b31f"
+    },
+    {
+      "n": 2,
+      "name": "Exactly the cap: B 10 XLM",
+      "expected": "✅",
+      "to": "GAVBKKDRR3PHG23YAWJ2ULLPAJPNPPWW4CORVMDSBNZEZV4YWN7A6IS3",
+      "amountStroops": "100000000",
+      "amountXlm": "10",
+      "expectedErrorCode": null,
+      "txHash": "f3e5e6cffc52a1e05c74e69674b78fd5fd35d98310248738a72947893d8a3f87"
+    },
+    {
+      "n": 3,
+      "name": "One stroop over the cap: A 10.0000001 XLM",
+      "expected": "❌",
+      "to": "GDUCCPGKJZN3KKGE2WAZSV5K5OVMNHNCUTLILIBRNWNKLOGGVDCX54KH",
+      "amountStroops": "100000001",
+      "amountXlm": "10.0000001",
+      "expectedErrorCode": 111,
+      "txHash": "319b1e4ce03c1de135ed7c290e58455b77d3ba7d54305e15324b9d1c00718195"
+    },
+    {
+      "n": 4,
+      "name": "Recipient not on the allowlist: C 5 XLM (below the cap)",
+      "expected": "❌",
+      "to": "GDAOS55EYLJKALAXC3DKJQOYZABP7MP3LYSBMDXVKLQWEVA56YI77ESX",
+      "amountStroops": "50000000",
+      "amountXlm": "5",
+      "expectedErrorCode": 15,
+      "txHash": "039112dcae9f4a495b8ed88f8f6d31448409a9d556f9b42043c99f6a7c7661bd"
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "phase": "setup",
+      "step": "Friendbot funds the owner's fee payer",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "b539c002ae6cc93455255cc4828136187b320b6fb664be919be0f243dca70522",
+      "ledger": 6373221,
+      "time": "2026-12-21T21:49:22.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "feeChargedStroops": "100",
+      "link": "https://stellar.expert/explorer/testnet/tx/b539c002ae6cc93455255cc4828136187b320b6fb664be919be0f243dca70522"
+    },
+    {
+      "n": 2,
+      "phase": "setup",
+      "step": "Friendbot funds the agent's fee payer",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "37e532f09f2a75b263f1b443bce274c3e462c41f84fef062e7ec79818daddd71",
+      "ledger": 6373221,
+      "time": "2026-12-21T21:49:22.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "feeChargedStroops": "100",
+      "link": "https://stellar.expert/explorer/testnet/tx/37e532f09f2a75b263f1b443bce274c3e462c41f84fef062e7ec79818daddd71"
+    },
+    {
+      "n": 3,
+      "phase": "setup",
+      "step": "Create recipients A, B (allowlisted) and C (not allowlisted)",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "dde6c334d67d1ba59bfd09f4d4563ea95c62437ec9a6bc4850b7066b97e83c56",
+      "ledger": 6373222,
+      "time": "2026-12-21T21:49:27.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "feeChargedStroops": "300",
+      "link": "https://stellar.expert/explorer/testnet/tx/dde6c334d67d1ba59bfd09f4d4563ea95c62437ec9a6bc4850b7066b97e83c56"
+    },
+    {
+      "n": 4,
+      "phase": "setup",
+      "step": "Upload the max-payment policy wasm (13385 bytes)",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "d89fe693ccc5b0183644aa9144121116ef6ae14006dd20547bd8b84edf9f0813",
+      "ledger": 6373223,
+      "time": "2026-12-21T21:49:32.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "feeChargedStroops": "34367",
+      "link": "https://stellar.expert/explorer/testnet/tx/d89fe693ccc5b0183644aa9144121116ef6ae14006dd20547bd8b84edf9f0813"
+    },
+    {
+      "n": 5,
+      "phase": "setup",
+      "step": "Deploy the max-payment policy (shared, no constructor, no admin)",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "704402b734367f1e9bbdacec7e743edb03d41e1884654786e6dc0154b5aedb14",
+      "ledger": 6373224,
+      "time": "2026-12-21T21:49:37.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "feeChargedStroops": "100214",
+      "link": "https://stellar.expert/explorer/testnet/tx/704402b734367f1e9bbdacec7e743edb03d41e1884654786e6dc0154b5aedb14"
+    },
+    {
+      "n": 6,
+      "phase": "setup",
+      "step": "Deploy the demo vault (shared account wasm, ML-DSA-65 owner)",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "3076608c6f056bcb06794b90d38b85cf38c1ab14a611e0195f9a734e93ddeb84",
+      "ledger": 6373225,
+      "time": "2026-12-21T21:49:42.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "feeChargedStroops": "837592",
+      "link": "https://stellar.expert/explorer/testnet/tx/3076608c6f056bcb06794b90d38b85cf38c1ab14a611e0195f9a734e93ddeb84"
+    },
+    {
+      "n": 7,
+      "phase": "setup",
+      "step": "Move 200 XLM into the vault",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "2eae2ddebef0c6588723c9f26a1208981b93ae6cc5204a7526d555c4928a0ac0",
+      "ledger": 6373226,
+      "time": "2026-12-21T21:49:47.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "feeChargedStroops": "888551",
+      "link": "https://stellar.expert/explorer/testnet/tx/2eae2ddebef0c6588723c9f26a1208981b93ae6cc5204a7526d555c4928a0ac0"
+    },
+    {
+      "n": 8,
+      "phase": "setup",
+      "step": "Owner adds the agent rule (ML-DSA-65): 100 XLM per 17280 ledgers, at most 10 XLM per payment, recipients A and B",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "989942d0a0f4633b3a68cc8eefff49db382ed4af16bee406da028e2bc4c495a8",
+      "ledger": 6373227,
+      "time": "2026-12-21T21:49:52.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "feeChargedStroops": "5492086",
+      "link": "https://stellar.expert/explorer/testnet/tx/989942d0a0f4633b3a68cc8eefff49db382ed4af16bee406da028e2bc4c495a8"
+    },
+    {
+      "n": 9,
+      "phase": "payment",
+      "step": "1. Below the cap: A 4 XLM",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "fa849878702c1b1308bda33294ce777d139e21746aa174a30e428721da18b31f",
+      "ledger": 6373228,
+      "time": "2026-12-21T21:49:57.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "feeChargedStroops": "4850250",
+      "link": "https://stellar.expert/explorer/testnet/tx/fa849878702c1b1308bda33294ce777d139e21746aa174a30e428721da18b31f"
+    },
+    {
+      "n": 10,
+      "phase": "payment",
+      "step": "2. Exactly the cap: B 10 XLM",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "f3e5e6cffc52a1e05c74e69674b78fd5fd35d98310248738a72947893d8a3f87",
+      "ledger": 6373229,
+      "time": "2026-12-21T21:50:02.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "feeChargedStroops": "331842",
+      "link": "https://stellar.expert/explorer/testnet/tx/f3e5e6cffc52a1e05c74e69674b78fd5fd35d98310248738a72947893d8a3f87"
+    },
+    {
+      "n": 11,
+      "phase": "payment",
+      "step": "3. One stroop over the cap: A 10.0000001 XLM",
+      "expected": "❌",
+      "matches": true,
+      "txHash": "319b1e4ce03c1de135ed7c290e58455b77d3ba7d54305e15324b9d1c00718195",
+      "ledger": 6373230,
+      "time": "2026-12-21T21:50:07.000Z",
+      "status": "FAILED",
+      "expectedErrorCode": 111,
+      "errorCodes": [
+        111
+      ],
+      "feeChargedStroops": "16962",
+      "link": "https://stellar.expert/explorer/testnet/tx/319b1e4ce03c1de135ed7c290e58455b77d3ba7d54305e15324b9d1c00718195"
+    },
+    {
+      "n": 12,
+      "phase": "payment",
+      "step": "4. Recipient not on the allowlist: C 5 XLM (below the cap)",
+      "expected": "❌",
+      "matches": true,
+      "txHash": "039112dcae9f4a495b8ed88f8f6d31448409a9d556f9b42043c99f6a7c7661bd",
+      "ledger": 6373231,
+      "time": "2026-12-21T21:50:12.000Z",
+      "status": "FAILED",
+      "expectedErrorCode": 15,
+      "errorCodes": [
+        15
+      ],
+      "feeChargedStroops": "19079",
+      "link": "https://stellar.expert/explorer/testnet/tx/039112dcae9f4a495b8ed88f8f6d31448409a9d556f9b42043c99f6a7c7661bd"
+    }
+  ],
+  "budgetAfter": {
+    "spentXlm": "14",
+    "remainingXlm": "86",
+    "atLedger": 6373231
+  },
+  "balancesXlm": {
+    "vault": "186",
+    "recipientA": "9",
+    "recipientB": "15",
+    "recipientC": "5"
+  }
+}

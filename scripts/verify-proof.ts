@@ -10,11 +10,13 @@
 // is still active: the spending limit policy still holds its data (it is removed with the rule).
 // The x402 demo (docs/proof/x402-<date>.json) gets its own checks: the settlement moved exactly the price from the
 // vault to payTo and was sent and paid by the facilitator, and the two refused scenarios settled nothing.
+// The max-payment demo (docs/proof/max-payment-<date>.json) uses the generic step checks (❌ = FAILED with code 111 or
+// 15 via the RPC), plus: the policy contract still runs the recorded wasm hash, and the scenarios match the steps.
 //
-//   npm run proof:verify                         # latest.json, the newest showcase-<date>.json and x402-<date>.json
+//   npm run proof:verify                         # latest.json, the newest showcase-, x402- and max-payment-<date>.json
 //   npm run proof:verify -- docs/proof/<file>.json
 import { readFileSync, readdirSync } from "node:fs";
-import { rpc } from "@stellar/stellar-sdk";
+import { Address, rpc, xdr } from "@stellar/stellar-sdk";
 import { testnetConfig } from "../packages/client/src/network.ts";
 import { errorsFromEvents } from "../packages/client/src/tx.ts";
 import { budgetAt, spendingData, stroopsToXlm } from "../app/src/lib/live.ts";
@@ -59,7 +61,7 @@ interface X402Proof extends ProofFile {
 
 const newest = (kind: string) =>
   readdirSync("docs/proof").filter((f) => new RegExp(`^${kind}-\\d{4}-\\d{2}-\\d{2}\\.json$`).test(f)).sort().slice(-1).map((f) => `docs/proof/${f}`);
-const files = process.argv[2] ? [process.argv[2]] : ["docs/proof/latest.json", ...newest("showcase"), ...newest("x402")];
+const files = process.argv[2] ? [process.argv[2]] : ["docs/proof/latest.json", ...newest("showcase"), ...newest("x402"), ...newest("max-payment")];
 const cfg = testnetConfig();
 const server = new rpc.Server(cfg.rpcUrl);
 
@@ -116,6 +118,55 @@ async function verifyX402(p: X402Proof): Promise<number> {
   const acct = await horizon<{ balances: { asset_type: string; balance: string }[] }>(`accounts/${p.addresses.otherSeller}`);
   const balance = acct?.balances.find((b) => b.asset_type === "native")?.balance;
   check(`the payTo that is not on the allowlist still holds ${p.balancesXlm.otherSeller} XLM`, balance !== undefined && Number(balance) === Number(p.balancesXlm.otherSeller));
+  return bad;
+}
+
+/** docs/proof/max-payment-<date>.json, the part checked here. */
+interface MaxPaymentProof extends ProofFile {
+  maxPaymentPolicy: { contract: string; wasmHash: string };
+  agentRule: { maxPerPaymentStroops: string; policies: string[] };
+  scenarios: { n: number; expected: "✅" | "❌"; amountStroops: string; expectedErrorCode: number | null; txHash: string }[];
+}
+
+/** The wasm hash a contract instance runs, or null if the instance is not on the ledger. */
+async function wasmHashOf(contract: string): Promise<string | null> {
+  const key = xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({
+      contract: Address.fromString(contract).toScAddress(),
+      key: xdr.ScVal.scvLedgerKeyContractInstance(),
+      durability: xdr.ContractDataDurability.persistent,
+    }),
+  );
+  const v = (await server.getLedgerEntries(key)).entries[0]?.val;
+  if (!v || v.type !== "contractData" || v.contractData.val.type !== "scvContractInstance") return null;
+  const exe = v.contractData.val.instance.executable;
+  return exe.type === "contractExecutableWasm" ? Buffer.from(exe.wasmHash.value).toString("hex") : null;
+}
+
+/** Checks a max-payment demo record beyond the generic step checks; returns the number of failed checks. */
+async function verifyMaxPayment(p: MaxPaymentProof): Promise<number> {
+  let bad = 0;
+  const check = (what: string, ok: boolean) => {
+    if (!ok) bad++;
+    console.log(`max-payment: ${what}: ${ok ? "yes" : "NO"}`);
+  };
+  const onchain = await wasmHashOf(p.maxPaymentPolicy.contract);
+  check(`policy ${p.maxPaymentPolicy.contract} runs wasm ${p.maxPaymentPolicy.wasmHash}`, onchain === p.maxPaymentPolicy.wasmHash);
+  check("the agent rule had the three policies", p.agentRule.policies.length === 3 && p.agentRule.policies.includes(p.maxPaymentPolicy.contract));
+  const cap = BigInt(p.agentRule.maxPerPaymentStroops);
+  const s = p.scenarios;
+  check(
+    "scenarios: below ✅, exactly the cap ✅, one stroop over ❌ 111, unlisted ❌ 15",
+    s.length === 4 &&
+      s.map((x) => x.expected).join("") === "✅✅❌❌" &&
+      BigInt(s[0].amountStroops) < cap &&
+      BigInt(s[1].amountStroops) === cap &&
+      BigInt(s[2].amountStroops) === cap + 1n &&
+      s[2].expectedErrorCode === 111 &&
+      BigInt(s[3].amountStroops) <= cap &&
+      s[3].expectedErrorCode === 15,
+  );
+  check("every scenario is a recorded step with the same expectation", s.every((x) => p.steps.some((st) => st.txHash === x.txHash && st.expected === x.expected)));
   return bad;
 }
 
@@ -176,6 +227,7 @@ async function verify(file: string): Promise<number> {
     }
   }
   if (proof.kind?.startsWith("x402 demo")) bad += await verifyX402(proof as X402Proof);
+  if (proof.kind?.startsWith("max-payment demo")) bad += await verifyMaxPayment(proof as MaxPaymentProof);
   return bad;
 }
 

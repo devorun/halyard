@@ -8,6 +8,7 @@ interface ImportMetaEnv {
   readonly VITE_ED25519_VERIFIER?: string;
   readonly VITE_SPENDING_LIMIT_POLICY?: string;
   readonly VITE_ALLOWLIST_POLICY?: string;
+  readonly VITE_MAX_PAYMENT_POLICY?: string;
   readonly VITE_ACCOUNT_WASM_HASH?: string;
 }
 

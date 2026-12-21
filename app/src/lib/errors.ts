@@ -9,6 +9,8 @@ export interface CodeInfo {
 
 export const CONTRACT_ERRORS: Record<number, CodeInfo> = {
   3221: { code: 3221, title: "Spending limit exceeded", detail: "The amount is more than the budget left in the current window (OpenZeppelin spending limit policy)." },
+  111: { code: 111, title: "Above the per-payment cap", detail: "A single payment may not be larger than the cap the owner set on the rule (Halyard max-payment policy)." },
+  110: { code: 110, title: "Invalid amount", detail: "The max-payment policy accepts only positive amounts (Halyard max-payment policy)." },
   15: { code: 15, title: "Recipient not on the allowlist", detail: "The agent may only pay the recipients the owner listed (Halyard allowlist policy)." },
   13: { code: 13, title: "Muxed or invalid recipient", detail: "Muxed M / W addresses are refused so the allowlist cannot be bypassed (Halyard allowlist policy)." },
   3000: { code: 3000, title: "No such rule: agent revoked", detail: "The agent's rule no longer exists on the account (OpenZeppelin smart account)." },
@@ -23,7 +25,11 @@ export interface PaymentContext {
   readonly overLimit: boolean;
   /** The agent rule's valid_until ledger has passed. */
   readonly expired?: boolean;
+  /** The amount is above the rule's per-payment cap (max-payment policy). */
+  readonly overMax?: boolean;
 }
+
+const POLICY_NAMES: Record<number, string> = { 3221: "limit", 15: "allowlist", 111: "per-payment cap" };
 
 export const RULE_EXPIRED: CodeInfo = {
   code: 3002,
@@ -32,20 +38,25 @@ export const RULE_EXPIRED: CodeInfo = {
 };
 
 /**
- * Human-readable reason for a rejected agent payment. When both policies would refuse the payment,
- * which one reports first depends on policy order, so the message names both.
+ * Human-readable reason for a rejected agent payment. When more than one policy would refuse the payment,
+ * which one reports first depends on policy order, so the message names all of them.
  */
 export function describeRejection(codes: readonly number[], ctx?: PaymentContext): CodeInfo {
-  const policyCode = codes.find((c) => c === 3221 || c === 15);
-  if (policyCode !== undefined && ctx?.notListed && ctx.overLimit) {
+  const policyCode = codes.find((c) => c === 3221 || c === 15 || c === 111);
+  const refusing = [ctx?.overLimit && 3221, ctx?.notListed && 15, ctx?.overMax && 111].filter((c): c is number => typeof c === "number");
+  if (policyCode !== undefined && refusing.length > 1) {
+    const names = refusing.map((c) => POLICY_NAMES[c]);
+    const list = names.length === 2 ? `${names[0]} or ${names[1]}` : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
+    const p = refusing.map((c) => (c === 3221 ? "the spending limit" : c === 15 ? "the allowlist" : "the per-payment cap"));
+    const who = p.length === 2 ? `Both ${p[0]} and ${p[1]} refuse` : `${p[0][0].toUpperCase()}${p[0].slice(1)}, ${p[1]} and ${p[2]} all refuse`;
     return {
       code: policyCode,
-      title: "Rejected by a policy (limit or allowlist)",
-      detail: `Both the spending limit and the allowlist refuse this payment; the first policy to run reported ${policyCode} (${CONTRACT_ERRORS[policyCode].title.toLowerCase()}).`,
+      title: `Rejected by a policy (${list})`,
+      detail: `${who} this payment; the first policy to run reported ${policyCode} (${CONTRACT_ERRORS[policyCode].title.toLowerCase()}).`,
     };
   }
   if (ctx?.expired && codes.includes(3002)) return RULE_EXPIRED;
-  for (const c of [3000, 13, 15, 3221, 3223, 3002]) {
+  for (const c of [3000, 13, 15, 111, 110, 3221, 3223, 3002]) {
     if (codes.includes(c)) return CONTRACT_ERRORS[c];
   }
   if (codes.length) return { code: codes[0], title: `Contract error ${codes[0]}`, detail: "The account rejected the call." };

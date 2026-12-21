@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { panelConfig, REFERENCE } from "./config.ts";
+import { MAX_PAYMENT, panelConfig, REFERENCE } from "./config.ts";
 
 const root = new URL("../../../", import.meta.url);
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
@@ -15,6 +15,18 @@ describe("public config", () => {
     expect(c.network.passphrase).toBe(file.network.passphrase);
     expect(c.mldsaVerifier).toBe(file.reference.mldsaVerifier);
     expect(c.accountWasmHash).toBe(file.reference.accountWasmHash);
+    expect(c.maxPaymentPolicy).toBe(file.maxPayment?.policy ?? null);
+  });
+
+  test("config/testnet.json maxPayment matches the newest docs/proof/max-payment-<date>.json", () => {
+    const dir = new URL("docs/proof/", root);
+    const newest = readdirSync(dir).filter((f) => /^max-payment-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().at(-1);
+    if (!newest) {
+      expect(MAX_PAYMENT).toBeNull();
+      return;
+    }
+    const run = read(`docs/proof/${newest}`);
+    expect(MAX_PAYMENT).toMatchObject({ policy: run.maxPaymentPolicy.contract, wasmHash: run.maxPaymentPolicy.wasmHash, proof: `docs/proof/${newest}` });
   });
 
   test("empty VITE_ values fall back, non-empty ones override", () => {
