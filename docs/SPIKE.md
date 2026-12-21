@@ -385,3 +385,55 @@ table are in the README; `npm run proof:verify` re-checks every hash against Hor
 
 The three runs on 2026-12-14 (`docs/proof/`) all passed 26/26, and every hash was checked again on Horizon
 (`npm run proof:verify`): `successful` is true for each ✅ step and false for each ❌ step.
+
+## 12. Wallet connection for the migration: Stellar Wallets Kit (2026-12-21)
+
+Goal: an optional "Migrate from my wallet (testnet)" path, next to the panel's temporary account (still the
+default). Checked in the published npm packages and the repository, not only in the docs.
+
+### 12.1 Version and licence
+
+| | Finding |
+|---|---|
+| Repository | https://github.com/Creit-Tech/Stellar-Wallets-Kit, MIT ("Copyright (c) 2023 Creit Technologies LLP") |
+| Stable version | **`@creit.tech/stellar-wallets-kit` 2.8.0** (npm `latest`, MIT) → used, pinned exactly |
+| Next version | 3.0.0-beta.1 (2026-12-11, GitHub "prerelease"), new names `@stellar-wallets-kit/{kit,core,modules}`. stellarwalletskit.dev already documents V3. Not used: ten days old and a beta |
+| Stellar SDK | `^17.0.0`: resolves to the one 17.5.0 copy we already have |
+
+The kit is MIT, but it depends on the SDKs of every wallet it supports. A plain install adds 406 packages and
+29 `npm audit` findings, including packages we do not want in this MIT repository's install:
+`@lobstrco/signer-extension-api` (GPL-3.0), `rpc-websockets` (LGPL-3.0) and `@reown/*` / `@walletconnect/*`
+("SEE LICENSE IN LICENSE.md"). None of them is needed by the modules we use. So npm `overrides` point the unused
+wallet SDKs, and the theme library of the kit's own modal, at an empty local package (`config/npm-stub/`), and
+`semver` (a dependency of `@stellar/freighter-api`) at a patched version. With that, `npm audit` is back to 0.
+
+### 12.2 Modules
+
+Rules: browser extensions only (no popup, iframe or WalletConnect), and the module must report the wallet's
+network, because the panel refuses anything that is not testnet.
+
+| Module (2.8.0) | How it connects | Reports network | Used |
+|---|---|---|---|
+| `varial` (formerly Freighter; `./modules/freighter` is a deprecated alias) | extension, `window.postMessage` through `@stellar/freighter-api` 6.0.0 (Apache-2.0) | yes | ✅ |
+| `fordefi` | extension, same message protocol | yes | ✅ |
+| `klever` | extension, `window.kleverWallet.stellar` | yes | ✅ |
+| `bitget` | extension, `window.bitkeep.stellar` | yes | ✅ |
+| `hana`, `onekey`, `rabet` | extension | **no** (`getNetwork` rejects) | no |
+| `lobstr` | extension, but through a GPL-3.0 package | not checked | no |
+| `xbull` | `@creit.tech/xbull-wallet-connect` bridge; reports itself available even with no extension | no | no |
+| `albedo`, `ghostsig` | popup | – | no |
+| `wallet-connect`, `trezor`, `ledger`, `hotwallet` | WalletConnect, popup / iframe, USB, vendor SDK | – | no |
+| `scopuly`, `cactuslink`, `dcent`, `metamask` | injected provider, partly mobile or custody apps | – | no, kept small |
+
+`@stellar/freighter-api` is marked deprecated on npm in favour of `@stellar/varial-sdk` ("Bug fixes continue for
+now"); kit 2.8.0 still uses it, and the Varial extension answers the same messages.
+
+### 12.3 CSP: no change
+
+- The four modules make **no network request**: they talk to the extension inside the page. The panel builds,
+  simulates and submits the transaction itself through the testnet RPC that is already in `connect-src`.
+- The kit's own modal is **not used**. It loads wallet icons from `https://stellar.creit.tech` (a new `img-src`
+  origin) and injects its styles through a `<style>` element (`style-src 'self'` has no inline exception). The
+  panel imports the modules directly and draws its own list.
+- The modules import the kit's `state/values.js`, which *reads* four localStorage keys of the kit at load. The code
+  that writes them (`state/effects.js`) is not imported, so nothing is stored.
