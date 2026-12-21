@@ -254,7 +254,57 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
     window for error codes (reported as not checked, not a failure), the slow first `cargo test`, and `npm run preview`
     on WSL with `virtioproxy` networking (every port "in use" here; use the live site or a 127.0.0.1 static server).
 
+- **P1 part 1: max per payment** (2026-12-22, closes the "tx-max" gap of "How Halyard compares"; README not updated yet,
+  that is part E). Existing contracts, shared contracts, showcase vault and the older `docs/proof/` files untouched.
+  - A `fd53fd6` `contracts/max-payment-policy` (`halyard-max-payment-policy`, our own code, stellar-accounts 0.8.0 `Policy`):
+    install param `max_payment` (i128 > 0), storage `MaxPayment(account, rule id)`, TTL 30 days like the allowlist,
+    uninstall removes it. `enforce`: every rule signer authenticated, rule is `CallContract(x)` and the context calls `x`,
+    function exactly `transfer`, 3 args, `from` = the account, `0 < amount <= cap`; anything undecodable is refused. It does
+    not look at `to` (allowlist's job). No event on enforce (cheaper; x402 verifiers check every event). Error codes 101–111
+    (111 MaxPaymentExceeded, 110 InvalidAmount), apart from the allowlist's 1–15. Tests: 25 unit + 12 through the real
+    `__check_auth` (`account/tests/max_payment.rs`). cargo test 5+14+12+2+27+25 and 11+1, clippy clean.
+    **Old wasm hashes unchanged** (clean rebuild in a separate copy, `stellar contract build`): account `e5eefebe…`,
+    allowlist `0ecca6fa…`, Ed25519 `18628e7b…`, spending limit `dbfa57bb…` (= `latest.json`). New policy wasm `2bc7b13b…`
+    (13,385 bytes).
+  - B `b4a8104`: policy deployed on testnet **`CAITSKDTFMQKU3H5IQ5ZMQKZS5FAGXMGUN6TKAPA4T6HZ6TH3UEERKZX`**; `config/testnet.json`
+    `maxPayment` section from the newest `docs/proof/max-payment-<date>.json` (`config:gen` / `config:check`, Vitest guard).
+    Client: `AgentRuleParams.maxPerPayment` (optional, stroops), `agentPolicyMap` (without a cap byte-for-byte the old map,
+    tested), `HalyardClient.maxPayment(ruleId)`. Panel: optional "Max per payment (XLM)" field (warning when above the budget),
+    status card "Max per payment" + policy count, "Exceed the per-payment cap" button, codes 111 / 110 in errors.ts
+    (messages name every policy that would refuse). `VITE_MAX_PAYMENT_POLICY` optional override.
+    `npm run demo:max-payment` (`scripts/max-payment-demo.ts`; deploys the policy only when config has none, otherwise checks
+    its on-chain wasm hash; refuses to overwrite a proof file; keys in `.secrets/max-payment/`). Run 2026-12-21T21:49Z UTC
+    (file date is UTC), proof `docs/proof/max-payment-2026-12-21.json`, 12/12 on Horizon:
+
+    | # | Scenario | Result | Tx |
+    |---|---|---|---|
+    | 4–5 | Upload + deploy the policy | ✅ | `d89fe693…f0813`, `704402b7…edb14` |
+    | 8 | Owner adds rule 1: 100 XLM / 17,280 ledgers, cap 10 XLM, A + B | ✅ | `989942d0…495a8` |
+    | 9 | A 4 XLM (below the cap) | ✅ | `fa849878…8b31f` |
+    | 10 | B 10 XLM (exactly the cap) | ✅ | `f3e5e6cf…f3f87` |
+    | 11 | A 10.0000001 XLM (one stroop over) | ❌ FAILED 111 | `319b1e4c…18195` |
+    | 12 | C 5 XLM (not listed, below the cap) | ❌ FAILED 15 | `039112dc…661bd` |
+
+    Vault `CCASSHWS…J6Y5F`. `proof:verify` without an argument now also checks the newest max-payment file (+ the policy's
+    on-chain wasm hash). `ttl:extend` covers the policy's instance and code. Panel checked on a local 127.0.0.1 build against
+    testnet: cap rule `61c547bc…`, ✅ A 10 `2ec0b585…`, ❌ 111 `0041ff18…` with the readable message; after revoke a rule with a
+    blank cap shows "no cap", 2 policies, and ✅ A 20 `8c2bb547…`. No console errors; production deploy Ready and loads clean.
+  - Checks: cargo test + clippy, typecheck, app:typecheck, vitest 62/62, test:digest 12/12, test:client 8/8, app:build,
+    config:check, proof:verify (latest 26/26, showcase 8/8 + rule active, x402 11/11, max-payment 12/12 + 4), npm audit 0.
+    CI green on both commits. Sizes (gzip): landing JS 102.17 → 102.36 kB (config section), panel 141.78 → 142.85 kB.
+  - First demo attempt stopped at `add_context_rule` with OZ 3015 NameTooLong (rule names are at most 20 bytes); its policy
+    deploy (`2ecce6ea…`) is an unused orphan instance on testnet. The rule name is now "max-payment agent".
+
 ## Next steps
+
+- **P1 part 2 (USDC)**, new session: steps C (research: testnet USDC issuer + SAC from Circle / Stellar docs, decimals read
+  on-chain, sources in `docs/SPIKE.md`; Rust test that allowlist + spending limit work unchanged with a USDC-like SAC; how
+  to get test USDC — stop and ask if the faucet needs a login, CAPTCHA or a user step), D (client token choice, trustline
+  check, `npm run demo:usdc`, proof + `proof:verify`; panel only if visitors can get test USDC without friction), E (README
+  table / Security model / limits / How to run incl. `demo:max-payment`, `/proof` tabs for max-payment and USDC, review of
+  the new contract and client changes in `docs/REVIEW.md` as a dated section). Deadline for features: 26 December evening.
+- **TTL of the new policy**: instance and code live only until about ledger 6,494,183 (7 days after deploy).
+  `npm run ttl:extend -- --days 90` extends just those two entries (the rest is already at 90 days); it needs the owner's OK.
 
 - Before judging: `npm run ttl:extend -- --dry-run`; entries live until about 2027-03-22 after the 2026-12-22 run.
 
@@ -285,17 +335,18 @@ npm run config:gen / config:check               # public panel config from docs/
 npm run brand:gen                               # favicon, symbol SVGs, OG / touch-icon HTML from app/src/brand/symbol.ts
 npm run app:test && npm run app:typecheck
 npm run test:digest && npm run test:client && npm run typecheck
-(cd contracts && cargo test)                    # 5 + 14 + 27
+(cd contracts && cargo test)                    # 5 + 14 + 12 + 2 + 27 + 25
 (cd contracts/mldsa-verifier && cargo test)     # 11 + 1
 npm run demo / proof:verify / proof:readme      # demo rewrites latest.json; then config:gen + proof:readme
 npm run demo -- --regression                    # writes only docs/proof/regression-<run id>.json
 npm run showcase:setup                          # only once; a vault already exists (needs --force for a new one)
+npm run demo:max-payment                        # new vault, cap 10 XLM: 2 ✅ + 2 ❌ on-chain, writes docs/proof/max-payment-<date>.json
 npm run x402:demo                               # local patched facilitator, 3 scenarios, writes docs/proof/x402-<date>.json
 npm run test:x402                               # the patch's unit tests (10)
 npm run x402:probe                              # do x402 facilitators accept an agent payment? (-- --settle: 0.1 XLM)
 npm run showcase:pay                            # 1 XLM to A; -- --to B --amount 2 (at most 5 XLM, A or B only)
 npm run ttl:extend -- --dry-run                 # TTL of shared contracts, account wasm, showcase vault (no --dry-run: extends, testnet)
-npm run proof:verify                            # latest.json + newest showcase-<date>.json (rule active) + newest x402-<date>.json
+npm run proof:verify                            # latest.json + newest showcase- (rule active), x402- and max-payment-<date>.json
 npx -y vercel@69.2.0 ls halyard-stellar         # production deploy status after a push
 npm run proof:verify -- docs/proof/panel-e2e-2026-12-15.json
 ```
