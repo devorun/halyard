@@ -437,3 +437,51 @@ now"); kit 2.8.0 still uses it, and the Varial extension answers the same messag
   panel imports the modules directly and draws its own list.
 - The modules import the kit's `state/values.js`, which *reads* four localStorage keys of the kit at load. The code
   that writes them (`state/effects.js`) is not imported, so nothing is stored.
+
+## 13. x402 payments from a Halyard vault (2026-12-21)
+
+Question: can the agent pay an x402 endpoint from the vault, inside its on-chain limits? Read in the sources, not
+only in the docs: `x402-foundation/x402` (clone at `0e6e8c5`, spec and TypeScript code), the published
+`@x402/stellar` 2.34.0, `stellar/x402-stellar` (`b8f68fb`), the OpenZeppelin facilitator plugin (`310480b`), Vellar
+(`d417ef6`) and Rail402 (`2e8f678`).
+
+### 13.1 Answers from the sources
+
+| Question | Answer | Source |
+|---|---|---|
+| Which token? | Any SEP-41 token contract, so the native XLM SAC too. USDC is only the default when a price is given in dollars. No USDC rule or faucet is needed for a test | [docs](https://developers.stellar.org/docs/build/agentic-payments/x402) "Supported Assets", [spec](https://github.com/x402-foundation/x402/blob/main/specs/schemes/exact/scheme_exact_stellar.md) |
+| Can the payer be a C-address? | By the spec yes: the auth-entry flow "supports both C-accounts and G-accounts". In the code only partly, see 13.2 | spec, "Authorization Patterns" |
+| How is the signed auth entry checked? | By **simulation**, not by an Ed25519 check: `/verify` simulates the client's transaction with its signed entries, so `__check_auth`, the verifier and the policies run. Then it checks the simulated fee, the simulated **events**, and the entry (address credentials, expiry, no sub-invocations, not void) | [`exact/facilitator/scheme.ts`](https://github.com/x402-foundation/x402/blob/main/typescript/packages/mechanisms/stellar/src/exact/facilitator/scheme.ts) `_verify` |
+| Who sends the transaction? | The facilitator rebuilds it with its own source account and pays the fee | spec, "Settlement Logic" |
+
+The npm package named `x402-stellar` (0.2.0, last published December 2025) is an unrelated community package; the
+official one is `@x402/stellar` (Apache-2.0).
+
+### 13.2 Where a Halyard vault meets the code
+
+1. **Client.** `ExactStellarScheme` (client) can only produce the classic Ed25519 signature value, not the
+   OpenZeppelin `AuthPayload` ([#4453](https://github.com/x402-foundation/x402/issues/4453)). Not a blocker: the payload
+   is a base64 transaction, and `packages/client` already signs the entry.
+2. **Fee ceiling.** The verifier refuses a simulated fee above `maxTransactionFeeStroops`, default 50,000 stroops
+   ([#3515](https://github.com/x402-foundation/x402/issues/3515)). A Halyard agent payment is above that: 266,587
+   stroops charged for the second showcase payment, 3,381,235 for the first (rent).
+3. **Events.** `validateSimulationEvents` refuses the payment if the simulation contains any contract event that is
+   not the token's `transfer` (`invalid_exact_stellar_payload_event_not_transfer`). Every Halyard agent payment emits
+   three contract events (read from the showcase transactions `82d73c92…` and `35da4bcb…`): `allowlist_enforced` (our
+   allowlist policy), `spending_limit_enforced` (OpenZeppelin's spending limit) and then `transfer`. Known upstream for
+   exactly this setup: [#3764](https://github.com/x402-foundation/x402/issues/3764),
+   [#3352](https://github.com/x402-foundation/x402/issues/3352), [#4788](https://github.com/x402-foundation/x402/issues/4788);
+   fixes proposed in [#3399](https://github.com/x402-foundation/x402/pull/3399) and
+   [#4796](https://github.com/x402-foundation/x402/pull/4796), neither merged on 2026-12-21.
+
+### 13.3 Testnet facilitators (free, no card)
+
+| Facilitator | Key | Fee ceiling in its source | Event check in its source |
+|---|---|---|---|
+| x402.org (`https://x402.org/facilitator`) | none | 50,000 (default, not overridden) | upstream |
+| Vellar | none | 500,000 | upstream (`@x402/stellar` 2.20.0) |
+| Rail402 (`https://testnet.rail402.dev`) | none on testnet | 2,000,000 | upstream; its [threat model A3](https://github.com/tolgayayci/rail402/blob/main/docs/security/threat-model.mdx) says accounts with policy events cannot pay with `exact` |
+| OpenZeppelin Channels (`https://channels.openzeppelin.com/x402/testnet`) | free API key | none unless configured | own code, same rule |
+
+The hosted services may run other code than their repositories, so the three without a key are tried live. None of
+them asks for a card or a paid plan.
