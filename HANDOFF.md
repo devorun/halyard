@@ -172,7 +172,7 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
   - Checked on testnet with a **simulated** extension (throwaway key): script `97fd5eb9…`, built site in the browser
     `eb75548d…`, plus refusals for mainnet, an unfunded account, too large an amount and a rejected signature.
 
-- **x402 trial** (2026-12-21): **blocked, stopped by the stop rule**; `docs/SPIKE.md` section 13, README "Roadmap".
+- **x402 trial with hosted facilitators** (2026-12-21): blocked, stopped by the stop rule; `docs/SPIKE.md` 13.1 to 13.4.
   - `0ca8b50` research; then `scripts/x402/probe.ts` (`npm run x402:probe`, no new dependency) and the live results.
   - Works: a vault (C-address) can be an x402 payer. x402.org settled 0.1 XLM signed by the ML-DSA-65 owner, tx
     `35a23f82…` (Horizon successful, fee paid by the facilitator). Not the use case: the owner has no limits.
@@ -182,10 +182,23 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
   - Not built: resource server, `x402:demo`, x402 proof file. Contracts, `latest.json`, showcase vault and site untouched.
   - Probe vault `CD3ILAJU…IMCEM`, keys in `.secrets/x402/probe.json`.
 
+- **x402 with a local, patched facilitator** (2026-12-21): **done**; README "x402 demo", `docs/SPIKE.md` 13.5.
+  - `a3bc60c` patch (`patches/x402-stellar-2.34.0-policy-events.patch`, applied at run time by
+    `scripts/x402/patched-verifier.ts`, hashes pinned), 10 unit tests (`npm run test:x402`), notices. New development
+    dependencies: `@x402/stellar`, `@x402/core` 2.34.0 (and `zod`); audit 0, not in the site bundle.
+  - `f4d3936` `npm run x402:demo` (about a minute): local facilitator and resource servers on 127.0.0.1, new vault each
+    run, 1 ✅ settled and 2 ❌ refused, plus two separate direct FAILED transactions. Proof `docs/proof/x402-2026-12-21.json`
+    (11/11); `proof:verify` without an argument checks the newest x402 file too.
+  - Fee: 340,043 stroops simulated, ceiling 400,000 (`X402_MAX_FEE_STROOPS`). First payment on a rule: 3,738,672.
+  - No site or panel integration, by decision. Contracts, `latest.json` and the showcase vault untouched.
+
 ## Next steps
 
-- **Owner: decide on x402** (SPIKE 13.5). Suggested: a local facilitator on 127.0.0.1 with the event fix of the open
-  upstream PR #4796 / #3399, described as patched; or leave it on the roadmap.
+- **Owner: review and post (or not) the comment for x402-foundation/x402#3764**: `docs/x402-issue-comment.md`. Not
+  posted. That repository asks for disclosure of significant AI use in pull requests (CONTRIBUTING.md); it says nothing
+  about issue comments, so the wording is the owner's call.
+- After a new `@x402/stellar` release: `npm run x402:probe`, and drop the patch if the event check is fixed upstream.
+  The loader refuses any version other than 2.34.0.
 - **Owner: test the wallet migration with a real Varial extension** (steps in the README, "Migrate from your own
   wallet"), then update the "Wallet migration" point in the README limits.
 
@@ -217,9 +230,11 @@ npm run test:digest && npm run test:client && npm run typecheck
 npm run demo / proof:verify / proof:readme      # demo rewrites latest.json; then config:gen + proof:readme
 npm run demo -- --regression                    # writes only docs/proof/regression-<run id>.json
 npm run showcase:setup                          # only once; a vault already exists (needs --force for a new one)
+npm run x402:demo                               # local patched facilitator, 3 scenarios, writes docs/proof/x402-<date>.json
+npm run test:x402                               # the patch's unit tests (10)
 npm run x402:probe                              # do x402 facilitators accept an agent payment? (-- --settle: 0.1 XLM)
 npm run showcase:pay                            # 1 XLM to A; -- --to B --amount 2 (at most 5 XLM, A or B only)
-npm run proof:verify                            # latest.json + newest showcase-<date>.json + showcase rule active
+npm run proof:verify                            # latest.json + newest showcase-<date>.json (rule active) + newest x402-<date>.json
 npx -y vercel@69.2.0 ls halyard-stellar         # production deploy status after a push
 npm run proof:verify -- docs/proof/panel-e2e-2026-12-15.json
 ```
