@@ -257,15 +257,18 @@ export function payerBalance(v: Vault): Promise<bigint> {
   return v.client.balance(v.payer.publicKey());
 }
 
-/** XLM transfer from the fee-payer G account (the "old account") into the vault. */
-export async function migrate(v: Vault, amountXlm: string): Promise<TxOutcome> {
-  let amount: bigint;
+/** The amount field of both migration forms, in stroops. */
+export function parseMigrationAmount(amountXlm: string): bigint {
   try {
-    amount = xlm(amountXlm.trim());
+    return xlm(amountXlm.trim());
   } catch {
     throw new Error("enter a positive XLM amount with at most 7 decimals, such as 12.5");
   }
-  if (amount <= 0n) throw new Error("the amount must be positive");
+}
+
+/** XLM transfer from the fee-payer G account (the "old account") into the vault. */
+export async function migrate(v: Vault, amountXlm: string): Promise<TxOutcome> {
+  const amount = parseMigrationAmount(amountXlm);
   const balance = await payerBalance(v);
   const max = balance - PAYER_HEADROOM_XLM * 10_000_000n;
   if (amount > max) {

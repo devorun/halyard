@@ -96,6 +96,11 @@
 .compare .new { border-color: var(--accent-line); }
 .compare ul { margin: var(--s-2) 0 0; }
 
+/* migration from a browser wallet */
+.wallet > * + * { margin-top: var(--s-3); }
+.wallet-review { border: 1px solid var(--accent-line); border-radius: var(--r-sm); padding: var(--s-4); background: var(--bg); }
+.wallet-review .kv { margin-bottom: var(--s-3); }
+
 /* agent results and activity log */
 .result { border: 1px solid var(--border); border-left: 2px solid var(--border-strong); border-radius: var(--r-sm); padding: var(--s-3) var(--s-4); background: var(--bg); font-size: 14px; }
 .result.ok { border-left-color: var(--ok); }

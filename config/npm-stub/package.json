@@ -1,0 +1,8 @@
+{
+  "name": "halyard-npm-stub",
+  "version": "0.0.0",
+  "description": "Empty stand-in for wallet SDKs that Stellar Wallets Kit depends on and Halyard does not use (see docs/SPIKE.md, section 12).",
+  "private": true,
+  "license": "MIT",
+  "main": "index.js"
+}

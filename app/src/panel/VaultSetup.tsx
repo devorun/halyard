@@ -1,6 +1,6 @@
 // Step B of the panel: create or restore a vault, migrate XLM into it, encrypted backup.
-import { useState, type FormEvent } from "react";
-import { Download, FileUp, KeyRound, ShieldCheck, ShieldAlert, Upload, Vault as VaultIcon } from "lucide-react";
+import { Suspense, lazy, useState, type FormEvent } from "react";
+import { Download, FileUp, KeyRound, ShieldCheck, ShieldAlert, Upload, Vault as VaultIcon, Wallet } from "lucide-react";
 import { formatXlm } from "../../../packages/client/src/index.ts";
 import { MIN_PASSWORD_LENGTH, decryptBackup, encryptBackup, type VaultSecrets } from "../lib/backup.ts";
 import { humanError } from "../lib/errors.ts";
@@ -9,6 +9,9 @@ import { createVault, migrate, PAYER_HEADROOM_XLM, restoreVault, type Step, type
 import { AddressLink, ErrorText, StepList, TxLink } from "./ui.tsx";
 
 type Log = (text: string, tx?: string) => void;
+
+// The wallet code (and Stellar Wallets Kit) loads only when the user clicks "Connect wallet".
+const WalletMigrate = lazy(() => import("./WalletMigrate.tsx"));
 
 export function StartCard({ onVault, onRestored, log, disabled }: { onVault: (v: Vault, steps: Step[]) => void; onRestored: (v: Vault, s: VaultSecrets) => void; log: Log; disabled: boolean }) {
   const [steps, setSteps] = useState<Step[]>([]);
@@ -111,6 +114,8 @@ export function MigrateCard({ vault, payerXlm, onDone, log }: { vault: Vault; pa
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tx, setTx] = useState<string | null>(null);
+  const [walletOpen, setWalletOpen] = useState(false);
+  const [wallet, setWallet] = useState<string | null>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -146,17 +151,29 @@ export function MigrateCard({ vault, payerXlm, onDone, log }: { vault: Vault; pa
       {tx && <p className="small ok-text">Migrated · <TxLink hash={tx} /></p>}
       <ErrorText error={error} />
       <div className="sep" />
-      <CompareCard vault={vault} />
+      <h3>Migrate from my wallet (testnet)</h3>
+      {walletOpen ? (
+        <Suspense fallback={<p className="small muted">Loading wallet support…</p>}>
+          <WalletMigrate vault={vault} onWallet={setWallet} onClose={() => setWalletOpen(false)} onDone={onDone} log={log} />
+        </Suspense>
+      ) : (
+        <div className="row">
+          <button onClick={() => setWalletOpen(true)}><Wallet size={16} aria-hidden /> Connect wallet</button>
+          <span className="small muted">Optional. Browser extension on testnet; it only signs the transfer.</span>
+        </div>
+      )}
+      <div className="sep" />
+      <CompareCard vault={vault} wallet={wallet} />
     </section>
   );
 }
 
-export function CompareCard({ vault }: { vault: Vault }) {
+export function CompareCard({ vault, wallet }: { vault: Vault; wallet: string | null }) {
   return (
     <div className="compare">
       <div className="old">
-        <div className="row"><ShieldAlert size={16} className="bad-text" aria-hidden /> <strong>Old account</strong></div>
-        <div className="small"><AddressLink id={vault.payer.publicKey()} /></div>
+        <div className="row"><ShieldAlert size={16} className="bad-text" aria-hidden /> <strong>{wallet ? "Your wallet" : "Old account"}</strong></div>
+        <div className="small"><AddressLink id={wallet ?? vault.payer.publicKey()} /></div>
         <ul className="small muted">
           <li>Ed25519 signature: quantum-vulnerable (Shor's algorithm)</li>
           <li>One key controls everything</li>

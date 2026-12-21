@@ -94,6 +94,16 @@ Bundled into the site:
 | `@fontsource/jetbrains-mono` (JetBrains Mono, The JetBrains Mono Project Authors) | SIL OFL 1.1 (fonts), MIT (CSS) | monospace font, self-hosted |
 | `@stellar/stellar-sdk` | Apache-2.0 | transactions and RPC (shared with `packages/client`) |
 | `@noble/post-quantum`, `@noble/hashes` | MIT | ML-DSA-65 and SHA-256 (shared with `packages/client`) |
+| `@creit.tech/stellar-wallets-kit` 2.8.0 (Stellar Wallets Kit, Creit Technologies LLP) | MIT | four wallet extension modules for "Migrate from my wallet"; loaded only after "Connect wallet" |
+| `@stellar/freighter-api` 6.0.0 (Stellar Development Foundation) | Apache-2.0 | used by the kit's Varial (formerly Freighter) module |
+| `@preact/signals`, `@preact/signals-core`, `preact` | MIT | used by the kit's module code |
+| `@std/encoding` (Deno standard library, vendored in the kit) | MIT | used by the kit's Varial module |
+
+Stellar Wallets Kit: https://github.com/Creit-Tech/Stellar-Wallets-Kit, "MIT License, Copyright (c) 2023 Creit
+Technologies LLP". Its other wallet SDKs (among them the GPL-3.0 `@lobstrco/signer-extension-api` and the `@reown/*` /
+`@walletconnect/*` packages with their own license) are neither installed nor shipped: `overrides` in `package.json`
+replace them with the empty `config/npm-stub/` (docs/SPIKE.md, section 12). `htm` (Apache-2.0) is installed with the
+kit but not shipped. Wallet names are used only to name the wallets; no wallet logo is used.
 
 Build and test only (not shipped): `vite` (MIT), `@vitejs/plugin-react` (MIT), `vitest` (MIT), `@types/react`,
 `@types/react-dom` (MIT). The font files keep their OFL license text in `node_modules/@fontsource/*/LICENSE` and

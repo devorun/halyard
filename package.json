@@ -37,5 +37,27 @@
   },
   "workspaces": [
     "app"
-  ]
+  ],
+  "overrides": {
+    "@creit.tech/stellar-wallets-kit": {
+      "@albedo-link/intent": "file:../../../config/npm-stub",
+      "@creit.tech/xbull-wallet-connect": "file:../../../config/npm-stub",
+      "@hot-wallet/sdk": "file:../../../config/npm-stub",
+      "@ledgerhq/hw-app-str": "file:../../../config/npm-stub",
+      "@ledgerhq/hw-transport": "file:../../../config/npm-stub",
+      "@ledgerhq/hw-transport-webusb": "file:../../../config/npm-stub",
+      "@lobstrco/signer-extension-api": "file:../../../config/npm-stub",
+      "@metamask/connect-stellar": "file:../../../config/npm-stub",
+      "@reown/appkit": "file:../../../config/npm-stub",
+      "@trezor/connect-web": "file:../../../config/npm-stub",
+      "@twind/core": "file:../../../config/npm-stub",
+      "@twind/preset-autoprefix": "file:../../../config/npm-stub",
+      "@twind/preset-tailwind": "file:../../../config/npm-stub",
+      "@walletconnect/sign-client": "file:../../../config/npm-stub",
+      "@walletconnect/types": "file:../../../config/npm-stub"
+    },
+    "@stellar/freighter-api": {
+      "semver": "7.8.6"
+    }
+  }
 }

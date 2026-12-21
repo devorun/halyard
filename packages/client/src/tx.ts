@@ -164,11 +164,11 @@ export class Chain {
     this.server = new rpc.Server(config.rpcUrl);
   }
 
-  async buildTx(source: string, ops: xdr.Operation[], fee: string = BASE_FEE): Promise<Transaction> {
+  async buildTx(source: string, ops: xdr.Operation[], fee: string = BASE_FEE, timeoutSeconds = 180): Promise<Transaction> {
     const acct = await this.server.getAccount(source);
     const b = new TransactionBuilder(acct, { fee, networkPassphrase: this.config.passphrase });
     for (const op of ops) b.addOperation(op);
-    return b.setTimeout(180).build();
+    return b.setTimeout(timeoutSeconds).build();
   }
 
   /** Simulates and throws with the RPC error text unless it succeeds. */
@@ -184,6 +184,11 @@ export class Chain {
   /** Signs with the fee payer, sends, and waits for the ledger. */
   async send(tx: Transaction, payer: Keypair): Promise<TxOutcome> {
     tx.sign(payer);
+    return this.submit(tx);
+  }
+
+  /** Sends an already signed transaction and waits for the ledger. */
+  async submit(tx: Transaction): Promise<TxOutcome> {
     const envelopeBytes = tx.toEnvelope().toXDR().length;
     const sent = await this.server.sendTransaction(tx);
     const hash = sent.hash;
