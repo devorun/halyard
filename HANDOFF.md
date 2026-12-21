@@ -159,7 +159,23 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
     vitest 40/40, test:digest 12/12, test:client 5/5, review tests 11/11, config:check, proof:verify
     (latest 26/26, showcase 8/8, rule active), npm audit 0, cargo audit 2 host/test-only advisories (accepted).
 
+- **Wallet migration** (2026-12-21): optional "Migrate from my wallet (testnet)" in the migration card. The temporary
+  account stays the default; owner and agent transactions are unchanged.
+  - A `8d95c45` research (`docs/SPIKE.md` section 12): Stellar Wallets Kit 2.8.0 (MIT, stable; 3.0.0 is a beta).
+  - B `2516fba`: `app/src/lib/wallet.ts` (network check, transaction check before signing, check of the signed
+    transaction, submit), `lib/wallet-modules.ts` (Varial, Fordefi, Klever, Bitget; no kit modal),
+    `panel/WalletMigrate.tsx`, `Chain.submit` in `packages/client/src/tx.ts`. `overrides` in `package.json` point the
+    kit's unused wallet SDKs (GPL-3.0, Reown license, 29 audit findings) at the empty `config/npm-stub/`.
+  - C `f177d0e`: 15 tests in `lib/wallet.test.ts`, README section with the manual test, notices.
+  - CSP unchanged. Gzip before → after: landing 101.66 → 101.66 kB, panel 140.88 → 141.32 kB (button and lazy
+    loader); after the click: `WalletMigrate` 4.01 kB + `wallet-modules` 13.52 kB.
+  - Checked on testnet with a **simulated** extension (throwaway key): script `97fd5eb9…`, built site in the browser
+    `eb75548d…`, plus refusals for mainnet, an unfunded account, too large an amount and a rejected signature.
+
 ## Next steps
+
+- **Owner: test the wallet migration with a real Varial extension** (steps in the README, "Migrate from your own
+  wallet"), then update the "Wallet migration" point in the README limits.
 
 - Before the demo video and before the deadline: the window rolls, so 24 h after the last payment the live budget
   is back to 50 / 50 and the countdown shows "Full". Run `npm run showcase:pay` (or two) shortly before recording.
@@ -225,7 +241,10 @@ npm run proof:verify -- docs/proof/panel-e2e-2026-12-15.json
 - `proof:verify` error-code check depends on the public RPC's retention window (about a week); older
   transactions are reported as "not checked" and Horizon remains the check of record.
 - `/app` chunk is ~645 kB (140 kB gzip): Stellar SDK + ML-DSA. The landing chunk does not load it.
-- The panel's "old account" is its own temporary fee payer (no wallet connection, by design for day 4).
+- The panel's "old account" is its own temporary fee payer by default; a wallet is optional. No real wallet
+  extension has been tested yet. `@stellar/freighter-api` 6.0.0 (used by the kit) is deprecated in favour of
+  `@stellar/varial-sdk` and drops the kit's `address` option, so Varial signs with its active account; the panel
+  refuses a signature from any other account than the connected one.
 - `app/.gitkeep` is still there (harmless; removal was left to the owner).
 - Day-3 issues still apply: hand-built resources in `submitForced`, policy order decides 3221 vs 15 for the
   stolen-key transfer, mocked ML-DSA in Rust tests, two Cargo workspaces.
