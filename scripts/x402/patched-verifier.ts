@@ -1,11 +1,12 @@
 // Builds the patched x402 "exact" verifier for Stellar that the local demo facilitator uses.
 //
-// The published package in node_modules stays untouched. Its ESM build is copied to .x402/ (gitignored), the diff in
-// patches/ is applied to the copy with `git apply`, and the copy is imported. Both the input and the result are
-// checked against pinned SHA-256 values, so another package version or an edited patch stops here.
+// The published package in node_modules stays untouched. Its ESM build is copied to a temporary directory in .x402/
+// (gitignored, inside the repository so that its imports resolve), the diff in patches/ is applied to the copy with
+// `git apply`, and the copy is imported and removed. Both the input and the result are checked against pinned SHA-256
+// values, so another package version or an edited patch stops here.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { ExactStellarScheme } from "@x402/stellar/exact/facilitator";
@@ -53,17 +54,19 @@ export async function loadPatchedScheme(): Promise<typeof ExactStellarScheme> {
   if (version !== UPSTREAM.version) throw new Error(`${UPSTREAM.package} is ${version}, the patch is for ${UPSTREAM.version}`);
   expectHash("published verifier", `${PACKAGE_DIR}/${VERIFIER}`, UPSTREAM.sha256);
 
-  const out = `${ROOT}.x402/stellar-${UPSTREAM.version}-patched`;
-  rmSync(out, { recursive: true, force: true });
-  mkdirSync(out, { recursive: true });
-  cpSync(`${PACKAGE_DIR}/dist/esm`, `${out}/dist/esm`, { recursive: true });
-  for (const f of ["LICENSE", "NOTICE"]) cpSync(`${PACKAGE_DIR}/${f}`, `${out}/${f}`);
-  // The ceiling keeps git from treating the copy as part of this repository, so the patch paths are relative to it.
-  execFileSync("git", ["apply", "--whitespace=nowarn", `${ROOT}${PATCH.file}`], {
-    cwd: out,
-    env: { ...process.env, GIT_CEILING_DIRECTORIES: dirname(out) },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  expectHash("patched verifier", `${out}/${VERIFIER}`, PATCH.resultSha256);
-  return ((await import(pathToFileURL(`${out}/${VERIFIER}`).href)) as { ExactStellarScheme: typeof ExactStellarScheme }).ExactStellarScheme;
+  mkdirSync(`${ROOT}.x402`, { recursive: true });
+  const out = mkdtempSync(`${ROOT}.x402/patched-`);
+  try {
+    cpSync(`${PACKAGE_DIR}/dist/esm`, `${out}/dist/esm`, { recursive: true });
+    // The ceiling keeps git from treating the copy as part of this repository, so the patch paths are relative to it.
+    execFileSync("git", ["apply", "--whitespace=nowarn", `${ROOT}${PATCH.file}`], {
+      cwd: out,
+      env: { ...process.env, GIT_CEILING_DIRECTORIES: dirname(out) },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    expectHash("patched verifier", `${out}/${VERIFIER}`, PATCH.resultSha256);
+    return ((await import(pathToFileURL(`${out}/${VERIFIER}`).href)) as { ExactStellarScheme: typeof ExactStellarScheme }).ExactStellarScheme;
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
 }

@@ -1,0 +1,293 @@
+{
+  "runId": "x402-2026-12-21T10-20-30Z",
+  "kind": "x402 demo with a local, patched facilitator: npm run x402:demo",
+  "network": "testnet",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "startedAt": "2026-12-21T10:20:30.283Z",
+  "finishedAt": "2026-12-21T10:21:17.168Z",
+  "description": "A Halyard agent pays an x402 v2 endpoint. The facilitator and the resource servers ran on 127.0.0.1. The facilitator is the official verifier with our patch; the unmodified package refuses the same payment (unmodifiedVerifier). Steps of phase `direct` are ordinary transactions sent outside x402 to show that the chain refuses the same transfers.",
+  "facilitator": {
+    "package": "@x402/stellar",
+    "version": "2.34.0",
+    "commit": "6db240ae6b70fd8b5bc9eb02b9224c53a9d664da",
+    "patch": "patches/x402-stellar-2.34.0-policy-events.patch",
+    "account": "GAHZA5RH3IIKRJDXF6F3XZTZCQLJKWGGLP2MGP5NP6F4TOOWCOX7UKCR",
+    "maxTransactionFeeStroops": 400000
+  },
+  "vault": "CB6DX5BZNJDEBT3XAMZUFF5U54NHYXN23K4J7CLEAVDX4NEMC6R75HWN",
+  "ruleId": 1,
+  "contracts": {
+    "mldsaVerifier": "CAM3WAGHLTZ7PGJA26VUN3BAXZ5CHFCLNMB65HZDB6CU7NJK6RDKLVHV",
+    "ed25519Verifier": "CAJ3M6BYG7BN5J2RRGRNYNOI72S4DGBX7FOJS7ELMSQXYQXVKNJAR4HL",
+    "spendingLimitPolicy": "CDE2GYP4ZM3DS2IYUTGB6Q4GEXSFRSOLC2SEJ6SDTU5BRVYMTCJETU5R",
+    "allowlistPolicy": "CCXBRDZTPWH6IFKRSPOEJFPLYNTGYLYNLK4BPJVMECHRBNCS4ZKVMPFX",
+    "account": "CB6DX5BZNJDEBT3XAMZUFF5U54NHYXN23K4J7CLEAVDX4NEMC6R75HWN",
+    "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+  },
+  "addresses": {
+    "ownerFeePayer": "GAVSL57ZEWTN75O3ZMMCEMO2X3MFZMIHCMBTRT2L6Z2BPRJC3CNYT2FR",
+    "agentFeePayer": "GA3MEUTSIRIUVUACQKVUXD3E3NEUSO2DLP2OXRQ2X5YOHPTWICU4SQWH",
+    "agentPublicKey": "GDAXV4JE4MLLTIF7PN6JRIURVFYUWSKTGUG4I5BY74MX76RSRFAEFCKS",
+    "seller": "GCR3ZPDXXFZO62TMDQT3MBM7SBF3KTUABP7PTIGMZPIFJNLU33NOPFCI",
+    "otherSeller": "GBTTX65VRE6B2CIQMLL527YFGS55HEDYHXFEK4GJJETO4NRXBSOYWRTD"
+  },
+  "agentRule": {
+    "limitXlm": "10",
+    "periodLedgers": 17280,
+    "recipients": [
+      "GCR3ZPDXXFZO62TMDQT3MBM7SBF3KTUABP7PTIGMZPIFJNLU33NOPFCI"
+    ]
+  },
+  "fees": {
+    "firstDirectPaymentChargedStroops": "3738672",
+    "x402SimulatedStroops": "340043",
+    "x402ChargedStroops": "293236"
+  },
+  "unmodifiedVerifier": {
+    "scenario": 1,
+    "maxTransactionFeeStroops": 400000,
+    "verdict": "invalid_exact_stellar_payload_event_not_transfer"
+  },
+  "scenarios": [
+    {
+      "n": 1,
+      "name": "Price inside the limit, allowlisted payTo",
+      "offer": {
+        "amountXlm": "6",
+        "payTo": "GCR3ZPDXXFZO62TMDQT3MBM7SBF3KTUABP7PTIGMZPIFJNLU33NOPFCI"
+      },
+      "httpStatus": {
+        "withoutPayment": 402,
+        "withPayment": 200
+      },
+      "refusal": null,
+      "simulation": {
+        "simulatedFeeStroops": "340043",
+        "events": [
+          "allowlist_enforced (CCXBRDZTPWH6IFKRSPOEJFPLYNTGYLYNLK4BPJVMECHRBNCS4ZKVMPFX)",
+          "spending_limit_enforced (CDE2GYP4ZM3DS2IYUTGB6Q4GEXSFRSOLC2SEJ6SDTU5BRVYMTCJETU5R)",
+          "transfer (CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC)"
+        ],
+        "errorCodes": []
+      },
+      "expected": "✅",
+      "decidedBy": "settled on-chain by the local facilitator",
+      "settlementTx": "0c63696c66b103b01e3e59c731a905e1521c972026df99433350179197731053",
+      "separateDirectTx": null,
+      "content": {
+        "report": "Stellar testnet status",
+        "ledger": 6364960,
+        "protocolVersion": 30
+      }
+    },
+    {
+      "n": 2,
+      "name": "Same endpoint and price again: over the spending limit",
+      "offer": {
+        "amountXlm": "6",
+        "payTo": "GCR3ZPDXXFZO62TMDQT3MBM7SBF3KTUABP7PTIGMZPIFJNLU33NOPFCI"
+      },
+      "httpStatus": {
+        "withoutPayment": 402,
+        "withPayment": 402
+      },
+      "refusal": "invalid_exact_stellar_payload_simulation_failed",
+      "simulation": {
+        "simulatedFeeStroops": null,
+        "events": [],
+        "errorCodes": [
+          3221
+        ]
+      },
+      "expected": "❌",
+      "decidedBy": "facilitator /verify: a vault policy fails the simulation, no transaction is sent",
+      "settlementTx": null,
+      "separateDirectTx": "9ece030c2ab1c6155fa6922f8dbcbfeb5619e7be704f163f822ec7b6af68b0e4"
+    },
+    {
+      "n": 3,
+      "name": "Endpoint with a payTo that is not on the allowlist",
+      "offer": {
+        "amountXlm": "1",
+        "payTo": "GBTTX65VRE6B2CIQMLL527YFGS55HEDYHXFEK4GJJETO4NRXBSOYWRTD"
+      },
+      "httpStatus": {
+        "withoutPayment": 402,
+        "withPayment": 402
+      },
+      "refusal": "invalid_exact_stellar_payload_simulation_failed",
+      "simulation": {
+        "simulatedFeeStroops": null,
+        "events": [],
+        "errorCodes": [
+          15
+        ]
+      },
+      "expected": "❌",
+      "decidedBy": "facilitator /verify: a vault policy fails the simulation, no transaction is sent",
+      "settlementTx": null,
+      "separateDirectTx": "0fd85ed5c8cf3a7495363f374671912260856f59e752b3de189cb8a05a104903"
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "phase": "setup",
+      "step": "Friendbot funds the owner's fee payer",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "9cf9262a14c729212ca73f5073e52ef7dc329e3db2571a7c8285bdcd4e6b04b8",
+      "ledger": 6364955,
+      "time": "2026-12-21T10:20:31.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "feeChargedStroops": "100",
+      "link": "https://stellar.expert/explorer/testnet/tx/9cf9262a14c729212ca73f5073e52ef7dc329e3db2571a7c8285bdcd4e6b04b8"
+    },
+    {
+      "n": 2,
+      "phase": "setup",
+      "step": "Friendbot funds the agent's fee payer (direct transactions only)",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "502204a3326753e812f25ff4071557f62a3c979de9c85f0268b720e7c747fc0c",
+      "ledger": 6364955,
+      "time": "2026-12-21T10:20:31.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "feeChargedStroops": "100",
+      "link": "https://stellar.expert/explorer/testnet/tx/502204a3326753e812f25ff4071557f62a3c979de9c85f0268b720e7c747fc0c"
+    },
+    {
+      "n": 3,
+      "phase": "setup",
+      "step": "Friendbot funds the facilitator account",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "7fbde7bb0b726d8536a6e0b9b2e9894c110e84f076cb3e8cbc8ea31f3f4a7fe3",
+      "ledger": 6364955,
+      "time": "2026-12-21T10:20:31.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "feeChargedStroops": "100",
+      "link": "https://stellar.expert/explorer/testnet/tx/7fbde7bb0b726d8536a6e0b9b2e9894c110e84f076cb3e8cbc8ea31f3f4a7fe3"
+    },
+    {
+      "n": 4,
+      "phase": "setup",
+      "step": "Create the two seller accounts",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "5cb7f9d6ab6247c44734c792df8657e6b15f2db713e385f2ddd52ae4c87ede8e",
+      "ledger": 6364956,
+      "time": "2026-12-21T10:20:36.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "feeChargedStroops": "200",
+      "link": "https://stellar.expert/explorer/testnet/tx/5cb7f9d6ab6247c44734c792df8657e6b15f2db713e385f2ddd52ae4c87ede8e"
+    },
+    {
+      "n": 5,
+      "phase": "setup",
+      "step": "Deploy the demo vault (ML-DSA-65 owner)",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "46e3a36a8ab58e431ebdd54f5fbde012f1bc8bddbc6250e9ff7bc6cfc3197237",
+      "ledger": 6364957,
+      "time": "2026-12-21T10:20:41.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "feeChargedStroops": "738981",
+      "link": "https://stellar.expert/explorer/testnet/tx/46e3a36a8ab58e431ebdd54f5fbde012f1bc8bddbc6250e9ff7bc6cfc3197237"
+    },
+    {
+      "n": 6,
+      "phase": "setup",
+      "step": "Move 100 XLM into the vault",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "0e056feddb6f111b3862b87c90ed886a23cacbfa88391010e6ea83b7f0b9b246",
+      "ledger": 6364958,
+      "time": "2026-12-21T10:20:46.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "feeChargedStroops": "782897",
+      "link": "https://stellar.expert/explorer/testnet/tx/0e056feddb6f111b3862b87c90ed886a23cacbfa88391010e6ea83b7f0b9b246"
+    },
+    {
+      "n": 7,
+      "phase": "setup",
+      "step": "Owner adds the agent rule: 10 XLM per 17280 ledgers, one allowed recipient",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "4d5d985cb5e61a6b9223cdecc1850d00a469414a69d65bbfeb51af1cbf5d289e",
+      "ledger": 6364959,
+      "time": "2026-12-21T10:20:51.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "feeChargedStroops": "3867212",
+      "link": "https://stellar.expert/explorer/testnet/tx/4d5d985cb5e61a6b9223cdecc1850d00a469414a69d65bbfeb51af1cbf5d289e"
+    },
+    {
+      "n": 8,
+      "phase": "setup",
+      "step": "Agent's first payment, 1 XLM, sent directly (pays the one-time rent)",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "88e9ae13155390e7fb4e0d0c3a4e08e6fd05469f8abd58b6033b45069df0ec0b",
+      "ledger": 6364960,
+      "time": "2026-12-21T10:20:56.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "feeChargedStroops": "3738672",
+      "link": "https://stellar.expert/explorer/testnet/tx/88e9ae13155390e7fb4e0d0c3a4e08e6fd05469f8abd58b6033b45069df0ec0b"
+    },
+    {
+      "n": 9,
+      "phase": "x402",
+      "step": "x402 settlement: the agent buys the report for 6 XLM",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "0c63696c66b103b01e3e59c731a905e1521c972026df99433350179197731053",
+      "ledger": 6364962,
+      "time": "2026-12-21T10:21:06.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "feeChargedStroops": "293236",
+      "link": "https://stellar.expert/explorer/testnet/tx/0c63696c66b103b01e3e59c731a905e1521c972026df99433350179197731053"
+    },
+    {
+      "n": 10,
+      "phase": "direct",
+      "step": "Not x402: the transfer of scenario 2, submitted directly",
+      "expected": "❌",
+      "matches": true,
+      "txHash": "9ece030c2ab1c6155fa6922f8dbcbfeb5619e7be704f163f822ec7b6af68b0e4",
+      "ledger": 6364963,
+      "time": "2026-12-21T10:21:11.000Z",
+      "status": "FAILED",
+      "expectedErrorCode": 3221,
+      "feeChargedStroops": "16006",
+      "link": "https://stellar.expert/explorer/testnet/tx/9ece030c2ab1c6155fa6922f8dbcbfeb5619e7be704f163f822ec7b6af68b0e4"
+    },
+    {
+      "n": 11,
+      "phase": "direct",
+      "step": "Not x402: the transfer of scenario 3, submitted directly",
+      "expected": "❌",
+      "matches": true,
+      "txHash": "0fd85ed5c8cf3a7495363f374671912260856f59e752b3de189cb8a05a104903",
+      "ledger": 6364964,
+      "time": "2026-12-21T10:21:16.000Z",
+      "status": "FAILED",
+      "expectedErrorCode": 15,
+      "feeChargedStroops": "18125",
+      "link": "https://stellar.expert/explorer/testnet/tx/0fd85ed5c8cf3a7495363f374671912260856f59e752b3de189cb8a05a104903"
+    }
+  ],
+  "balancesXlm": {
+    "vault": "93",
+    "seller": "17",
+    "otherSeller": "10"
+  }
+}

@@ -8,8 +8,10 @@
 // `errorCode`), the panel end-to-end record (docs/proof/panel-e2e-<date>.json; `expectedErrorCode`) and the
 // showcase vault (docs/proof/showcase-<date>.json). For the showcase vault it also checks that the agent rule
 // is still active: the spending limit policy still holds its data (it is removed with the rule).
+// The x402 demo (docs/proof/x402-<date>.json) gets its own checks: the settlement moved exactly the price from the
+// vault to payTo and was sent and paid by the facilitator, and the two refused scenarios settled nothing.
 //
-//   npm run proof:verify                         # docs/proof/latest.json and the newest showcase-<date>.json
+//   npm run proof:verify                         # latest.json, the newest showcase-<date>.json and x402-<date>.json
 //   npm run proof:verify -- docs/proof/<file>.json
 import { readFileSync, readdirSync } from "node:fs";
 import { rpc } from "@stellar/stellar-sdk";
@@ -39,22 +41,82 @@ interface ProofFile {
   steps: Step[];
 }
 
-const showcase = readdirSync("docs/proof").filter((f) => /^showcase-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().at(-1);
-const files = process.argv[2] ? [process.argv[2]] : ["docs/proof/latest.json", ...(showcase ? [`docs/proof/${showcase}`] : [])];
+/** docs/proof/x402-<date>.json, the part checked here. */
+interface X402Proof extends ProofFile {
+  vault: string;
+  facilitator: { account: string };
+  addresses: { otherSeller: string };
+  balancesXlm: { otherSeller: string };
+  scenarios: {
+    n: number;
+    expected: "✅" | "❌";
+    offer: { amountXlm: string; payTo: string };
+    httpStatus: { withPayment: number };
+    settlementTx: string | null;
+    separateDirectTx: string | null;
+  }[];
+}
+
+const newest = (kind: string) =>
+  readdirSync("docs/proof").filter((f) => new RegExp(`^${kind}-\\d{4}-\\d{2}-\\d{2}\\.json$`).test(f)).sort().slice(-1).map((f) => `docs/proof/${f}`);
+const files = process.argv[2] ? [process.argv[2]] : ["docs/proof/latest.json", ...newest("showcase"), ...newest("x402")];
 const cfg = testnetConfig();
 const server = new rpc.Server(cfg.rpcUrl);
 
-async function horizonTx(hash: string): Promise<{ successful: boolean; ledger: number } | null> {
+async function horizon<T>(path: string): Promise<T | null> {
   for (let i = 0; i < 3; i++) {
-    const res = await fetch(`${cfg.horizonUrl}/transactions/${hash}`);
+    const res = await fetch(`${cfg.horizonUrl}/${path}`);
     if (res.status === 404) return null;
-    if (res.ok) {
-      const j = (await res.json()) as { successful: boolean; ledger: number };
-      return { successful: j.successful, ledger: j.ledger };
-    }
+    if (res.ok) return (await res.json()) as T;
     await new Promise((r) => setTimeout(r, 2000));
   }
-  throw new Error(`Horizon error for ${hash}`);
+  throw new Error(`Horizon error for ${path}`);
+}
+
+const horizonTx = (hash: string) => horizon<{ successful: boolean; ledger: number; source_account: string; fee_account: string }>(`transactions/${hash}`);
+
+/** Checks the scenarios of an x402 demo record; returns the number of failed checks. */
+async function verifyX402(p: X402Proof): Promise<number> {
+  let bad = 0;
+  const check = (what: string, ok: boolean) => {
+    if (!ok) bad++;
+    console.log(`x402: ${what}: ${ok ? "yes" : "NO"}`);
+  };
+  const stepOf = (hash: string | null) => p.steps.find((s) => hash !== null && s.txHash === hash);
+  const [paid, ...refused] = p.scenarios;
+  check("three scenarios, one paid and two refused", p.scenarios.map((s) => s.expected).join("") === "✅❌❌");
+
+  const hash = paid.settlementTx;
+  const [tx, ops] = hash
+    ? await Promise.all([
+        horizonTx(hash),
+        horizon<{ _embedded: { records: { asset_balance_changes?: { type: string; asset_type: string; from: string; to: string; amount: string }[] }[] } }>(`transactions/${hash}/operations`),
+      ])
+    : [null, null];
+  const moves = ops?._embedded.records.flatMap((o) => o.asset_balance_changes ?? []) ?? [];
+  const m = moves[0];
+  check(
+    `scenario ${paid.n} settlement moved exactly ${paid.offer.amountXlm} XLM from the vault to payTo`,
+    paid.httpStatus.withPayment === 200 &&
+      stepOf(hash)?.expected === "✅" &&
+      moves.length === 1 &&
+      m.type === "transfer" &&
+      m.asset_type === "native" &&
+      m.from === p.vault &&
+      m.to === paid.offer.payTo &&
+      Number(m.amount) === Number(paid.offer.amountXlm),
+  );
+  check("the facilitator sent the settlement and paid its fee", tx?.source_account === p.facilitator.account && tx.fee_account === p.facilitator.account);
+  for (const s of refused) {
+    check(
+      `scenario ${s.n} refused with HTTP 402 and no settlement; the separate direct transaction is a ❌ step`,
+      s.httpStatus.withPayment === 402 && s.settlementTx === null && stepOf(s.separateDirectTx)?.expected === "❌",
+    );
+  }
+  const acct = await horizon<{ balances: { asset_type: string; balance: string }[] }>(`accounts/${p.addresses.otherSeller}`);
+  const balance = acct?.balances.find((b) => b.asset_type === "native")?.balance;
+  check(`the payTo that is not on the allowlist still holds ${p.balancesXlm.otherSeller} XLM`, balance !== undefined && Number(balance) === Number(p.balancesXlm.otherSeller));
+  return bad;
 }
 
 /** First contract error code in the tx's diagnostic events; "n/a" when the RPC no longer has the tx. */
@@ -113,6 +175,7 @@ async function verify(file: string): Promise<number> {
       console.log(`Showcase agent rule ${proof.ruleId}: active, ${stroopsToXlm(b.remaining)} of ${stroopsToXlm(b.limit)} XLM left in the ${b.periodLedgers}-ledger window (ledger ${b.atLedger}).`);
     }
   }
+  if (proof.kind?.startsWith("x402 demo")) bad += await verifyX402(proof as X402Proof);
   return bad;
 }
 
