@@ -5,7 +5,7 @@ import x402 from "../../docs/proof/x402-2026-12-21.json";
 import { SYMBOL_PATHS } from "../../app/src/brand/symbol";
 import panelRun from "./panel-run.json";
 import proofPage from "./proof-page.json";
-import { chapters, said } from "./timeline";
+import { OVERLAP_S, chapters, said, scene } from "./timeline";
 import { C, Focus, Glow, Kinetic, MONO, Note, OUT, PanelShot, Press, SANS, SMOOTH, Stage, camAt, ramp, shotOf, span, useT, type Cam } from "./kit";
 
 const center = { justifyContent: "center", alignItems: "center" } as const;
@@ -133,6 +133,8 @@ export const S3 = () => {
           <Stage src={`rec/hero/${String(i).padStart(5, "0")}.jpg`} width={1920} height={1080} cam={camAt(cams, t)} />
         </AbsoluteFill>
       )}
+      {/* fully dark before the chapter title comes in */}
+      <AbsoluteFill style={{ backgroundColor: C.bg, opacity: ramp(t, scene("s3").length - OVERLAP_S - 0.6, scene("s3").length - OVERLAP_S, SMOOTH) }} />
     </AbsoluteFill>
   );
 };
@@ -354,16 +356,16 @@ export const S9 = () => {
     <AbsoluteFill style={{ backgroundColor: C.bg, ...center }}>
       <Glow y="38%" o={0.11} />
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", transform: `translateY(-70px) scale(${1 + 0.004 * t})` }}>
-        <Logo at={0.45} size={190} />
-        <div style={{ marginTop: 14, fontFamily: SANS, fontWeight: 500, fontSize: 34, letterSpacing: "-0.01em", whiteSpace: "nowrap", color: C.text2, ...up(1.3) }}>
+        <Logo at={0.1} size={190} />
+        <div style={{ marginTop: 14, fontFamily: SANS, fontWeight: 500, fontSize: 34, letterSpacing: "-0.01em", whiteSpace: "nowrap", color: C.text2, ...up(0.8) }}>
           {chapters.map((c, i) => <span key={c}>{i > 0 && <span style={{ color: C.accent }}> · </span>}{c}</span>)}
         </div>
-        <div style={{ marginTop: 34 }}><Kinetic text="Give your AI agent a budget, not your keys." at={line} size={66} hot={{ "budget,": C.accent }} /></div>
-        <div style={{ display: "flex", gap: 20, marginTop: 46, ...up(line + 1.3) }}>
+        <div style={{ marginTop: 34 }}><Kinetic text="Give your AI agent a budget, not your keys." at={line} size={66} each={0.05} hot={{ "budget,": C.accent }} /></div>
+        <div style={{ display: "flex", gap: 20, marginTop: 46, ...up(line + 0.35) }}>
           <span style={{ fontFamily: SANS, fontWeight: 600, fontSize: 33, color: C.bg, background: C.text, borderRadius: 99, padding: "17px 38px" }}>halyard-stellar.vercel.app</span>
           <span style={{ fontFamily: SANS, fontWeight: 600, fontSize: 33, color: C.text, border: `1.5px solid ${C.borderStrong}`, borderRadius: 99, padding: "17px 38px" }}>github.com/devorun/halyard</span>
         </div>
-        <div style={{ marginTop: 40, fontFamily: MONO, fontSize: 23, color: C.text2, ...up(line + 1.8) }}>Testnet only. Not audited. · AI-generated voice-over</div>
+        <div style={{ marginTop: 40, fontFamily: MONO, fontSize: 23, color: C.text2, ...up(line + 0.55) }}>Testnet only. Not audited. · AI-generated voice-over</div>
       </div>
     </AbsoluteFill>
   );

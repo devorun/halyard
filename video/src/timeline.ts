@@ -29,7 +29,7 @@ const PLAN: Plan[] = [
   { id: "s7b", min: 12, lead: 1.0, tail: 2.0, pause: { 7: 0.6, 12: 0.8 } },
   { id: "c3", title: "Verify everything", min: 2.3, lead: 0, tail: 0 },
   { id: "s8", min: 13, lead: 1.4, tail: 4.2, pause: { 7: 1.6 } },
-  { id: "s9", min: 9, lead: 1.4, tail: 5.0, pause: { 1: 0.25 } },
+  { id: "s9", min: 5.1, lead: 0.5, tail: 0.5 },
 ];
 
 export type Word = { w: string; at: number; end: number };

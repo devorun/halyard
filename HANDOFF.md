@@ -192,7 +192,7 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
   - Fee: 340,043 stroops simulated, ceiling 400,000 (`X402_MAX_FEE_STROOPS`). First payment on a rule: 3,738,672.
   - No site or panel integration, by decision. Contracts, `latest.json` and the showcase vault untouched.
 
-- **Demo video** (2026-12-21): **done**, `docs/VIDEO.md`. `video/out/halyard-demo.mp4` (2:15, 1080p60, H.264 + AAC,
+- **Demo video** (2026-12-21): **done**, `docs/VIDEO.md`. `video/out/halyard-demo.mp4` (2:10, 1080p60, H.264 + AAC,
   -15 LUFS) and `video/out/contact-sheet.png` exist on the owner's machine only (`video/out/` is not in git).
   - `video/` is a separate npm project (Remotion 4.0.550, Playwright), not a root workspace; site and app untouched.
   - Voice: Qwen3-TTS, Aiden (owner's choice). Music: our own (`video/audio/music.py`). Chapter titles "Protect ownership",
