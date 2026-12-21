@@ -46,14 +46,24 @@ npm ci                                   # exact versions from package-lock.json
 # checks that need no network (CI runs these too, plus clippy and the build)
 npm run typecheck && npm run app:typecheck
 npm run app:test && npm run test:digest && npm run test:client
-(cd contracts && cargo test) && (cd contracts/mldsa-verifier && cargo test)
+(cd contracts && cargo test) && (cd contracts/mldsa-verifier && cargo test)   # the first run compiles for a few minutes
 
 # read-only on testnet: re-check the recorded transactions against Horizon and the RPC
 npm run proof:verify
 
 # the site on this machine
-npm run app:build && npm run preview -w app
+npm run app:build && npm run preview -w app   # Vite prints the local address (localhost only)
 ```
+
+What to expect:
+
+- `npm run proof:verify` starts with `.env not found. Continuing without it.`: that is fine, no `.env` is needed. It checks
+  the reference run (26/26), the showcase vault (8/8, and that its agent rule is still active) and the x402 demo
+  (11/11). Horizon's status and ledger are the check of record. The contract error codes are also read from the public
+  RPC, which keeps transactions for about a week; older ones are reported as not checked, which is not a failure.
+- `npm run preview -w app` serves the build with the same security headers as `vercel.json`. On WSL with
+  `virtioproxy` networking Vite may report every port as in use; then use the live site, or serve `app/dist` with any
+  static server bound to 127.0.0.1 (add the headers from `vercel.json` to check the CSP).
 
 The commands below send testnet transactions. `npm run demo` deploys new contracts and **replaces** the reference run
 (`docs/proof/latest.json`, the table below and `config/testnet.json` after `npm run config:gen`); to repeat it
