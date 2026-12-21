@@ -202,15 +202,43 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
   - On-screen notes: "AI-generated voice-over", "Testnet only. Not audited.", "local, patched facilitator · testnet",
     "Live testnet run · waits shortened", "Illustration" (balance counter).
 
+- **Final polish, part 1: docs and CI** (2026-12-21), one commit per step, pushed to `main`. Contracts, client code,
+  shared contracts and `docs/proof/` untouched.
+  - A `f3206b8` README "Security model": rules, how OZ `do_check_auth` checks External signers, ML-DSA-65 verifier
+    (context `nido-mldsa-v1`) and Ed25519 verifier, credential type (reference txs decoded: `sorobanCredentialsAddressV2`),
+    host nonce / expiry / network ID (Stellar authorization docs), how the OZ digest binds the custom signatures to the
+    host's payload, the allowlist checks, the M-01 fix, what it does not protect against. Every claim has a `file:line`
+    (OZ links pinned to tag `v0.8.0`) or a docs link. No vulnerability found.
+  - B `2bfd446` README "How Halyard compares" with Agent Card (402md/agentcard, checked from its README and source:
+    Delegated wallet owner, Ed25519 agent generated in the browser, no allowlist, spending limit fixed at 17,280 ledgers,
+    tx-max policy, USDC, x402 via OZ's hosted facilitator, Next.js API + Postgres index, API/DB not in the payment path,
+    no tx hashes found → "?"). No "first / only / unique" claims were found in README, site or docs.
+  - C `afb87b4` README top: tagline, one-line description, video / live site / proof links; "How to run" opens with the
+    no-install path and a clone path (npm ci, offline checks, read-only proof:verify, local build) and warns that
+    `npm run demo` replaces the reference run; real Varial test (2026-12-21) and the Blockaid warning note in the wallet
+    section and the limits; "Who" no longer says "not exposed to quantum attacks".
+  - D `fee9c5d` `.github/workflows/ci.yml`: Rust job (toolchain 1.97.1 + clippy, rust-cache for both workspaces,
+    `cargo test --locked` and `cargo clippy --all-targets -- -D warnings` in `contracts/` and
+    `contracts/mldsa-verifier/`) and Node job (Node 22.22.1, npm cache, `npm ci`, typecheck, app:typecheck, app:test,
+    test:digest, test:client, app:build). Actions pinned by commit SHA. No testnet, deploy, Docker or secrets.
+    First run green (both jobs): https://github.com/devorun/halyard/actions/runs/50895952602. README has the CI badge.
+
 ## Next steps
+
+- **Final polish, part 2** (new session):
+  - E Site: a video section (YouTube embed needs `https://www.youtube-nocookie.com` in `frame-src`; test on a Vercel
+    preview deploy first), check labels, the wallet note (real Varial test, Blockaid warning) and the empty space next
+    to the backup card.
+  - F `npm run ttl:extend`: a script that extends the TTL of the shared reference contracts, the account wasm and the
+    showcase vault entries on testnet (does not exist yet).
+  - G Jury simulation: a clean `git clone` in a temporary folder, follow the README "How to run" literally (npm ci,
+    offline checks, proof:verify, app:build), note every stumble and fix the README.
 
 - Watch for answers to our comment on x402-foundation/x402#3764, posted 2026-12-21 with the owner's approval:
   https://github.com/x402-foundation/x402/issues/3764#issuecomment-7909129991 (text: `docs/x402-issue-comment.md`).
   That repository asks for disclosure of significant AI use in pull requests (CONTRIBUTING.md), if one is ever opened.
 - After a new `@x402/stellar` release: `npm run x402:probe`, and drop the patch if the event check is fixed upstream.
   The loader refuses any version other than 2.34.0.
-- **Owner: test the wallet migration with a real Varial extension** (steps in the README, "Migrate from your own
-  wallet"), then update the "Wallet migration" point in the README limits.
 
 - Before the deadline: the window rolls, so 24 h after the last payment the live budget
   is back to 50 / 50 and the countdown shows "Full". Run `npm run showcase:pay` (or two) shortly before judging.
@@ -294,8 +322,8 @@ reused inside WSL, and `wsl --shutdown` plus compacting the disk gives it back t
 - `proof:verify` error-code check depends on the public RPC's retention window (about a week); older
   transactions are reported as "not checked" and Horizon remains the check of record.
 - `/app` chunk is ~645 kB (140 kB gzip): Stellar SDK + ML-DSA. The landing chunk does not load it.
-- The panel's "old account" is its own temporary fee payer by default; a wallet is optional. No real wallet
-  extension has been tested yet. `@stellar/freighter-api` 6.0.0 (used by the kit) is deprecated in favour of
+- The panel's "old account" is its own temporary fee payer by default; a wallet is optional. Tested with the real Varial extension on 2026-12-21
+  (migration + rejected signature); its Blockaid scan may warn about the site (reported as a false positive). `@stellar/freighter-api` 6.0.0 (used by the kit) is deprecated in favour of
   `@stellar/varial-sdk` and drops the kit's `address` option, so Varial signs with its active account; the panel
   refuses a signature from any other account than the connected one.
 - `app/.gitkeep` is still there (harmless; removal was left to the owner).
