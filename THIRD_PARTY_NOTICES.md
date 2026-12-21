@@ -132,3 +132,29 @@ Logo concept generated with ChatGPT (OpenAI) on 2026-12-15 and redrawn as SVG fo
 - The wordmark is live text set in Inter (SIL OFL 1.1, above), not an image. The Open Graph image renders Inter and
   JetBrains Mono (SIL OFL 1.1) into a PNG.
 - Released with the project under the MIT license.
+
+## Demo video (`video/`): tools
+
+Used locally to make the video. Not vendored, not part of the site, the contracts or the root npm workspaces.
+Details: [docs/VIDEO.md](docs/VIDEO.md).
+
+| Tool | License |
+|---|---|
+| Remotion 4.0.550 (`remotion`, `@remotion/cli`, `@remotion/media`), Copyright © 2026 Remotion | Remotion License, Free License (individuals and organizations of up to 3 people): https://github.com/remotion-dev/remotion/blob/main/LICENSE.md. Not an open-source license; anyone who runs `video/` must be eligible themselves |
+| `mediabunny`, `@mediabunny/*` (dependencies of Remotion) | MPL-2.0, unmodified |
+| Playwright (`playwright-core`), Copyright (c) Microsoft Corporation | Apache-2.0 |
+| React, `@fontsource-variable/inter`, `@fontsource/jetbrains-mono` | as in the web panel list above |
+| ffmpeg | LGPL / GPL, run as a separate program |
+| faster-whisper 1.2.1 (SYSTRAN) and the Whisper small.en weights (OpenAI) | MIT |
+
+## Demo video: text-to-speech models (voice candidates)
+
+Five synthetic voices were tried. No model file or sample is in this repository. The video says "AI-generated
+voice-over" whichever voice it uses.
+
+| Model | License | Notice |
+|---|---|---|
+| Qwen3-TTS-12Hz-0.6B-CustomVoice (Alibaba Cloud, Qwen team), voices Aiden and Ryan | Apache-2.0 | https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice |
+| Supertonic 3 (Supertone Inc.), voice M1 | model: OpenRAIL-M; code: MIT | https://huggingface.co/Supertone/supertonic-3. Its use restrictions (Attachment A) ask for a clear statement that the content is machine generated |
+| Pocket TTS (Kyutai), voice "paul" | model: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); code: MIT | https://huggingface.co/kyutai/pocket-tts-without-voice-cloning, unmodified. The voice is derived by Kyutai from speaker p259 of the CSTR VCTK Corpus (J. Yamagishi, C. Veaux, K. MacDonald; University of Edinburgh, CSTR), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), https://datashare.ed.ac.uk/handle/10283/3443 |
+| Kokoro-82M (hexgrad), voice bm_fable | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M |

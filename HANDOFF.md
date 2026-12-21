@@ -192,6 +192,13 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
   - Fee: 340,043 stroops simulated, ceiling 400,000 (`X402_MAX_FEE_STROOPS`). First payment on a rule: 3,738,672.
   - No site or panel integration, by decision. Contracts, `latest.json` and the showcase vault untouched.
 
+- **Demo video, stage 1** (2026-12-21, in progress; `docs/VIDEO.md`): `video/` is a separate npm project (not a root
+  workspace) with Remotion 4.0.550 and Playwright; `video/tts/` makes the voice samples locally. Five candidates in
+  `video/voice-samples/` (not in git). **The owner picks the voice before anything else is made.** Then: a 5 s test
+  recording (owner's OK again), scenes, edit, render. Fixed by the owner: the last scene says "AI-generated voice-over"
+  whichever voice is used, plus any credit its licence asks for; the x402 scene is labelled "local, patched
+  facilitator · testnet".
+
 ## Next steps
 
 - Watch for answers to our comment on x402-foundation/x402#3764, posted 2026-12-21 with the owner's approval:
@@ -238,6 +245,20 @@ npm run proof:verify                            # latest.json + newest showcase-
 npx -y vercel@69.2.0 ls halyard-stellar         # production deploy status after a push
 npm run proof:verify -- docs/proof/panel-e2e-2026-12-15.json
 ```
+
+## Removing the video tools
+
+Everything installed for the demo video is in two places; nothing was installed system-wide. In WSL:
+
+```sh
+rm -rf ~/halyard-video-tools            # Python environments, voice models, raw takes (about 6 GB)
+rm -rf ~/halyard/video/node_modules     # Remotion, Playwright and their packages (about 0.3 GB; npm install brings them back)
+uv cache prune && npm cache verify      # optional: unused download caches
+```
+
+Not installed for this work, so leave them: ffmpeg, Chromium in `~/.cache/ms-playwright`, and the Kokoro / Whisper
+environment and models, which belong to another project. WSL's virtual disk does not shrink by itself: the freed space is
+reused inside WSL, and `wsl --shutdown` plus compacting the disk gives it back to Windows.
 
 ## Open issues
 
