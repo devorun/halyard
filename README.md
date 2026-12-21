@@ -1,5 +1,7 @@
 # Halyard
 
+[![CI](https://github.com/devorun/halyard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/devorun/halyard/actions/workflows/ci.yml)
+
 **Protect ownership · Constrain autonomy · Verify everything**
 
 A self-custodial, serverless smart-account vault for AI agents, combining post-quantum owner authorization with
