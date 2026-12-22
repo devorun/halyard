@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
-import { demoRun, panelRun, showcaseRun, showcaseSummary, summary } from "./src/lib/proof-runs.ts";
+import { demoRun, maxPaymentRun, panelRun, showcaseRun, showcaseSummary, summary } from "./src/lib/proof-runs.ts";
 
 interface VercelJson {
   headers: { source: string; headers: { key: string; value: string }[] }[];
@@ -23,8 +23,8 @@ const newest = (prefix: string) =>
 
 /**
  * Build-time proof data from docs/proof/: `virtual:proof-summary` (landing page: summary, the hero feed
- * and the showcase vault's setup record, a few kB) and `virtual:proof-runs` (the /proof page: every row of the reference, regression,
- * panel e2e and showcase runs). The pages never import the raw records or the Stellar SDK.
+ * and the showcase vault's setup record, a few kB) and `virtual:proof-runs` (the /proof page: every row of the
+ * reference, regression, panel e2e, showcase and max-payment runs). The pages never import the raw records or the Stellar SDK.
  */
 function proofData(): Plugin {
   const ids = { summary: "virtual:proof-summary", runs: "virtual:proof-runs" };
@@ -48,6 +48,8 @@ function proofData(): Plugin {
         if (panel) runs.push(panelRun(readProof(panel), panel));
         const sc = newest("showcase-");
         if (sc) runs.push(showcaseRun(readProof(sc), sc));
+        const cap = newest("max-payment-");
+        if (cap) runs.push(maxPaymentRun(readProof(cap), cap));
         return `export default ${JSON.stringify(runs)};`;
       }
       return null;

@@ -1,5 +1,5 @@
-// The proof page (/proof): every recorded testnet transaction of the reference, regression, panel e2e and
-// showcase runs, from docs/proof/ at build time (virtual:proof-runs). The Showcase tab also reads the payments
+// The proof page (/proof): every recorded testnet transaction of the reference, regression, panel e2e,
+// showcase and max-payment runs, from docs/proof/ at build time (virtual:proof-runs). The Showcase tab also reads the payments
 // made after its record (npm run showcase:pay) live from Horizon, with plain fetch. Lazy chunk.
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -238,6 +238,16 @@ export default function Proof() {
   const filter = (FILTERS.some((f) => f.key === params.get("filter")) ? params.get("filter") : "all") as Filter;
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const [live, retry] = useLiveRows(run);
+
+  // On a phone the tab row scrolls: bring the selected tab into view (for example after a direct ?run= link).
+  useEffect(() => {
+    const tab = tabs.current[runs.indexOf(run)];
+    const row = tab?.parentElement;
+    if (!tab || !row) return;
+    const [t, r] = [tab.getBoundingClientRect(), row.getBoundingClientRect()];
+    if (t.left < r.left) row.scrollLeft += t.left - r.left;
+    else if (t.right > r.right) row.scrollLeft += t.right - r.right;
+  }, [run]);
 
   const all = useMemo(() => (live.kind === "ok" ? [...run.rows, ...live.rows] : run.rows), [run, live]);
   const rows = useMemo(

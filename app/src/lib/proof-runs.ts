@@ -27,7 +27,7 @@ export interface ProofContract {
 }
 
 export interface ProofRun {
-  readonly key: "reference" | "regression" | "panel" | "showcase";
+  readonly key: "reference" | "regression" | "panel" | "showcase" | "max-payment";
   readonly label: string;
   readonly runId: string;
   readonly file: string;
@@ -163,6 +163,7 @@ const CONTRACT_LABELS: Record<string, string> = {
   ed25519Verifier: "Ed25519 verifier",
   spendingLimitPolicy: "Spending limit policy",
   allowlistPolicy: "Allowlist policy",
+  maxPaymentPolicy: "Max-payment policy",
   nativeXlmSac: "Native XLM (Stellar Asset Contract)",
   recipientB: "Recipient B (contract)",
 };
@@ -246,6 +247,51 @@ export function showcaseRun(raw: Raw, file: string): ProofRun {
     description: `${raw.description} The setup rows below come from the record; payments made later are read live from Horizon and added under it.`,
     contracts: run.contracts.map((c) => (c.key === "account" ? { ...c, label: "Showcase vault (Halyard account)" } : c)),
     live: { vault: raw.vault, recipients: [...raw.agentRule.recipients], agentFeePayer: raw.addresses?.agentFeePayer ?? null },
+  };
+}
+
+const POLICY_ERRORS: Record<number, readonly [string, string]> = {
+  15: ["RecipientNotAllowed", "Halyard allowlist"],
+  111: ["MaxPaymentExceeded", "Halyard max-payment"],
+};
+
+/** The per-payment cap demo (max-payment-<date>.json, npm run demo:max-payment). */
+export function maxPaymentRun(raw: Raw, file: string): ProofRun {
+  const rows: ProofRow[] = raw.steps.map((s: Raw) => {
+    const code: number | null = s.errorCodes[0] ?? null;
+    const [reason, source] = (code === null ? null : POLICY_ERRORS[code]) ?? [null, null];
+    return {
+      n: s.n,
+      step: s.step,
+      phase: s.phase,
+      actor: null,
+      expected: mark(s.expected),
+      actual: s.status === "SUCCESS" ? "✅" : "❌",
+      code,
+      reason,
+      source,
+      tx: s.txHash,
+      ledger: s.ledger,
+      time: s.time,
+    };
+  });
+  return {
+    key: "max-payment",
+    label: "Max payment",
+    runId: raw.runId,
+    file,
+    kind: raw.kind,
+    date: raw.finishedAt,
+    protocol: null,
+    description: `${raw.description} The cap applies to each transfer; the spending limit bounds the total.`,
+    steps: rows.length,
+    matched: raw.steps.filter((s: Raw) => s.matches === true).length,
+    rejections: rows.filter((r) => r.expected === "❌").length,
+    contracts: contractsOf({ contracts: { ...raw.contracts, nativeXlmSac: raw.contracts.token } }).map((c) =>
+      c.key === "account" ? { ...c, label: "Demo vault (Halyard account)" } : c,
+    ),
+    rows,
+    live: null,
   };
 }
 

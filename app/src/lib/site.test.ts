@@ -19,7 +19,7 @@ import {
   transferFromEvent,
 } from "./live.ts";
 import { transfersInPayments } from "./horizon-payments.ts";
-import { amountOf, demoRun, panelRun, recipientOf, shortAction, showcaseRun, showcaseSummary, splitErrorName, summary, xlmToStroops } from "./proof-runs.ts";
+import { amountOf, demoRun, maxPaymentRun, panelRun, recipientOf, shortAction, showcaseRun, showcaseSummary, splitErrorName, summary, xlmToStroops } from "./proof-runs.ts";
 
 const root = new URL("../../../", import.meta.url);
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
@@ -243,6 +243,24 @@ describe("proof-runs.ts", () => {
       { source: "GSOURCE", to, amount: 10_000_000n, tx: "a".repeat(64), ledger: 6349047, closedAt: "2026-12-20T12:14:51Z" },
       { source: "GSOURCE", to, amount: 25_000_000n, tx: "b".repeat(64), ledger: 6349047, closedAt: "2026-12-20T12:14:51Z" },
     ]);
+  });
+
+  test("max-payment run for /proof: results from the recorded status, codes with their policy", () => {
+    const name = readdirSync(new URL("docs/proof/", root)).filter((f) => /^max-payment-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().at(-1)!;
+    const raw = read(`docs/proof/${name}`);
+    const run = maxPaymentRun(raw, name);
+    expect(run.rows.map((r) => r.tx)).toEqual(raw.steps.map((s: { txHash: string }) => s.txHash));
+    expect(run.matched).toBe(run.steps);
+    expect(run.rows.every((r) => r.actual === r.expected)).toBe(true);
+    expect(run.rows.filter((r) => r.expected === "❌").map((r) => [r.code, r.reason])).toEqual([
+      [111, "MaxPaymentExceeded"],
+      [15, "RecipientNotAllowed"],
+    ]);
+    expect(run.contracts.find((c) => c.key === "maxPaymentPolicy")?.id).toBe(read("config/testnet.json").maxPayment.policy);
+    expect(run.contracts.find((c) => c.key === "account")?.id).toBe(raw.vault);
+    // A record that did not go as expected is shown as it is, not as the expectation.
+    const failed = { ...raw, steps: [{ ...raw.steps[0], status: "FAILED", matches: false }] };
+    expect(maxPaymentRun(failed, name)).toMatchObject({ matched: 0, rows: [{ expected: "✅", actual: "❌" }] });
   });
 
   test("panel e2e record", () => {
