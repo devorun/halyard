@@ -599,8 +599,9 @@ The ceiling of 400,000 leaves about 15% above the simulated fee. Testnet rent pr
 
 ## 14. USDC on testnet (2026-12-22)
 
-Question: can an agent rule pay in Circle's testnet USDC with the contracts exactly as they are? **Yes, in the Rust tests;
-not run on testnet yet**, because getting test USDC needs a person (14.4).
+Question: can an agent rule pay in Circle's testnet USDC with the contracts exactly as they are? **Yes**: in the
+Rust tests, and on testnet the same day ([docs/proof/usdc-2026-12-22.json](proof/usdc-2026-12-22.json)) with USDC bought
+on the testnet DEX (14.4).
 
 ### 14.1 Asset and contract
 
@@ -653,3 +654,13 @@ a Halyard policy, and would cost a fee.
 login. The page is protected by reCAPTCHA, so no script of ours can or should request it: a person has to. The receiving
 `G` account needs the trustline first. For the same reason the panel cannot give visitors test USDC the way Friendbot
 gives them XLM.
+
+**Without the faucet: the testnet DEX.** Other testnet accounts sell Circle's testnet USDC for test XLM on Stellar's
+built-in exchange. Horizon's `/paths/strict-receive` asked for 18.57 XLM for 40 USDC on 2026-12-22, by the direct XLM/USDC
+path. One `pathPaymentStrictReceive` with the issuer above as destination asset bought them (tx
+`d7efc6985af277f92531c14c5e5f29c875b3d6f9aac4c672b2496724007a52ae`). It is the same asset as the faucet's, since an asset
+on Stellar is its code plus its issuer. `scripts/usdc-dex.ts` does this for `npm run demo:usdc`: it checks the testnet
+passphrase (config, RPC, Horizon), accepts only paths that end in that issuer, and pays at most 100 test XLM. The price is
+whatever testnet sellers ask and says nothing about real prices; the offers can disappear, and then the script points to
+the faucet. The faucet also works: 20 USDC arrived in tx
+`8ed8eb79c1ecb57af7a8c11b3bc04f79e94622d0542be65c5ab09c90cdb41caf`.

@@ -27,7 +27,7 @@ export interface ProofContract {
 }
 
 export interface ProofRun {
-  readonly key: "reference" | "regression" | "panel" | "showcase" | "max-payment";
+  readonly key: "reference" | "regression" | "panel" | "showcase" | "max-payment" | "usdc";
   readonly label: string;
   readonly runId: string;
   readonly file: string;
@@ -165,6 +165,7 @@ const CONTRACT_LABELS: Record<string, string> = {
   allowlistPolicy: "Allowlist policy",
   maxPaymentPolicy: "Max-payment policy",
   nativeXlmSac: "Native XLM (Stellar Asset Contract)",
+  usdcSac: "USDC (Stellar Asset Contract)",
   recipientB: "Recipient B (contract)",
 };
 
@@ -253,6 +254,9 @@ export function showcaseRun(raw: Raw, file: string): ProofRun {
 const POLICY_ERRORS: Record<number, readonly [string, string]> = {
   15: ["RecipientNotAllowed", "Halyard allowlist"],
   111: ["MaxPaymentExceeded", "Halyard max-payment"],
+  3000: ["ContextRuleNotFound", "OZ account"],
+  3002: ["UnvalidatedContext", "OZ account"],
+  3221: ["SpendingLimitExceeded", "OZ spending limit"],
 };
 
 /** The per-payment cap demo (max-payment-<date>.json, npm run demo:max-payment). */
@@ -292,6 +296,16 @@ export function maxPaymentRun(raw: Raw, file: string): ProofRun {
     ),
     rows,
     live: null,
+  };
+}
+
+/** The USDC demo (usdc-<date>.json, npm run demo:usdc). Same record layout as the max-payment demo. */
+export function usdcRun(raw: Raw, file: string): ProofRun {
+  return {
+    ...maxPaymentRun(raw, file),
+    key: "usdc",
+    label: "USDC",
+    description: `${raw.description} The client and the demo script support USDC; the panel is XLM only.`,
   };
 }
 

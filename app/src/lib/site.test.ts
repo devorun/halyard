@@ -19,7 +19,7 @@ import {
   transferFromEvent,
 } from "./live.ts";
 import { transfersInPayments } from "./horizon-payments.ts";
-import { amountOf, demoRun, maxPaymentRun, panelRun, recipientOf, shortAction, showcaseRun, showcaseSummary, splitErrorName, summary, xlmToStroops } from "./proof-runs.ts";
+import { amountOf, demoRun, maxPaymentRun, usdcRun, panelRun, recipientOf, shortAction, showcaseRun, showcaseSummary, splitErrorName, summary, xlmToStroops } from "./proof-runs.ts";
 
 const root = new URL("../../../", import.meta.url);
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
@@ -261,6 +261,25 @@ describe("proof-runs.ts", () => {
     // A record that did not go as expected is shown as it is, not as the expectation.
     const failed = { ...raw, steps: [{ ...raw.steps[0], status: "FAILED", matches: false }] };
     expect(maxPaymentRun(failed, name)).toMatchObject({ matched: 0, rows: [{ expected: "✅", actual: "❌" }] });
+  });
+
+  test("USDC run for /proof: every refusal has its reason, and the asset is Circle's testnet USDC", () => {
+    const name = readdirSync(new URL("docs/proof/", root)).filter((f) => /^usdc-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().at(-1)!;
+    const raw = read(`docs/proof/${name}`);
+    const run = usdcRun(raw, name);
+    expect(run).toMatchObject({ key: "usdc", matched: run.steps, live: null });
+    expect(run.rows.map((r) => r.tx)).toEqual(raw.steps.map((s: { txHash: string }) => s.txHash));
+    expect(run.rows.every((r) => r.actual === r.expected)).toBe(true);
+    expect(run.rows.filter((r) => r.expected === "❌").map((r) => [r.code, r.reason])).toEqual([
+      [111, "MaxPaymentExceeded"],
+      [3221, "SpendingLimitExceeded"],
+      [15, "RecipientNotAllowed"],
+      [3002, "UnvalidatedContext"],
+      [3000, "ContextRuleNotFound"],
+    ]);
+    expect(raw.asset.issuer).toBe("GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5");
+    expect(run.contracts.find((c) => c.key === "usdcSac")?.id).toBe(raw.asset.contract);
+    expect(run.contracts.find((c) => c.key === "nativeXlmSac")?.id).toBe(TOKEN);
   });
 
   test("panel e2e record", () => {

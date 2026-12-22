@@ -346,3 +346,20 @@ record covers codes 111 and 15 only; the other refusals are covered by tests.
 
 PoCs: the "REVIEW MP" tests in `packages/client/test/review_poc.test.ts`. "(fixed)" tests assert the fixed
 behaviour, the others the behaviour described here.
+
+### Token choice and USDC in the client (2026-12-22, later the same day)
+
+Scope: `46289ca` (`packages/client/src/tokens.ts`, the `token` parameter in `halyard.ts`, `scripts/usdc-*.ts`). Checked by
+the session that wrote it, so this is a self-check, weaker still than the review above. No contract changed. No findings;
+what was looked at:
+
+- Without `token` the rule and its policies are byte for byte the earlier XLM ones (tested). With it, the rule's context
+  and the allowlist's token come from the same value, so they cannot disagree.
+- The trustline check runs before anything is signed, but it trusts the RPC and the state can change afterwards. It saves
+  a failed transaction; it is not a protection. The token contract enforces trustlines.
+- Amounts are `bigint` from parsing to the transaction. XLM and USDC both have 7 decimals; `tokenInfo` knows only these two
+  and refuses USDC on any network but testnet.
+- The purchase accepts only quotes that end in Circle's testnet issuer and lets the network enforce the maximum price
+  (`sendMax`). Whoever sells on the testnet DEX sets the price up to that maximum. Only test XLM is spent.
+- MP-02 matters more with USDC (the token's own codes 10 and 13). `demo:usdc` and `proof:verify` compare the contract that
+  raised the error as well as the code; the panel, which is XLM only, still does not.

@@ -59,7 +59,8 @@ What to expect:
 
 - `npm run proof:verify` starts with `.env not found. Continuing without it.`: that is fine, no `.env` is needed. It checks
   the reference run (26/26), the showcase vault (8/8, and that its agent rule is still active), the x402 demo
-  (11/11) and the max-payment demo (12/12, and that the policy still runs the recorded wasm). Horizon's status and ledger are the check of record. The contract error codes are also read from the public
+  (11/11), the max-payment demo (12/12, and that the policy still runs the recorded wasm) and the USDC demo (16/16, and
+  that the asset is Circle's testnet USDC). Horizon's status and ledger are the check of record. The contract error codes are also read from the public
   RPC, which keeps transactions for about a week; older ones are reported as not checked, which is not a failure.
 - `npm run preview -w app` serves the build with the same security headers as `vercel.json`. On WSL with
   `virtioproxy` networking Vite may report every port as in use; then use the live site, or serve `app/dist` with any
@@ -132,6 +133,35 @@ Creates a new vault on the shared contracts whose agent rule has all three polic
 It reuses the deployed policy after checking its wasm hash on-chain, replaces nothing, and stops if a proof file for the
 day (UTC) already exists. In the panel the cap is the optional "Max per payment (XLM)" field of the agent rule. The run is
 also on [/proof](https://halyard-stellar.vercel.app/proof?run=max-payment).
+
+### USDC (demo)
+
+```sh
+npm run demo:usdc   # about 75 seconds; writes docs/proof/usdc-<date>.json
+```
+
+One command, no faucet and no CAPTCHA: the script funds new testnet accounts with Friendbot and **buys 5 USDC with test
+XLM on the testnet DEX** (`pathPaymentStrictReceive`, about 2.3 XLM on 2026-12-22, never more than 100). The USDC is
+Circle's testnet asset, issuer
+[`GBBD47IF…FLA5`](https://developers.circle.com/stablecoins/usdc-contract-addresses); neither it nor test XLM has any
+value. The contracts are the same as for XLM. A new vault gets an agent rule for USDC: 3 USDC per 17,280 ledgers (about 24
+hours), at most 2 USDC per payment, recipients A and B.
+
+| Step | Result | Recorded run ([2026-12-22](docs/proof/usdc-2026-12-22.json)) |
+|---|---|---|
+| A 2 USDC (within the limit) | ✅ | `294738f8687fb01429c673bf5b91605ce7b6ee111722cfbfb30036a27b922e23` |
+| A 2.0000001 USDC (over the cap per payment) | ❌ 111 on-chain | `05a95adf33fd029606ef40dde7d096dedbf84d041dd1aa984b7910516a785b32` |
+| B 1.5 USDC (1 USDC left in the window) | ❌ 3221 on-chain | `8bb0598e7335cf62007c06856567be43a58895d109bb77d98dcb69122e1bcc97` |
+| C 0.5 USDC (not listed) | ❌ 15 on-chain | `470b0e0366c866b19f1217270e40fc64ab292fafbd331d06c028462f6f543d84` |
+| A 1 XLM with the same rule (the vault holds 5 XLM) | ❌ 3002 on-chain | `77395e9b5d821d83e0d26c978762925d047a1eef47117e4f2ab2117be963d103` |
+| The owner removes the rule (ML-DSA-65) | ✅ | `96e3e03143e38f7f6da46badff979a005d2270ff3b63ee8caa41da1a16084f2d` |
+| A 0.5 USDC after that | ❌ 3000 on-chain | `e27d91a8487749e0c6f83bcdd1f938d97b7a37827687a61e961ace1100a049cd` |
+
+The client and the demo script support USDC; the web panel is XLM only (see [Limits](#limits-what-is-mocked-or-not-done-yet)).
+If the DEX has no offer, the script says so before creating anything and shows the alternative: `npm run usdc:wallet`
+creates an account with a USDC trustline, a person requests USDC for it at
+[faucet.circle.com](https://faucet.circle.com) (Stellar Testnet), and `npm run demo:usdc -- --wallet` uses it. The run is
+also on [/proof](https://halyard-stellar.vercel.app/proof?run=usdc).
 
 ### Showcase vault (live status on the site)
 
@@ -317,6 +347,8 @@ npm run test:digest && npm run test:client && npm run test:x402 && npm run typec
 | `packages/client` | TypeScript client: deploy, owner operations (ML-DSA), agent transfers (Ed25519), balance / budget / rule reads |
 | `agent/agent.ts` | Rule-based demo agent |
 | `scripts/demo.ts` | The one-command testnet scenario |
+| `scripts/max-payment-demo.ts` | The max-payment demo |
+| `scripts/usdc-demo.ts`, `usdc-dex.ts`, `usdc-wallet.ts` | The USDC demo, the purchase on the testnet DEX, and an optional account that holds test USDC |
 | `scripts/x402/`, `patches/` | x402 demo: local facilitator, resource server, client, and our patch for the verifier |
 
 Scenario tests (agent within limit, over limit, unlisted recipient, stolen key, approve/burn/other token,
@@ -414,10 +446,10 @@ developers.stellar.org.
   ([storage.rs:358-363](https://github.com/OpenZeppelin/stellar-contracts/blob/v0.8.0/packages/accounts/src/smart_account/storage.rs#L358-L363)).
   Adding or removing rules, signers and policies authorizes as the account itself, which only this rule matches
   ([contracts/account/src/lib.rs:12-16](contracts/account/src/lib.rs#L12-L16)).
-- **Agent rule.** `CallContract(native XLM SAC)`, one `Signer::External(Ed25519 verifier, agent public key)`, and two or
+- **Agent rule.** `CallContract(token contract)` (the native XLM SAC unless another token is given, for example USDC), one `Signer::External(Ed25519 verifier, agent public key)`, and two or
   three policies: OZ's spending limit, Halyard's recipient allowlist and, if the owner sets a cap, Halyard's max-payment
-  policy ([packages/client/src/halyard.ts:207](packages/client/src/halyard.ts#L207),
-  [:153-174](packages/client/src/halyard.ts#L153-L174)). A `CallContract` rule applies only to calls to that contract
+  policy ([packages/client/src/halyard.ts:219](packages/client/src/halyard.ts#L219),
+  [:164-186](packages/client/src/halyard.ts#L164-L186)). A `CallContract` rule applies only to calls to that contract
   ([storage.rs:329-350](https://github.com/OpenZeppelin/stellar-contracts/blob/v0.8.0/packages/accounts/src/smart_account/storage.rs#L329-L350)),
   and a rule past its `valid_until` ledger is refused
   ([storage.rs:320-325](https://github.com/OpenZeppelin/stellar-contracts/blob/v0.8.0/packages/accounts/src/smart_account/storage.rs#L320-L325)).
@@ -449,7 +481,7 @@ requires a 32-byte digest, decodes `sig_data` as `{ public_key, signature }`, ta
 signature that fails verification traps in the host. The client signs pure ML-DSA (not HashML-DSA) over the auth digest
 with the same context ([packages/client/src/mldsa.ts:10](packages/client/src/mldsa.ts#L10),
 [:26](packages/client/src/mldsa.ts#L26)), and before an owner signature it compares its own digest with the deployed
-account's `auth_digest` view ([packages/client/src/halyard.ts:403-407](packages/client/src/halyard.ts#L403-L407)).
+account's `auth_digest` view ([packages/client/src/halyard.ts:429-433](packages/client/src/halyard.ts#L429-L433)).
 
 **Agent, Ed25519.** OpenZeppelin's example verifier on OZ's `verifiers::ed25519` module: `key_data` is the 32-byte public
 key and `sig_data` a 64-byte signature over the same auth digest
@@ -460,18 +492,18 @@ Stellar account; a separate G account pays its fees ([packages/client/src/signer
 
 - **Credential type.** The client signs only an address-credential entry (`sorobanCredentialsAddress` or
   `sorobanCredentialsAddressV2`) for the Halyard account, and only if the simulation returns exactly one auth entry
-  ([packages/client/src/halyard.ts:388-394](packages/client/src/halyard.ts#L388-L394)). The reference run's owner and
+  ([packages/client/src/halyard.ts:414-420](packages/client/src/halyard.ts#L414-L420)). The reference run's owner and
   agent transactions carry `sorobanCredentialsAddressV2` (decoded from the envelopes of `1af81c57…` and `2dd9dfad…` on
   Horizon).
 - **Nonce.** The nonce comes from the recording simulation. The host verifies and consumes it, not Halyard's contracts:
   it stores each used nonce in a temporary entry and refuses the same nonce for that address until the entry expires
   (Stellar docs, "require_auth implementation details"). Halyard's contracts keep no nonces of their own.
 - **Expiry.** The client sets `signatureExpirationLedger` to the latest ledger + 100 (about 8 minutes at 5 s per ledger)
-  ([packages/client/src/halyard.ts:143](packages/client/src/halyard.ts#L143), [:398](packages/client/src/halyard.ts#L398)).
+  ([packages/client/src/halyard.ts:149](packages/client/src/halyard.ts#L149), [:424](packages/client/src/halyard.ts#L424)).
   The host refuses an expired entry, and one that expires later than the network's maximum TTL allows (Stellar docs,
   same section).
 - **Network.** The client passes the configured network passphrase to the SDK's `authorizeEntry`
-  ([packages/client/src/halyard.ts:411](packages/client/src/halyard.ts#L411)), which hashes it into `networkId`. For V2
+  ([packages/client/src/halyard.ts:437](packages/client/src/halyard.ts#L437)), which hashes it into `networkId`. For V2
   credentials the preimage is `HashIdPreimageSorobanAuthorizationWithAddress { networkID, nonce,
   signatureExpirationLedger, invocation, address }`
   ([Stellar-transaction.x](https://github.com/stellar/stellar-xdr/blob/v30.0/Stellar-transaction.x)); the Stellar docs
@@ -504,9 +536,9 @@ Stellar account; a separate G account pays its fees ([packages/client/src/signer
 - **M-01 fix (client).** The auth entry to sign comes from the RPC's recording simulation. Before any key signs, the
   client rebuilds the invocation from the operation it built itself (contract, function, every argument, no
   sub-invocations) and compares the two byte for byte; any difference throws `AuthEntryMismatchError` and nothing is
-  signed ([packages/client/src/halyard.ts:395-396](packages/client/src/halyard.ts#L395-L396),
-  [:476-508](packages/client/src/halyard.ts#L476-L508)). Tests:
-  [packages/client/test/review_poc.test.ts:98-138](packages/client/test/review_poc.test.ts#L98-L138); finding and fix:
+  signed ([packages/client/src/halyard.ts:421-422](packages/client/src/halyard.ts#L421-L422),
+  [:502-534](packages/client/src/halyard.ts#L502-L534)). Tests:
+  [packages/client/test/review_poc.test.ts:100-140](packages/client/test/review_poc.test.ts#L100-L140); finding and fix:
   [docs/REVIEW.md](docs/REVIEW.md) (M-01).
 
 ### What this does not protect against
@@ -532,7 +564,7 @@ column was read from its README and source on 2026-12-21; "?" means we could not
 | Recipient allowlist | Yes, on-chain policy on the agent rule (muxed addresses refused) | No ("Not a whitelist policy" in their README's non-goals) |
 | Spending limit | Yes, OZ rolling-window policy; window chosen by the owner | Yes, OZ rolling-window policy; window fixed at 17,280 ledgers |
 | Per-transaction limit | Yes, optional: our `max-payment-policy` on the agent rule ([testnet record](docs/proof/max-payment-2026-12-21.json)) | Yes, their own `tx-max-policy` contract |
-| USDC | No: native XLM only | Yes: USDC is the card's asset |
+| USDC | Yes, in the client and in `npm run demo:usdc` ([testnet record](docs/proof/usdc-2026-12-22.json)); the web panel is XLM only | Yes: USDC is the card's asset |
 | x402 | Only with our local, patched facilitator; hosted facilitators refuse the payments (see [x402 demo](#x402-demo-an-agent-pays-an-http-endpoint-local-patched-facilitator)) | Yes, per their README: a signer file for `@x402/stellar`, settled by OpenZeppelin's hosted facilitator. We did not run it. |
 | Backend and database | None: a static site; transactions are built and signed in the browser or the CLI and sent to the public testnet RPC | Next.js API and a Postgres (Neon) database. The API builds the owner's unsigned setup and admin transactions, indexes cards, and fetches the relayer API key from OpenZeppelin. |
 | Payment path at run time | Agent → testnet RPC (no Halyard server exists) | Agent → OpenZeppelin facilitator → Stellar; the Agent Card API and database are not in this path (README, and the signer makes no network calls) |
@@ -589,9 +621,15 @@ What Halyard does differently:
   verifier's own tests, the testnet spike and the testnet demo (owner adds and removes the agent rule).
 - **Agent signatures in tests are real** Ed25519 signatures, checked by the real verifier contract. No test
   in `agent_scenarios.rs` uses `mock_all_auths`; only the issuer's `mint` in test setup is mocked.
-- **Rust tests pay with a test Stellar Asset Contract for an issued asset**, not with native XLM. The testnet demo
+- **Rust tests pay with a test Stellar Asset Contract for an issued asset**, not with native XLM. `npm run demo`
   uses the native XLM SAC. `contracts/account/tests/usdc.rs` runs the unchanged policies on the SAC of Circle's testnet
-  USDC asset inside the test host; the balances there are local test values, not Circle's USDC.
+  USDC asset inside the test host; the balances there are local test values, not Circle's USDC. `npm run demo:usdc` uses
+  the real testnet asset.
+- **USDC is in the client and the demo script, not in the panel.** The panel works with XLM, which Friendbot gives every
+  visitor; Circle's USDC faucet has a CAPTCHA. The demo script buys its USDC with test XLM on the testnet DEX instead; if
+  nobody sells there, it stops with the faucet steps. A rule covers one token, so an agent that pays in XLM and in USDC
+  needs two rules, each with its own limits. A `G` recipient needs a USDC trustline: the client checks this before
+  signing, as a convenience; the token contract is what enforces it.
 - **`W...` muxed contract recipients** cannot be built in soroban-sdk 28 tests; they are exercised on testnet by
   the demo (Protocol 30).
 - **The allowlist is fixed at install time.** To change it, the owner removes the agent rule and adds a new one
