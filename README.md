@@ -140,12 +140,14 @@ npm run ttl:extend -- --dry-run    # read only: each entry and how many days it 
 npm run ttl:extend                 # extends every entry that lives less than 60 days to 60 days (--days 1..180)
 ```
 
-The entries: the instance and wasm code of the four shared contracts, the account wasm, and the showcase vault's
+The entries: the instance and wasm code of the five shared contracts, the account wasm, and the showcase vault's
 instance, storage (context rules, signers, policies), the policies' entries for it and its XLM balance entry, found
 from the footprints of the showcase vault's own transactions on Horizon. The fee payer is a new Friendbot account kept
 in memory; no key is read. Rent grows with size and time, so the script splits the work into several transactions.
 Run on 2026-12-22 with `--days 90`: 23 entries, 4 transactions, about 519 testnet XLM, every entry live until ledger
-7,928,001 (about 2027-03-22). Vaults made in the panel by visitors are not extended.
+7,928,001 (about 2027-03-22). Run again on 2026-12-22 for the new max-payment policy: 25 entries, 1 transaction
+(`74d964d1b596ce165beb9077acee088ee28ae07846cd0e30bea3fb95617aedc8`), about 82 testnet XLM, live until ledger
+7,933,790. Vaults made in the panel by visitors are not extended.
 
 ### Web panel (`app/`)
 
@@ -278,7 +280,7 @@ Details, and the search for a hosted facilitator: [docs/SPIKE.md](docs/SPIKE.md)
 ```sh
 (cd contracts && cargo test)                  # account, allowlist policy, agent scenarios (soroban-sdk 28)
 (cd contracts/mldsa-verifier && cargo test)   # ML-DSA verifier: valid / corrupted signatures (soroban-sdk 30)
-for c in account allowlist-policy ed25519-verifier spending-limit-policy mldsa-verifier; do
+for c in account allowlist-policy ed25519-verifier max-payment-policy spending-limit-policy mldsa-verifier; do
   stellar contract build --manifest-path contracts/$c/Cargo.toml
 done
 npm run test:digest && npm run test:client && npm run test:x402 && npm run typecheck
@@ -288,6 +290,7 @@ npm run test:digest && npm run test:client && npm run test:x402 && npm run typec
 |---|---|
 | `contracts/account` | Halyard smart account (OpenZeppelin `stellar-accounts` 0.8.0): ML-DSA owner rule, Ed25519 agent rules |
 | `contracts/allowlist-policy` | Our recipient allowlist policy for the agent rule |
+| `contracts/max-payment-policy` | Our optional per-payment cap for the agent rule |
 | `contracts/spending-limit-policy` | OpenZeppelin's rolling-window spending limit policy (example contract) |
 | `contracts/ed25519-verifier` | OpenZeppelin's Ed25519 verifier (example contract), for the agent key |
 | `contracts/mldsa-verifier` | Starseal's ML-DSA verifier, for the owner key |
@@ -485,6 +488,8 @@ Stellar account; a separate G account pays its fees ([packages/client/src/signer
 - **A stolen owner key** controls the vault: the owner rule matches every call and has no policies.
 - **A stolen agent key** can pay listed recipients up to the spending limit until the owner removes the rule, and can
   lock the rule for one window by filling the spending history (see Limits).
+- **Split payments.** The optional max-payment cap applies to each transfer, not to the total: an agent can split a
+  larger payment into several transfers below the cap. What limits the total is the spending limit per window.
 - **Keys in the panel** live in the browser tab's memory; a compromised browser or page can read them.
 - **Not audited.** The Rust account tests use a mock ML-DSA verifier (see Limits).
 
@@ -500,7 +505,7 @@ column was read from its README and source on 2026-12-21; "?" means we could not
 | Agent authorization | Ed25519 key, `External` signer (OZ Ed25519 verifier) | Ed25519 key, `External` signer (Ed25519 verifier); generated in the browser (`ReviewStep.tsx`) |
 | Recipient allowlist | Yes, on-chain policy on the agent rule (muxed addresses refused) | No ("Not a whitelist policy" in their README's non-goals) |
 | Spending limit | Yes, OZ rolling-window policy; window chosen by the owner | Yes, OZ rolling-window policy; window fixed at 17,280 ledgers |
-| Per-transaction limit | No | Yes, their own `tx-max-policy` contract |
+| Per-transaction limit | Yes, optional: our `max-payment-policy` on the agent rule ([testnet record](docs/proof/max-payment-2026-12-21.json)) | Yes, their own `tx-max-policy` contract |
 | USDC | No: native XLM only | Yes: USDC is the card's asset |
 | x402 | Only with our local, patched facilitator; hosted facilitators refuse the payments (see [x402 demo](#x402-demo-an-agent-pays-an-http-endpoint-local-patched-facilitator)) | Yes, per their README: a signer file for `@x402/stellar`, settled by OpenZeppelin's hosted facilitator. We did not run it. |
 | Backend and database | None: a static site; transactions are built and signed in the browser or the CLI and sent to the public testnet RPC | Next.js API and a Postgres (Neon) database. The API builds the owner's unsigned setup and admin transactions, indexes cards, and fetches the relayer API key from OpenZeppelin. |
@@ -558,8 +563,9 @@ What Halyard does differently:
   verifier's own tests, the testnet spike and the testnet demo (owner adds and removes the agent rule).
 - **Agent signatures in tests are real** Ed25519 signatures, checked by the real verifier contract. No test
   in `agent_scenarios.rs` uses `mock_all_auths`; only the issuer's `mint` in test setup is mocked.
-- **Rust tests use a test Stellar Asset Contract for an issued asset**, not the native XLM SAC, which the test
-  host cannot register. The testnet demo uses the native XLM SAC.
+- **Rust tests pay with a test Stellar Asset Contract for an issued asset**, not with native XLM. The testnet demo
+  uses the native XLM SAC. `contracts/account/tests/usdc.rs` runs the unchanged policies on the SAC of Circle's testnet
+  USDC asset inside the test host; the balances there are local test values, not Circle's USDC.
 - **`W...` muxed contract recipients** cannot be built in soroban-sdk 28 tests; they are exercised on testnet by
   the demo (Protocol 30).
 - **The allowlist is fixed at install time.** To change it, the owner removes the agent rule and adds a new one
@@ -570,6 +576,9 @@ What Halyard does differently:
   to the attacker.
 - **Removing policies.** If the owner removes both policies from the agent rule, OpenZeppelin falls back to
   plain signer matching for that rule. Revoke an agent with `remove_context_rule`, not `remove_policy`.
+- **The max-payment cap is per transfer.** It does not add up payments: the agent can split a payment into parts, each
+  at or below the cap. The spending limit bounds the total per window, so the owner sets both. The cap is optional; a
+  rule without it lets one payment use the whole remaining budget. It is fixed when the rule is created.
 - **Spending history cap (OpenZeppelin spending limit).** The policy keeps at most 815 spends per window. A
   stolen agent key can fill it with many tiny payments to listed recipients and lock the agent rule for one
   window (error 3224): no funds can be stolen (the limit and the allowlist still hold), but the real agent
