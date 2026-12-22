@@ -381,9 +381,36 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
   - To run a trial or a client from WSL with the Windows `claude.exe`: `CLAUDE_BIN`, `TRIAL_TMP` (see the script's header); unset the
     desktop app's `CLAUDE*` and `ANTHROPIC*` variables first, they pass through `wsl.exe`.
 
+- **Last round before submission, items 1, 2, 4a, 4b** (2026-12-22). Contracts, shared deployments, showcase vault and older proof
+  files untouched. Item 3 (independent review) and the final `showcase:pay` are **not done**: see Next steps.
+  - `ad231f0` owner key encrypted: `scripts/owner-file.ts` (panel backup format through `app/src/lib/backup.ts`; hidden prompt;
+    `--password-stdin` is the only non-interactive way), 8 tests in `scripts/owner-file.test.ts` (part of `npm run test:mcp`). Checked on
+    testnet on a real pseudo-terminal: setup, wrong password, revoke; the file also opens in the panel (local build). `mcp:proof` makes up its
+    own random password and revokes if the run fails; it was run once in full (6/6 payments as expected, record not kept).
+    The panel named the USDC rule "XLM transfers only": fixed.
+  - `fa0aac7` **testnet's rent price rose about 300 times on 2026-12-22** (live contract state 7.15 GB > target 7.0 GB; numbers in SPIKE
+    13.5). First payment on a rule about 131 XLM, later ones about 10. The panel gave the agent's fee payer 30 XLM, so "Run agent" could not have
+    worked: now 2,000 (attacker 600, 4,000 stay on the owner's fee payer). `submitForced` counted the resource fee twice and went over the u32
+    fee limit: fixed, tested. New regression run 26/26, and the panel flow run on a local build with the new values (stolen key first, too).
+  - `1db17fb` x402: a `transfer` event of a failed sub-call was counted as the payment by our patch (and is by the published 2.34.0): fixed,
+    test first. Default fee ceiling 400,000 -> 500,000,000 stroops. `x402:demo` run again, `docs/proof/x402-2026-12-22.json` 11/11.
+    #3764, #4788 and PR #4796 all open on 2026-12-22; nothing was posted upstream.
+  - `06fd94a` README 730 -> 137 lines; the long parts are in `docs/` (RUNNING, PANEL, X402, SECURITY, COMPARISON, LIMITS, REFERENCE_RUN).
+    `proof:readme` writes `docs/REFERENCE_RUN.md`. The anchors `#connect-your-agent` and `#limits-what-is-mocked-or-not-done-yet` are used by
+    the site: keep them. All internal links and anchors checked, external ones answered 200.
+  - `23a2364` SECURITY.md "ML-DSA level": a stored signer cannot be downgraded; the owner itself can still add a weaker key.
+
 ## Next steps
 
-- MCP work is finished. Left for the owner: look at the site once, and before the deadline the `showcase:pay` and submission steps below.
+1. **Independent review (item 3).** One fresh subagent, as a sceptical auditor and judge who sees the code for the first time:
+   `contracts/max-payment-policy`, the USDC changes in `packages/client` (`tokens.ts`, `halyard.ts`), `packages/mcp`, the owner key encryption
+   (`scripts/owner-file.ts`, `scripts/mcp-setup.ts`), the claims in README, `docs/` and the site, and also this round's fee changes and x402
+   patch. From a clean clone, with only the README, it installs and runs one demo. Verify each finding yourself; fix the valid ones, refuse the
+   others with a reason; at most two rounds. **A real flaw in a contract: do not fix it, stop and ask the owner.** Write the result as a dated
+   addition to `docs/REVIEW.md` (also add the 8 findings of the earlier jury round if useful; they are only summarised here).
+2. Full test suite once, `proof:verify`, `npm audit`, CI green, production Ready.
+3. Last of all: `npm run showcase:pay`. It has not been run since the rent price rose; its fee payer had plenty of test XLM.
+4. Report to the owner in Turkish: commits, table of findings, clean clone result, remaining risks, files to delete, ready or not.
 - Ideas not done: a record of a real model running into a chain refusal; rule expiry in `mcp:setup`; an owner key file outside the repository.
 
 - Feature cutoff: 26 December evening. P1 part 2 (max-payment, USDC) is done; the panel stays XLM only by decision.
@@ -424,11 +451,11 @@ npm run demo -- --regression                    # writes only docs/proof/regress
 npm run showcase:setup                          # only once; a vault already exists (needs --force for a new one)
 npm run demo:max-payment                        # new vault, cap 10 XLM: 2 ✅ + 2 ❌ on-chain, writes docs/proof/max-payment-<date>.json
 npm run demo:usdc               # USDC demo; buys its USDC on the testnet DEX, writes docs/proof/usdc-<date>.json
-npm run mcp:setup / mcp:revoke                  # vault for an MCP client, keys in .secrets/mcp/<run id>/
+npm run mcp:setup / mcp:revoke                  # vault for an MCP client, keys in .secrets/mcp/<run id>/; both ask for the owner password
 npm run mcp:proof                               # new vault, fixed MCP calls, writes docs/proof/mcp-<date>.json (never overwrites)
-npm run test:mcp                                # MCP server tests (14), offline
+npm run test:mcp                                # MCP server (14) and owner key file (8) tests, offline
 npm run x402:demo                               # local patched facilitator, 3 scenarios, writes docs/proof/x402-<date>.json
-npm run test:x402                               # the patch's unit tests (10)
+npm run test:x402                               # the patch's unit tests (11)
 npm run x402:probe                              # do x402 facilitators accept an agent payment? (-- --settle: 0.1 XLM)
 npm run showcase:pay                            # 1 XLM to A; -- --to B --amount 2 (at most 5 XLM, A or B only)
 npm run ttl:extend -- --dry-run                 # TTL of shared contracts, account wasm, showcase vault (no --dry-run: extends, testnet)
@@ -453,6 +480,14 @@ reused inside WSL, and `wsl --shutdown` plus compacting the disk gives it back t
 
 ## Open issues
 
+- **Rent price.** If testnet's state keeps growing, fees rise further. Check before the deadline: go through the panel once, and
+  look at the fee of `showcase:pay`. `ttl:extend` would now cost far more than the amounts recorded above; the entries live until about
+  2027-03-22, so do not run it without need. Panel vaults from before `fa0aac7` have only 30 XLM on the agent's fee payer.
+- **Unencrypted owner keys from before `ad231f0`**, five vaults in `.secrets/mcp/`: `2026-12-22T06-07-42Z`, `06-19-26Z`, `06-21-22Z`,
+  `06-21-26Z`, `06-34-43Z`. No agent rule is left on any of them (read from the chain). Deleting them is the owner's decision. The keys in
+  `06-34-43Z` were printed once in the assistant's local session output by mistake (not committed, not sent anywhere else): treat them as
+  exposed, do not use that vault again. The demo scripts' own throwaway keys (`.secrets/demo`, `usdc`, `x402`, `max-payment`, `showcase`) are plain files too.
+- WSL lost its default route once in this session (`fetch failed` everywhere while Windows was online): `wsl.exe --shutdown` fixed it.
 - Review finding MP-03 (display only, needs a changed `VITE_MAX_PAYMENT_POLICY`) is open and harmless; `docs/REVIEW.md`.
 - Vercel preview URLs are behind Vercel Authentication (302 to vercel.com/sso): the owner opens them while logged
   in. Changing that setting is the owner's call.
