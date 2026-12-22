@@ -1,9 +1,9 @@
 // Step C of the panel: demo agent, agent rule (ML-DSA signed), live agent console, status, revoke.
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Bot, Ban, Gauge, Play, ShieldX, Skull } from "lucide-react";
-import { formatXlm, ruleExpired, xlm } from "../../../packages/client/src/index.ts";
+import { AuthEntryMismatchError, formatXlm, NotRejectedError, ruleExpired, SimulationError, xlm } from "../../../packages/client/src/index.ts";
 import { isTransferRecipient, MAX_RECIPIENTS, parseRecipients } from "../lib/address.ts";
-import { humanError, RPC_UNREACHABLE } from "../lib/errors.ts";
+import { humanError } from "../lib/errors.ts";
 import { formatDuration, formatDurationLong, ledgersToSeconds, minutesToLedgers, parseExpiryHours, SECONDS_PER_LEDGER } from "../lib/ledger.ts";
 import { PROGRESS_TARGET } from "../lib/progress.ts";
 import { config } from "../lib/config.ts";
@@ -193,6 +193,7 @@ function RuleCard({ vault, ledger, log, onChange }: { vault: Vault; ledger: numb
       onChange();
     } catch (err) {
       setError(humanError(err));
+      onChange(); // the rule may be on the chain all the same: read the status again
     } finally {
       setBusy(false);
     }
@@ -285,6 +286,7 @@ function RevokeCard({ vault, status, log, onChange }: { vault: Vault; status: Va
   async function revoke() {
     setBusy(true);
     setError(null);
+    setTxs(null);
     try {
       const removed = await revokeAgent(vault);
       setTxs(removed.map((r) => r.outcome.hash));
@@ -304,7 +306,7 @@ function RevokeCard({ vault, status, log, onChange }: { vault: Vault; status: Va
       <button className="danger" onClick={revoke} disabled={busy || none}>
         <Ban size={16} aria-hidden /> {busy ? "Signing with ML-DSA-65…" : "Revoke agent"}
       </button>
-      {txs && <p className="small ok-text">Revoked{txs.length === 0 && ": no agent rule was left"}{txs.map((h) => <span key={h}> · <TxLink hash={h} /></span>)}</p>}
+      {txs && vault.ruleId === null && <p className="small ok-text">Revoked{txs.length === 0 && ": no agent rule was left"}{txs.map((h) => <span key={h}> · <TxLink hash={h} /></span>)}</p>}
       {none && vault.agent && !txs && <p className="small muted">No active agent rule.</p>}
       <ErrorText error={error} />
     </section>
@@ -384,16 +386,19 @@ function AgentConsole({ vault, status, log, onChange, onRun }: { vault: Vault; s
   async function run(key: string, who: "agent" | "attacker", label: string, dest: string, amt: () => Promise<bigint>) {
     setBusy(key);
     setError(null);
+    let paying = false;
     try {
       const value = await amt();
+      paying = true;
       const r = await agentPay(vault, who, label, dest, value);
       setResults((xs) => [r, ...xs]);
       onRun?.();
       log(`${markOf(r)} ${label}${r.reason ? ` (${r.reason.code}: ${r.reason.title})` : ""}`, r.hash ?? undefined);
       onChange();
     } catch (e) {
+      const unsent = !paying || e instanceof SimulationError || e instanceof NotRejectedError || e instanceof AuthEntryMismatchError;
       const text = humanError(e);
-      setError(text === RPC_UNREACHABLE ? `${text} If a payment was sent, it can still go through: look at the vault's balance before you pay again.` : text);
+      setError(!unsent ? `${text} If a payment was sent, it can still go through: look at the vault's balance before you pay again.` : text);
     } finally {
       setBusy(null);
     }

@@ -49,7 +49,9 @@ function proofData(): Plugin {
         if (panel) runs.push(panelRun(readProof(panel), panel));
         const sc = newest("showcase-");
         if (sc) runs.push(showcaseRun(readProof(sc), sc));
-        const cap = newest("max-payment-");
+        // The record config/testnet.json names: the newest one may be a visitor's own run of `npm run demo:max-payment`.
+        const named = JSON.parse(readFileSync(new URL("../config/testnet.json", import.meta.url), "utf8")).maxPayment?.proof as string | undefined;
+        const cap = named?.replace("docs/proof/", "");
         if (cap) runs.push(maxPaymentRun(readProof(cap), cap));
         const usdc = newest("usdc-");
         if (usdc) runs.push(usdcRun(readProof(usdc), usdc));

@@ -90,8 +90,6 @@ export function notSent(txResult: string): CodeInfo {
   return { code: 0, title: "Not sent", detail: `${why === txResult ? `The network did not accept the transaction (${txResult}).` : why} It never reached the vault, and no money moved.` };
 }
 
-export const RPC_UNREACHABLE = "The Stellar testnet RPC cannot be reached. Check your connection; the testnet may also be down or being reset.";
-
 /** Turns any thrown error into a sentence a user can act on. */
 export function humanError(e: unknown): string {
   if (e instanceof BackupError) return e.message;
@@ -101,7 +99,7 @@ export function humanError(e: unknown): string {
     return `Friendbot (the testnet faucet) did not fund the account. Try again in a minute. (${trim(msg)})`;
   }
   if (/failed to fetch|networkerror|network error|load failed|ECONNREFUSED|ENOTFOUND|timeout|fetch failed/i.test(msg)) {
-    return RPC_UNREACHABLE;
+    return "The Stellar testnet RPC cannot be reached. Check your connection; the testnet may also be down or being reset.";
   }
   if (/txInsufficientFee|TRY_AGAIN_LATER/.test(msg)) return NETWORK_BUSY;
   if (/\bNOT_FOUND\b/.test(msg)) return "The test network did not confirm this step in time. It may be busy; try again in a minute.";
