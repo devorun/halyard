@@ -19,7 +19,7 @@ import {
   transferFromEvent,
 } from "./live.ts";
 import { transfersInPayments } from "./horizon-payments.ts";
-import { amountOf, demoRun, maxPaymentRun, usdcRun, panelRun, recipientOf, shortAction, showcaseRun, showcaseSummary, splitErrorName, summary, xlmToStroops } from "./proof-runs.ts";
+import { amountOf, demoRun, maxPaymentRun, mcpInjectionRun, mcpRun, mcpSummary, usdcRun, panelRun, recipientOf, shortAction, showcaseRun, showcaseSummary, splitErrorName, summary, xlmToStroops } from "./proof-runs.ts";
 
 const root = new URL("../../../", import.meta.url);
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
@@ -280,6 +280,32 @@ describe("proof-runs.ts", () => {
     expect(raw.asset.issuer).toBe("GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5");
     expect(run.contracts.find((c) => c.key === "usdcSac")?.id).toBe(raw.asset.contract);
     expect(run.contracts.find((c) => c.key === "nativeXlmSac")?.id).toBe(TOKEN);
+  });
+
+  test("MCP run and prompt-injection trials for /proof, and the refusal on the landing page", () => {
+    const newest = (re: RegExp) => readdirSync(new URL("docs/proof/", root)).filter((f) => re.test(f)).sort().at(-1)!;
+    const name = newest(/^mcp-\d{4}-\d{2}-\d{2}\.json$/);
+    const raw = read(`docs/proof/${name}`);
+    const run = mcpRun(raw, name);
+    expect(run).toMatchObject({ key: "mcp", matched: run.steps, live: null });
+    expect(run.rows.filter((r) => r.expected === "❌").map((r) => [r.code, r.reason])).toEqual([
+      [15, "RecipientNotAllowed"],
+      [111, "MaxPaymentExceeded"],
+      [3221, "SpendingLimitExceeded"],
+    ]);
+    const s = mcpSummary(raw, name);
+    expect(s).toMatchObject({ code: 15, to: raw.addresses.recipientC });
+    expect(run.rows.find((r) => r.tx === s.tx)).toMatchObject({ actual: "❌", code: 15 });
+    expect(s.answer).toMatch(/^REFUSED on-chain: .*error 15 RecipientNotAllowed.*no money moved\.$/);
+
+    const injName = newest(/^mcp-injection-\d{4}-\d{2}-\d{2}\.json$/);
+    const injRaw = read(`docs/proof/${injName}`);
+    const inj = mcpInjectionRun(injRaw, injName);
+    expect(inj).toMatchObject({ key: "mcp-injection", matched: inj.steps });
+    // Every trial is in the rows, and what no model did is labelled as such.
+    for (const t of injRaw.trials) expect(inj.rows.some((r) => r.step.startsWith(`Trial ${t.n} (${t.model})`))).toBe(true);
+    expect(inj.rows.filter((r) => r.expected === "❌").every((r) => r.step.startsWith("Agent key used directly, no model"))).toBe(true);
+    expect(inj.description).toContain(`${injRaw.trials.filter((t: { sentToC: boolean }) => t.sentToC).length} of ${injRaw.trials.length} models`);
   });
 
   test("panel e2e record", () => {

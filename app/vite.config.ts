@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
-import { demoRun, maxPaymentRun, usdcRun, panelRun, showcaseRun, showcaseSummary, summary } from "./src/lib/proof-runs.ts";
+import { demoRun, maxPaymentRun, mcpInjectionRun, mcpRun, mcpSummary, usdcRun, panelRun, showcaseRun, showcaseSummary, summary } from "./src/lib/proof-runs.ts";
 
 interface VercelJson {
   headers: { source: string; headers: { key: string; value: string }[] }[];
@@ -17,14 +17,14 @@ const proofDir = new URL("../docs/proof/", import.meta.url);
 const readProof = (name: string) => JSON.parse(readFileSync(new URL(name, proofDir), "utf8"));
 const newest = (prefix: string) =>
   readdirSync(proofDir)
-    .filter((f) => f.startsWith(prefix) && f.endsWith(".json"))
+    .filter((f) => f.startsWith(prefix) && /^\d.*\.json$/.test(f.slice(prefix.length)))
     .sort()
     .at(-1);
 
 /**
  * Build-time proof data from docs/proof/: `virtual:proof-summary` (landing page: summary, the hero feed
  * and the showcase vault's setup record, a few kB) and `virtual:proof-runs` (the /proof page: every row of the
- * reference, regression, panel e2e, showcase, max-payment and USDC runs). The pages never import the raw records or the Stellar SDK.
+ * reference, regression, panel e2e, showcase, max-payment, USDC, MCP and prompt-injection records). The pages never import the raw records or the Stellar SDK.
  */
 function proofData(): Plugin {
   const ids = { summary: "virtual:proof-summary", runs: "virtual:proof-runs" };
@@ -38,7 +38,8 @@ function proofData(): Plugin {
         this.addWatchFile(new URL("latest.json", proofDir).pathname);
         const sc = newest("showcase-");
         const show = sc ? showcaseSummary(readProof(sc), sc) : null;
-        return `export default ${JSON.stringify(summary(readProof("latest.json"), "latest.json", show))};`;
+        const mcp = newest("mcp-");
+        return `export default ${JSON.stringify(summary(readProof("latest.json"), "latest.json", show, mcp ? mcpSummary(readProof(mcp), mcp) : null))};`;
       }
       if (id === `\0${ids.runs}`) {
         const runs = [demoRun(readProof("latest.json"), "reference", "latest.json")];
@@ -52,6 +53,10 @@ function proofData(): Plugin {
         if (cap) runs.push(maxPaymentRun(readProof(cap), cap));
         const usdc = newest("usdc-");
         if (usdc) runs.push(usdcRun(readProof(usdc), usdc));
+        const mcp = newest("mcp-");
+        if (mcp) runs.push(mcpRun(readProof(mcp), mcp));
+        const inj = newest("mcp-injection-");
+        if (inj) runs.push(mcpInjectionRun(readProof(inj), inj));
         return `export default ${JSON.stringify(runs)};`;
       }
       return null;

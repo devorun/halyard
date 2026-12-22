@@ -1,5 +1,5 @@
 // The proof page (/proof): every recorded testnet transaction of the reference, regression, panel e2e,
-// showcase and max-payment runs, from docs/proof/ at build time (virtual:proof-runs). The Showcase tab also reads the payments
+// showcase, max-payment, USDC and MCP runs and the prompt-injection trials, from docs/proof/ at build time (virtual:proof-runs). The Showcase tab also reads the payments
 // made after its record (npm run showcase:pay) live from Horizon, with plain fetch. Lazy chunk.
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Link, useSearchParams } from "react-router";

@@ -278,6 +278,27 @@
   .video-poster:hover .video-play { transform: none; }
 }
 
+/* ---------- connect your agent (MCP) ---------- */
+.connect { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); align-items: stretch; }
+.connect-card { display: flex; flex-direction: column; gap: var(--s-3); }
+.connect-card h3 { font-size: 16px; }
+.connect-card p { margin: 0; }
+.connect-card > .code-line + h3 { margin-top: var(--s-4); }
+.code-line, .code-block { position: relative; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); font: 400 13px/1.6 var(--mono); }
+.code-line { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4); }
+.code-line code, .code-block code { font: inherit; background: none; padding: 0; border: 0; color: var(--text); }
+.code-block pre { margin: 0; padding: var(--s-4); overflow-x: auto; }
+.code-block .copy-btn { position: absolute; top: var(--s-2); right: var(--s-3); background: var(--bg); }
+.chat { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.chat li { padding: var(--s-3) var(--s-4); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg); overflow-wrap: anywhere; }
+.chat .chat-you { justify-self: end; max-width: 85%; background: var(--surface-2); }
+.chat .chat-no { border-color: var(--bad-line); background: var(--bad-soft); }
+.chat-who { display: block; margin-bottom: var(--s-1); font: 400 11px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
+.connect-links { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); margin-top: auto; padding-top: var(--s-2); font-size: var(--fs-small); }
+.connect-links a, .connect-note a { display: inline-flex; align-items: center; gap: 6px; }
+.connect-note { margin: var(--s-4) 0 0; }
+@media (max-width: 900px) { .connect { grid-template-columns: minmax(0, 1fr); } }
+
 /* ---------- try band ---------- */
 .try {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s-7);

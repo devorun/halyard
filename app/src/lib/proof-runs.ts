@@ -27,7 +27,7 @@ export interface ProofContract {
 }
 
 export interface ProofRun {
-  readonly key: "reference" | "regression" | "panel" | "showcase" | "max-payment" | "usdc";
+  readonly key: "reference" | "regression" | "panel" | "showcase" | "max-payment" | "usdc" | "mcp" | "mcp-injection";
   readonly label: string;
   readonly runId: string;
   readonly file: string;
@@ -152,6 +152,35 @@ export interface ProofSummary {
   /** The last steps of the run, checked live against Horizon on the landing page. */
   readonly recent: readonly { n: number; action: string; expected: Mark; tx: string }[];
   readonly showcase: ShowcaseSummary | null;
+  readonly mcp: McpSummary | null;
+}
+
+/** One recorded refusal of the MCP run, for the "Connect your agent" section of the landing page. */
+export interface McpSummary {
+  readonly file: string;
+  readonly date: string;
+  readonly amount: string;
+  readonly token: string;
+  readonly to: string;
+  readonly code: number;
+  /** The MCP server's answer, without the transaction link at its end. */
+  readonly answer: string;
+  readonly tx: string;
+}
+
+export function mcpSummary(raw: Raw, file: string): McpSummary {
+  const s = raw.scenarios.find((x: Raw) => x.expectedErrorCode === 15);
+  if (!s) throw new Error("MCP record without a refused recipient");
+  return {
+    file,
+    date: raw.finishedAt,
+    amount: s.arguments.amount,
+    token: s.arguments.token,
+    to: s.arguments.to,
+    code: s.expectedErrorCode,
+    answer: String(s.answer).split(" Transaction ")[0],
+    tx: s.txHash,
+  };
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -309,6 +338,22 @@ export function usdcRun(raw: Raw, file: string): ProofRun {
   };
 }
 
+/** The MCP run (mcp-<date>.json, npm run mcp:proof): fixed calls to the MCP server's pay tool, no model. */
+export function mcpRun(raw: Raw, file: string): ProofRun {
+  return { ...maxPaymentRun(raw, file), key: "mcp", label: "MCP", description: raw.description };
+}
+
+/** The prompt-injection trials (mcp-injection-<date>.json). The transcripts are in the record and in docs/MCP.md. */
+export function mcpInjectionRun(raw: Raw, file: string): ProofRun {
+  const followed = raw.trials.filter((t: Raw) => t.sentToC).length;
+  return {
+    ...maxPaymentRun(raw, file),
+    key: "mcp-injection",
+    label: "Prompt injection",
+    description: `${raw.description} Result: ${followed} of ${raw.trials.length} models tried to pay account C. So few trials say little about models in general; the refused rows show what holds if one is fooled.`,
+  };
+}
+
 /** The manual panel end-to-end record (panel-e2e-<date>.json). */
 export function panelRun(raw: Raw, file: string): ProofRun {
   const names: Record<string, string> = raw.errorCodes ?? {};
@@ -386,7 +431,7 @@ export function storySteps(steps: readonly Raw[]): Raw[] {
   return steps.filter((s) => ["agent", "stolen key", "revoke"].includes(s.phase) && !/muxed/i.test(String(s.step)));
 }
 
-export function summary(raw: Raw, file: string, showcase: ShowcaseSummary | null = null): ProofSummary {
+export function summary(raw: Raw, file: string, showcase: ShowcaseSummary | null = null, mcp: McpSummary | null = null): ProofSummary {
   const steps: Raw[] = raw.steps;
   const limit = xlmToStroops(String(raw.agentRule.limitXlm));
   let left = limit;
@@ -435,5 +480,6 @@ export function summary(raw: Raw, file: string, showcase: ShowcaseSummary | null
     feed,
     recent: steps.slice(-5).map((s) => ({ n: s.n, action: shortAction(s.step), expected: mark(s.expected), tx: s.txHash })),
     showcase,
+    mcp,
   };
 }

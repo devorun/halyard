@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { ArrowRight, ExternalLink, Flame, Hourglass, KeyRound, Play } from "lucide-react";
 import summary from "virtual:proof-summary";
+import { ConnectAgent } from "../site/ConnectAgent.tsx";
 import { HowItWorks } from "../site/HowItWorks.tsx";
 import { LiveStatus } from "../site/LiveStatus.tsx";
 import { TxFeed } from "../site/TxFeed.tsx";
@@ -333,6 +334,7 @@ export function Landing() {
       <Video />
       <Numbers />
       <Live />
+      {summary.mcp && <ConnectAgent refusal={summary.mcp} />}
       <TryBand />
       <Technical />
       <Honesty />
