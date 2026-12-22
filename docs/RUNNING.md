@@ -33,6 +33,7 @@ What to expect:
   (11/11), the max-payment demo (12/12, and that the policy still runs the recorded wasm) and the USDC demo (16/16, and
   that the asset is Circle's testnet USDC), the MCP run (17/17) and the prompt-injection record (16/16). Horizon's status and ledger are the check of record. The contract error codes are also read from the public
   RPC, which keeps transactions for about a week; older ones are reported as not checked, which is not a failure.
+  Of each kind it takes the newest record; a run of your own `demo:max-payment` is checked in addition to ours.
 - `npm run preview -w app` serves the build with the same security headers as `vercel.json`. On WSL with
   `virtioproxy` networking Vite may report every port as in use; then use the live site, or serve `app/dist` with any
   static server bound to 127.0.0.1 (add the headers from `vercel.json` to check the CSP).
@@ -88,7 +89,7 @@ panel's end-to-end testnet run is recorded in
 ## Max per payment (demo)
 
 ```sh
-npm run demo:max-payment   # about a minute; writes docs/proof/max-payment-<date>.json
+npm run demo:max-payment   # about a minute; writes docs/proof/max-payment-<date>.json, once per day (UTC)
 ```
 
 Creates a new vault on the shared contracts whose agent rule has all three policies: 100 XLM per 17,280 ledgers (about

@@ -33,7 +33,7 @@ and drain the vault with a stolen key ❌, and revoke it. The ❌ are the point:
 ```sh
 git clone https://github.com/devorun/halyard && cd halyard && npm ci
 npm run demo:max-payment    # new vault, agent rule, 2 payments ✅ and 2 refusals ❌, with transaction links
-npm run proof:verify        # read-only: checks our recorded transactions against Horizon and the RPC
+npm run proof:verify        # read-only: checks our recorded transactions, and your run, against Horizon and the RPC
 ```
 
 No account, key or `.env` is needed (`.env not found` is fine): the scripts make their own testnet keys in `.secrets/`. The demo writes one record

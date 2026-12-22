@@ -132,7 +132,10 @@ async function main() {
   const started = new Date();
   const runId = started.toISOString().replace(/\.\d+Z$/, "Z").replace(/:/g, "-");
   const file = `docs/proof/max-payment-${started.toISOString().slice(0, 10)}.json`;
-  if (existsSync(`${ROOT}${file}`)) throw new Error(`${file} exists: proof files are never overwritten`);
+  if (existsSync(`${ROOT}${file}`)) {
+    console.error(`${file} exists already: this demo writes one record per day (UTC) and never overwrites one. To run it again today, move that file out of docs/proof/ first.`);
+    process.exit(1);
+  }
   if ((await chain.server.getNetwork()).passphrase !== cfg.passphrase) throw new Error("RPC is not testnet");
 
   const user = Keypair.random();
@@ -296,7 +299,7 @@ async function main() {
   console.log(`Max-payment policy ${policy} (wasm ${wasm.hash})${deployed ? ", deployed in this run" : ""}\n`);
   console.log("| # | Step | Expected | Status | Code | Tx |");
   console.log("|---|---|---|---|---|---|");
-  for (const s of steps) console.log(`| ${s.n} | ${s.step} | ${s.expected} | ${s.status} | ${s.errorCodes.join(", ")} | ${s.txHash} |`);
+  for (const s of steps) console.log(`| ${s.n} | ${s.step} | ${s.expected} | ${s.status} | ${s.errorCodes.join(", ")} | ${explorer.tx(s.txHash)} |`);
   console.log(`\nBudget: ${formatXlm(budget.spent)} of ${formatXlm(LIMIT)} XLM spent. Proof: ${file}`);
   if (deployed) console.log("New policy deployed: run npm run config:gen, then npm run config:check.");
 }

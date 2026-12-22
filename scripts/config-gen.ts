@@ -7,7 +7,7 @@
 //
 //   npm run config:gen      # regenerate after a new reference run (npm run demo)
 //   npm run config:check    # exit 1 if the file is stale or vercel.json connect-src misses a URL
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { testnetConfig } from "../packages/client/src/network.ts";
 
 const OUT = "config/testnet.json";
@@ -41,8 +41,15 @@ if (!showcaseFile) throw new Error("no docs/proof/showcase-<date>.json (run npm 
 const showcase = JSON.parse(readFileSync(`docs/proof/${showcaseFile}`, "utf8")) as Showcase;
 if (showcase.network !== "testnet") throw new Error("showcase vault is not on testnet");
 if (showcase.referenceRun !== proof.runId) throw new Error(`${showcaseFile} uses the contracts of run ${showcase.referenceRun}, not ${proof.runId}`);
-const maxPaymentFile = readdirSync("docs/proof").filter((f) => /^max-payment-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().at(-1);
-const maxPayment = maxPaymentFile ? (JSON.parse(readFileSync(`docs/proof/${maxPaymentFile}`, "utf8")) as MaxPaymentRun) : null;
+const readMaxPayment = (f: string) => JSON.parse(readFileSync(`docs/proof/${f}`, "utf8")) as MaxPaymentRun;
+let maxPaymentFile = readdirSync("docs/proof").filter((f) => /^max-payment-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().at(-1);
+// Everyone who runs `npm run demo:max-payment` gets a newer record of the same policy: keep the record the file names.
+const named = existsSync(OUT) ? (JSON.parse(readFileSync(OUT, "utf8")) as { maxPayment?: { proof: string } }).maxPayment?.proof.replace("docs/proof/", "") : undefined;
+if (maxPaymentFile && named && named !== maxPaymentFile && existsSync(`docs/proof/${named}`)) {
+  const [a, b] = [readMaxPayment(named), readMaxPayment(maxPaymentFile)].map((r) => r.maxPaymentPolicy);
+  if (a.contract === b.contract && a.wasmHash === b.wasmHash) maxPaymentFile = named;
+}
+const maxPayment = maxPaymentFile ? readMaxPayment(maxPaymentFile) : null;
 if (maxPayment && maxPayment.network !== "testnet") throw new Error(`${maxPaymentFile} is not on testnet`);
 // Fixed public testnet defaults, not the caller's environment.
 const net = testnetConfig({});

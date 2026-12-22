@@ -18,15 +18,18 @@ describe("public config", () => {
     expect(c.maxPaymentPolicy).toBe(file.maxPayment?.policy ?? null);
   });
 
-  test("config/testnet.json maxPayment matches the newest docs/proof/max-payment-<date>.json", () => {
+  test("config/testnet.json maxPayment names a record of the policy that the newest docs/proof/max-payment-<date>.json uses", () => {
     const dir = new URL("docs/proof/", root);
     const newest = readdirSync(dir).filter((f) => /^max-payment-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().at(-1);
     if (!newest) {
       expect(MAX_PAYMENT).toBeNull();
       return;
     }
-    const run = read(`docs/proof/${newest}`);
-    expect(MAX_PAYMENT).toMatchObject({ policy: run.maxPaymentPolicy.contract, wasmHash: run.maxPaymentPolicy.wasmHash, proof: `docs/proof/${newest}` });
+    // The newest one may be a visitor's own run of `npm run demo:max-payment`, on the same policy.
+    for (const file of [`docs/proof/${newest}`, read("config/testnet.json").maxPayment.proof as string]) {
+      const run = read(file);
+      expect(MAX_PAYMENT).toMatchObject({ policy: run.maxPaymentPolicy.contract, wasmHash: run.maxPaymentPolicy.wasmHash });
+    }
   });
 
   test("empty VITE_ values fall back, non-empty ones override", () => {

@@ -67,7 +67,9 @@ interface X402Proof extends ProofFile {
 
 const newest = (kind: string) =>
   readdirSync("docs/proof").filter((f) => new RegExp(`^${kind}-\\d{4}-\\d{2}-\\d{2}\\.json$`).test(f)).sort().slice(-1).map((f) => `docs/proof/${f}`);
-const files = process.argv[2] ? [process.argv[2]] : ["docs/proof/latest.json", ...newest("showcase"), ...newest("x402"), ...newest("max-payment"), ...newest("usdc"), ...newest("mcp"), ...newest("mcp-injection")];
+/** The max-payment record in config/testnet.json; after `npm run demo:max-payment` the newest one is your own. */
+const recordedMaxPayment = (JSON.parse(readFileSync("config/testnet.json", "utf8")) as { maxPayment?: { proof: string } }).maxPayment?.proof;
+const files = process.argv[2] ? [process.argv[2]] : ["docs/proof/latest.json", ...newest("showcase"), ...newest("x402"), ...new Set([...(recordedMaxPayment ? [recordedMaxPayment] : []), ...newest("max-payment")]), ...newest("usdc"), ...newest("mcp"), ...newest("mcp-injection")];
 const cfg = testnetConfig();
 const server = new rpc.Server(cfg.rpcUrl);
 
