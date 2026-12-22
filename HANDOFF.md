@@ -126,7 +126,7 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
     read live from **Horizon** with plain fetch (`lib/horizon-payments.ts`: `/accounts/{A|B}/payments?join=transactions`,
     the successful native transfers from the vault, newest 200 per recipient) and listed after the 8 setup rows as
     "read live from Horizon" (row 9 = `871a079f…7a3aa3`). Horizon instead of the RPC's `getEvents` because the event
-    store keeps only about a week (judging comes later). Kept out of `lib/live.ts` so the landing chunk does not grow;
+    store keeps only about a week (the record has to stay readable for longer). Kept out of `lib/live.ts` so the landing chunk does not grow;
     the fetch runs only while the tab is open; error → "Horizon cannot be reached … showing the recorded setup only" +
     Try again. Mobile cards now show the actor line too. 2 new Vitest tests (showcase run, Horizon parser).
   - `1a58267` **hero feed box**: the replay opens on the first three steps (A 20 ✅, B 25 ✅, A 10 more ❌, budget 5 left,
@@ -223,7 +223,7 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
     test:digest, test:client, app:build). Actions pinned by commit SHA. No testnet, deploy, Docker or secrets.
     First run green (both jobs): https://github.com/devorun/halyard/actions/runs/50895952602. README has the CI badge.
 
-- **Final polish, part 2: site, TTL and jury simulation** (2026-12-22). Contracts, shared contracts and `docs/proof/`
+- **Final polish, part 2: site, TTL and clean-clone run** (2026-12-22). Contracts, shared contracts and `docs/proof/`
   untouched. One commit per step:
   - `e132fd4` README "Who": first the developers and teams whose AI agents or bots must pay (a key = the whole
     balance), then Stellar users who want a post-quantum owner key. "Evidence on-chain": the x402 demo's settled payment
@@ -247,7 +247,7 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
     verifier code about 48 minutes).** Run with the owner's OK, `--days 90`: 4 txs `c7abceb8…`, `d785b622…`, `3d52c8af…`,
     `8c0e1213…` (about 519 testnet XLM), 23 entries live until ledger ~7,928,001 (about 2027-03-22).
   - Sizes (gzip): landing JS 101.66 → 102.17 kB, landing CSS 7.54 → 7.91 kB, panel 141.32 → 141.78 kB.
-  - `1a4f515` jury simulation: a clean `git clone` (branch tip `dd6fdb2`) in a `mktemp -d` folder, README "How to run" step
+  - `1a4f515` clean-clone run: a clean `git clone` (branch tip `dd6fdb2`) in a `mktemp -d` folder, README "How to run" step
     by step: `npm ci` (0 vulnerabilities), typecheck + app:typecheck, app:test 56/56, test:digest 12/12, test:client
     5/5, `cargo test` 5+14+2+27 and 11+1, `proof:verify` (latest 26/26 with 7 codes, showcase 8/8 + rule 1 active,
     x402 11/11), app:build: all passed. Stumbles fixed in the README: the `.env not found` line, the RPC's one-week
@@ -400,14 +400,36 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
     the site: keep them. All internal links and anchors checked, external ones answered 200.
   - `23a2364` SECURITY.md "ML-DSA level": a stored signer cannot be downgraded; the owner itself can still add a weaker key.
 
+- **"Try to rob this vault"** (2026-12-22, branch `feat/rob-the-vault`, open PR, **not merged**). Contracts, shared deployments, showcase
+  vault, proof files and dependencies untouched. Three commits that can be reverted one by one (newest first: B builds on A):
+  - A, the flow: `app/src/lib/rob-session.ts` (steps, resume after a failure, verdict), `rob-input.ts` (form checks), `handoff.ts` (gives
+    the vault to the panel through memory), `app/src/rob/` (lazy chunk with the UI), `app/src/site/{RobStage,VaultDoor,RecordedRun}.tsx`.
+    It reuses `lib/vault.ts`; the panel only learned to start with a vault it is given. Design notes: `docs/DESIGN.md`, section 6a.
+  - B, the first screen: two plain sentences, one main button; technical text and the replay of the reference run moved further down.
+  - C, `docs/COMPARISON.md` with three more projects (read, not run) and one sentence in the README.
+  - The form asks for at least 1 XLM: a smaller payment to an address that does not exist fails in the token (error 14, before anything is
+    sent), not in the vault. With 1 XLM or more the refusal is the vault's own 15, on-chain.
+  - The step times in `STAGE_MS` are measurements of 2026-12-22. If testnet gets slower, the card says so by itself; the numbers then only
+    make the first estimate too short.
+  - A fresh reviewer read the code, the texts and the screens: 12 findings, all checked; fixed (or, for wording, corrected) in the commit they belong to. The ones that
+    matter outside this flow: `Chain.submit` treats `TRY_AGAIN_LATER` as not sent (it used to wait 60 s and call it unconfirmed);
+    `humanError` has its own text for a fee surge and for an unconfirmed step; the panel no longer shows a made-up window for a vault that came
+    with its rule (backup or landing page); a retry of the setup looks for a rule on the chain first, so the agent never gets two budgets.
+  - Still true: an incomplete secret key typed after other text in the address field is not recognised. It stays in the field, unsaved and unsent.
+  - Checked in a browser on testnet: setup 27 to 28 s; 15 for an address without an account, 3221 above the budget, a payment within it, several
+    tries on one vault, faked faucet limit and lost network, keyboard only, 390 px, and the whole panel flow. Page load: reads only.
+
 ## Next steps
 
-1. **Independent review (item 3).** One fresh subagent, as a sceptical auditor and judge who sees the code for the first time:
+0. **PR `feat/rob-the-vault`:** the owner looks at it and decides. Do not merge without the owner's explicit OK. If it is not in order by the
+   evening of 25 December it is not merged and `main` stays as it is. After a merge: open the live site once, press the button, and check
+   that the README's first link leads to it. The independent review below comes after this decision.
+1. **Independent review (item 3).** One fresh subagent, as a sceptical auditor who sees the code for the first time:
    `contracts/max-payment-policy`, the USDC changes in `packages/client` (`tokens.ts`, `halyard.ts`), `packages/mcp`, the owner key encryption
    (`scripts/owner-file.ts`, `scripts/mcp-setup.ts`), the claims in README, `docs/` and the site, and also this round's fee changes and x402
    patch. From a clean clone, with only the README, it installs and runs one demo. Verify each finding yourself; fix the valid ones, refuse the
    others with a reason; at most two rounds. **A real flaw in a contract: do not fix it, stop and ask the owner.** Write the result as a dated
-   addition to `docs/REVIEW.md` (also add the 8 findings of the earlier jury round if useful; they are only summarised here).
+   addition to `docs/REVIEW.md` (also add the 8 findings of the earlier review round if useful; they are only summarised here).
 2. Full test suite once, `proof:verify`, `npm audit`, CI green, production Ready.
 3. Last of all: `npm run showcase:pay`. It has not been run since the rent price rose; its fee payer had plenty of test XLM.
 4. Report to the owner in Turkish: commits, table of findings, clean clone result, remaining risks, files to delete, ready or not.
@@ -415,7 +437,7 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
 
 - Feature cutoff: 26 December evening. P1 part 2 (max-payment, USDC) is done; the panel stays XLM only by decision.
 
-- Before judging: `npm run ttl:extend -- --dry-run`; entries live until about 2027-03-22 after the 2026-12-22 runs.
+- Before the deadline: `npm run ttl:extend -- --dry-run`; entries live until about 2027-03-22 after the 2026-12-22 runs.
 
 - Watch for answers to our comment on x402-foundation/x402#3764, posted 2026-12-21 with the owner's approval:
   https://github.com/x402-foundation/x402/issues/3764#issuecomment-7909129991 (text: `docs/x402-issue-comment.md`).
@@ -424,7 +446,7 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
   The loader refuses any version other than 2.34.0.
 
 - Before the deadline: the window rolls, so 24 h after the last payment the live budget
-  is back to 50 / 50 and the countdown shows "Full". Run `npm run showcase:pay` (or two) shortly before judging.
+  is back to 50 / 50 and the countdown shows "Full". Run `npm run showcase:pay` (or two) shortly before it.
 
 - Test every CSP change on a Vercel preview deploy (open a PR) before merging to `main`.
 - Post-deploy checks from `docs/WEB_PLAN.md` (KONTROL): private window and mobile, console, every `/proof`
@@ -483,10 +505,10 @@ reused inside WSL, and `wsl --shutdown` plus compacting the disk gives it back t
 - **Rent price.** If testnet's state keeps growing, fees rise further. Check before the deadline: go through the panel once, and
   look at the fee of `showcase:pay`. `ttl:extend` would now cost far more than the amounts recorded above; the entries live until about
   2027-03-22, so do not run it without need. Panel vaults from before `fa0aac7` have only 30 XLM on the agent's fee payer.
-- **Unencrypted owner keys from before `ad231f0`**, five vaults in `.secrets/mcp/`: `2026-12-22T06-07-42Z`, `06-19-26Z`, `06-21-22Z`,
-  `06-21-26Z`, `06-34-43Z`. No agent rule is left on any of them (read from the chain). Deleting them is the owner's decision. The keys in
-  `06-34-43Z` were printed once in the assistant's local session output by mistake (not committed, not sent anywhere else): treat them as
-  exposed, do not use that vault again. The demo scripts' own throwaway keys (`.secrets/demo`, `usdc`, `x402`, `max-payment`, `showcase`) are plain files too.
+- **Unencrypted owner keys from before `ad231f0`: deleted.** The five folders in `.secrets/mcp/` (`2026-12-22T06-07-42Z`, `06-19-26Z`,
+  `06-21-22Z`, `06-21-26Z`, `06-34-43Z`) were removed on 2026-12-22 with the owner's approval. No agent rule was left on those vaults, and
+  nobody can change them any more. The keys of `06-34-43Z` had been printed once in a local session output: never use that vault again. The
+  demo scripts' own throwaway keys (`.secrets/demo`, `usdc`, `x402`, `max-payment`, `showcase`) are plain files.
 - WSL lost its default route once in this session (`fetch failed` everywhere while Windows was online): `wsl.exe --shutdown` fixed it.
 - Review finding MP-03 (display only, needs a changed `VITE_MAX_PAYMENT_POLICY`) is open and harmless; `docs/REVIEW.md`.
 - Vercel preview URLs are behind Vercel Authentication (302 to vercel.com/sso): the owner opens them while logged
