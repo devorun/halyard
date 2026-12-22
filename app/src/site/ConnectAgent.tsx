@@ -84,8 +84,9 @@ export function ConnectAgent({ refusal }: { refusal: McpSummary }) {
           <Ext href={repoFile("docs/MCP.md", "#prompt-injection-trials")}>Read the trials <ExternalLink size={12} aria-hidden /></Ext>
         </p>
         <p className="connect-note muted small">
-          The setup also writes the owner key to a file on your disk, and that key has no limits. Keep{" "}
-          <span className="mono">.secrets/</span> out of reach of an agent that can read files or run commands.
+          The setup asks you for a password and stores the owner key encrypted with it, so an agent that can read your files does
+          not get the key. The agent&rsquo;s own key is not encrypted. A malicious program on the same machine is still a risk
+          while you type the password.
         </p>
       </div>
     </section>

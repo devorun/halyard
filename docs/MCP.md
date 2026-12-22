@@ -13,9 +13,11 @@ Node 22.18+ and a clone of this repository (nothing is published to npm):
 ```sh
 git clone https://github.com/devorun/halyard && cd halyard
 npm ci
-npm run mcp:setup                  # about a minute: a new vault, two agent rules, and the settings to copy
-npm run mcp:revoke                 # later: the owner removes the agent's rules
+npm run mcp:setup                  # asks for a password, then about a minute: a new vault, two agent rules, the settings to copy
+npm run mcp:revoke                 # later: asks for the password; the owner removes the agent's rules
 ```
+
+Run both in a terminal of your own: the password belongs to the owner, not to the agent.
 
 `mcp:setup` prints this block with your own paths, and a `claude mcp add` command that does the same:
 
@@ -48,11 +50,8 @@ A, B and C are new test accounts. C is not on the list, so you can try a refusal
 | `pay` | `token` (`XLM` or `USDC`), `to`, `amount` | `PAID` with the transaction, or `REFUSED` with the policy that refused, its error code and the reason |
 
 - **Keys.** The server opens one file, `agent.json`: the agent's Ed25519 key and the key of the account that pays its fees.
-  The owner key is in `owner.json`, which the server refuses to open. Anyone who can read `agent.json` can do what the agent
-  can do. All of them are plain files on your disk (mode 0600), and so is the owner key: a program running as you can read it.
-  **An agent with a shell or file tools on the same machine, as coding agents usually have, is not kept away from it by this
-  server**, and the owner key has no limits. For anything but a try-out, move `owner.json` out of the agent's reach
-  (`mcp:revoke` needs it back in place).
+  That file is not encrypted (mode 0600): anyone who can read it can do what the agent can do, and no more. The owner key is in
+  `owner.json`, encrypted with your password; the server refuses to open it.
 - **Limits.** The server checks no limit itself. It signs the payment and lets the chain decide; a payment the chain would
   refuse is not sent, so by default a refusal costs nothing and leaves no transaction.
 - **Unclear results.** If the network does not answer, the tool says `RESULT UNKNOWN` within 50 seconds (MCP clients give up after
@@ -60,6 +59,25 @@ A, B and C are new test accounts. C is not on the list, so you can try a refusal
   minutes. It never reports such a payment as unpaid. While a payment is open, further `pay` calls are turned down unsent, and
   a call that was cancelled before its turn is not sent.
 - **Network.** stdio only, no port. It refuses to start on any network but testnet.
+
+## The owner key and its password
+
+The owner key has no limits, so `mcp:setup` does not leave it readable on the disk. It asks you to choose a password (at least 10
+characters, typed twice, not shown) and encrypts the key with it: PBKDF2-SHA256 with 600,000 iterations, AES-256-GCM. This is
+the [web panel's backup format](../app/src/lib/backup.ts), so the panel can open `owner.json` too ("Restore from a backup"):
+it shows the vault, its balance and its rules. `mcp:revoke` is still what removes the agent's rules.
+
+- The password is not printed, logged, stored or accepted as an argument. If you forget it, the owner key is lost, and with it
+  the way to revoke; the vault's budget and recipient list keep holding.
+- Without a terminal both commands stop. For tests and automation, `--password-stdin` reads the password from the first line of
+  standard input: `some-secret-store | npm run mcp:setup -- --password-stdin`. Whoever pipes it in has to keep it safe; do not
+  put it in a script or in the command itself. `npm run mcp:proof` makes up a random password for its own run and forgets it.
+- A vault made with an earlier version of this repository has an unencrypted `owner.json`. `mcp:revoke` still accepts it and says so.
+
+**What stays risky.** An agent with a shell or file tools now finds an encrypted file instead of the key. That does not help
+against a malicious program that runs as you: it can read what you type, read the script's memory while the key is in use, or
+change these scripts before you start them. It can also copy `owner.json` and try passwords at its own pace, so a weak
+password is a weak protection. If you do not trust what runs on the machine, do not type the password there.
 
 ## Recorded run, no model
 

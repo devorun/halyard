@@ -340,7 +340,7 @@ function StatusCard({ vault, status, statusAt, error, onRefresh }: { vault: Vaul
           <dd>
             {status.rules.map((r) => (
               <div key={r.id} className="small">
-                #{r.id} {r.name} · {r.context === "Default" ? "everything (owner, ML-DSA-65)" : `XLM transfers only, ${r.policies.length} ${r.policies.length === 1 ? "policy" : "policies"}`}
+                #{r.id} {r.name} · {r.context === "Default" ? "everything (owner, ML-DSA-65)" : `${r.context.includes(config.token) ? "XLM" : "another token's"} transfers only, ${r.policies.length} ${r.policies.length === 1 ? "policy" : "policies"}`}
                 {ruleExpired(r, status.ledger) && <> <span className="tag bad">expired</span></>}
               </div>
             ))}

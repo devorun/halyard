@@ -207,7 +207,7 @@ Node 22.18+ and this repository; nothing is published to npm and no port is open
 ```sh
 git clone https://github.com/devorun/halyard && cd halyard
 npm ci
-npm run mcp:setup     # about a minute: a new vault, agent rules for XLM and USDC, and the settings to copy
+npm run mcp:setup     # asks for a password, then about a minute: a new vault, agent rules for XLM and USDC, the settings to copy
 npm run mcp:revoke    # later: the owner removes the agent's rules
 ```
 
@@ -222,9 +222,10 @@ npm run mcp:revoke    # later: the owner removes the agent's rules
 The server holds the agent's key and its fee payer's key, never the owner key. It does not check the limits itself: it
 asks the chain, and sends nothing if the chain would refuse.
 
-**Keep the agent away from `.secrets/`.** `mcp:setup` also writes the owner key there (`owner.json`), and that key has no limits. An
-agent that can read files or run commands as you, as coding agents usually can, could read it. For anything but a try-out,
-move `owner.json` out of its reach.
+**The owner key is encrypted, the agent key is not.** `mcp:setup` asks you to choose a password and encrypts the owner key
+with it (`owner.json`, the panel's backup format), so an agent that can read your files does not get the key. `mcp:revoke`
+asks for the password again. Run both in a terminal of your own, not through the agent. A malicious program running as you
+can still read the password while you type it: [what stays risky](docs/MCP.md#the-owner-key-and-its-password).
 
 An example, with the answer from the recorded run. That run used a demo flag that sends refused payments anyway, so that the refusal
 is on-chain; by default the answer is "REFUSED by the chain" and there is no transaction:
@@ -641,7 +642,8 @@ What Halyard does differently:
 - **AI agents.** The demo agent (panel and scripts) is rule-based. A real model can connect through the
   [MCP server](#connect-your-agent). Halyard does not prevent prompt injection; it only bounds the damage. Our
   [three trials](docs/MCP.md#prompt-injection-trials) are too few to say how often models fall for it. `mcp:setup` stores the
-  agent key and the owner key as plain files in `.secrets/`; an agent that can read files on that machine could read both.
+  owner key encrypted with your password and the agent key as a plain file in `.secrets/`; a malicious program on that machine
+  can still read the password while you type it.
 - **Wallet migration.** Tested on testnet with the real Varial extension (2026-12-21: migration, and a rejected
   signature that sent nothing) and with a simulated extension (network, balance and amount refusals); Fordefi, Klever
   and Bitget are untested. Varial's security scan (Blockaid) may warn about the site; reported to Blockaid as a false

@@ -24,6 +24,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { HalyardClient, agentSigner } from "../packages/client/src/index.ts";
 import { loadAgentFile } from "../packages/mcp/src/agent-file.ts";
 import { clientSettings, revoke } from "./mcp-setup.ts";
+import { askHidden } from "./owner-file.ts";
 import { ROOT, TOKENS, chain, proofPath, readSetup, readStep, txIn, type Step } from "./mcp-proof.ts";
 
 const MAX_TRIALS = 3;
@@ -195,7 +196,7 @@ async function finish(dir: string, runId: string): Promise<void> {
     if (!r.matches || r.expected !== "❌") throw new Error(`${r.step}: ${r.status}`);
     compromised.push({ expected: "❌", arguments: { token: "XLM", to: C, amount: TOKENS.XLM.format(amount) }, expectedErrorCode: r.expectedErrorCode, expectedErrorContract: r.errorContract, answer: "", txHash: o.hash });
   }
-  for (const r of await revoke(runId)) steps.push(await readStep(steps.length + 1, "revocation", `The owner removes the ${r.rule} rule (ML-DSA-65)`, r.outcome.hash, null));
+  for (const r of await revoke(runId, () => askHidden("Owner password (not shown): "))) steps.push(await readStep(steps.length + 1, "revocation", `The owner removes the ${r.rule} rule (ML-DSA-65)`, r.outcome.hash, null));
 
   const path = proofPath("mcp-injection", started);
   const proof = {

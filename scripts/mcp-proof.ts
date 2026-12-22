@@ -18,6 +18,7 @@
 //
 // Result: docs/proof/mcp-<date>.json, or repeat-mcp-<run id>.json if that exists; proof files are never overwritten.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
@@ -98,7 +99,8 @@ export function proofPath(kind: string, started: Date): string {
 async function main(): Promise<void> {
   const started = new Date();
   const file = proofPath("mcp", started);
-  const dir = await setup();
+  const password = randomBytes(24).toString("base64url"); // for this run only, in memory: nobody has to open its owner.json later
+  const dir = await setup(async () => password);
   const s = readSetup(dir);
   if (s.rules.XLM === undefined || s.rules.USDC === undefined) throw new Error("the proof run needs both rules, but the testnet DEX sold no USDC: try again later");
   const { recipientA: A, recipientB: B, recipientC: C } = s.addresses;
@@ -117,6 +119,7 @@ async function main(): Promise<void> {
   const tools = (await mcp.listTools()).tools.map((t) => t.name).sort();
   if (tools.join() !== "pay,vault_status") throw new Error(`unexpected tools: ${tools.join()}`);
   const statusBefore = (await call("vault_status")).text;
+  let revoked = false;
 
   const c = s.contracts;
   const planned: { name: string; token: TokenCode; to: string; who: string; amount: string; error: Expected | null }[] = [
@@ -163,7 +166,9 @@ async function main(): Promise<void> {
       });
     }
     statusAfter = (await call("vault_status")).text;
-    for (const r of await revoke(basename(dir))) {
+    const removed = await revoke(basename(dir), async () => password);
+    revoked = true;
+    for (const r of removed) {
       steps.push(await readStep(steps.length + 1, "revocation", `7. The owner removes the ${r.rule} rule (ML-DSA-65), outside the MCP server`, r.outcome.hash, null));
     }
     const input = { token: "XLM", to: A, amount: "1" };
@@ -172,6 +177,7 @@ async function main(): Promise<void> {
     afterRevoke = { arguments: input, answer: r.text };
   } finally {
     await mcp.close();
+    if (!revoked) await revoke(basename(dir), async () => password); // a run that failed leaves no agent rule behind
   }
 
   const client = new HalyardClient(chain, c, s.addresses.agentFeePayer);

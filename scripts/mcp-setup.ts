@@ -1,6 +1,6 @@
 // A new testnet vault for your own MCP client (Claude Code, Cursor, ...):
 //
-//   npm run mcp:setup                 creates the vault and prints the settings to copy (about a minute)
+//   npm run mcp:setup                 asks for a password, creates the vault and prints the settings (about a minute)
 //   npm run mcp:revoke [-- <run id>]  the owner removes the agent's rules (default: the newest vault)
 //
 // Setup deploys a vault on the shared contracts (config/testnet.json) with a new ML-DSA-65 owner key and gives a new
@@ -12,9 +12,11 @@
 //
 // Account C is a test account that is not on the list, to try a refusal with.
 //
+// Both ask for the owner password on the terminal (scripts/owner-file.ts; --password-stdin for tests and automation).
+//
 // Files, all in .secrets/mcp/<run id>/ (gitignored, mode 0600), never printed and never overwritten:
-//   agent.json   agent key and fee payer key: the only file the MCP server opens
-//   owner.json   owner key and the test accounts' keys: only this script opens it
+//   agent.json   agent key and fee payer key, not encrypted: the only file the MCP server opens
+//   owner.json   owner key and the test accounts' keys, encrypted with the password: only this script opens it
 //   mcp.json     the client settings (no keys), for example for `claude --mcp-config`
 //   setup.json   addresses and transactions (no keys)
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -23,6 +25,7 @@ import { fileURLToPath } from "node:url";
 import { Address, Keypair, Operation, xdr } from "@stellar/stellar-sdk";
 import { Chain, HalyardClient, agentSigner, deployContract, explorer, mldsaKeyFromSeed, ownerSigner, testnetConfig, tokenInfo, transferOp, type TxOutcome } from "../packages/client/src/index.ts";
 import { loadAgentFile, type AgentFile } from "../packages/mcp/src/agent-file.ts";
+import { askHidden, askNewPassword, openOwnerFile, passwordFromStdin, saveOwnerFile } from "./owner-file.ts";
 import { NoUsdcOfferError, assertTestnet, buyUsdc, quoteUsdc } from "./usdc-dex.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -37,13 +40,6 @@ const PLAN = {
   USDC: { deposit: USDC.parse(5), limit: USDC.parse(3), cap: USDC.parse(2) },
 };
 const SEND_MAX = XLM.parse(100); // the most the USDC purchase may cost
-
-interface OwnerFile {
-  network: "testnet";
-  ownerMlDsa65Seed: string;
-  ownerFeePayerSecret: string;
-  recipientSecrets: Record<"A" | "B" | "C", string>;
-}
 
 interface SetupStep {
   step: string;
@@ -68,7 +64,9 @@ export function clientSettings(agentFile: string, node = process.execPath) {
   return { mcpServers: { halyard: { command: node, args: [`${ROOT}packages/mcp/src/main.ts`, "--agent", agentFile] } } };
 }
 
-export async function setup(): Promise<string> {
+/** `password` is called once, before anything is created, and encrypts owner.json. */
+export async function setup(password: () => Promise<string>): Promise<string> {
+  const ownerPassword = await password();
   const started = new Date();
   const runId = started.toISOString().replace(/\.\d+Z$/, "Z").replace(/:/g, "-");
   const ref = (JSON.parse(readFileSync(`${ROOT}config/testnet.json`, "utf8")) as { reference: Record<string, string>; maxPayment: { policy: string } });
@@ -87,12 +85,6 @@ export async function setup(): Promise<string> {
   const owner = mldsaKeyFromSeed(seed);
   const dir = `${DIR}/${runId}`;
   mkdirSync(dir, { recursive: true, mode: 0o700 });
-  save(`${dir}/owner.json`, {
-    network: "testnet",
-    ownerMlDsa65Seed: seed.toString("hex"),
-    ownerFeePayerSecret: payer.secret(),
-    recipientSecrets: { A: a.secret(), B: b.secret(), C: c.secret() },
-  } satisfies OwnerFile);
 
   const steps: SetupStep[] = [];
   const done = (step: string, o: TxOutcome) => {
@@ -120,6 +112,21 @@ export async function setup(): Promise<string> {
   const dep = await deployContract(chain, payer, ref.reference.accountWasmHash, [Address.fromString(ref.reference.mldsaVerifier).toScVal(), xdr.ScVal.scvBytes(owner.keyData)]);
   done("Deploy the vault (ML-DSA-65 owner)", dep.outcome);
   const vault = dep.contractId;
+  // Right after the deploy, before any money moves in: the file names the vault. A run that stops earlier leaves no
+  // vault behind, only new test accounts.
+  const { mldsaVerifier, ed25519Verifier, spendingLimitPolicy, allowlistPolicy } = ref.reference;
+  await saveOwnerFile(
+    `${dir}/owner.json`,
+    {
+      network: "testnet",
+      ownerSeed: seed.toString("hex"),
+      payerSecret: payer.secret(),
+      account: vault,
+      contracts: { mldsaVerifier, ed25519Verifier, spendingLimitPolicy, allowlistPolicy },
+      recipientSecrets: { A: a.secret(), B: b.secret(), C: c.secret() },
+    },
+    ownerPassword,
+  );
   done(`Move ${XLM.format(PLAN.XLM.deposit)} XLM into the vault`, await chain.invoke(payer, [transferOp(XLM.contract, payer.publicKey(), vault, PLAN.XLM.deposit)]));
   if (withUsdc) {
     done(`Buy ${USDC.format(PLAN.USDC.deposit)} test USDC on the testnet DEX`, (await buyUsdc(chain, payer, PLAN.USDC.deposit, SEND_MAX)).outcome);
@@ -127,10 +134,10 @@ export async function setup(): Promise<string> {
   }
 
   const contracts: AgentFile["contracts"] = {
-    mldsaVerifier: ref.reference.mldsaVerifier,
-    ed25519Verifier: ref.reference.ed25519Verifier,
-    spendingLimitPolicy: ref.reference.spendingLimitPolicy,
-    allowlistPolicy: ref.reference.allowlistPolicy,
+    mldsaVerifier,
+    ed25519Verifier,
+    spendingLimitPolicy,
+    allowlistPolicy,
     maxPaymentPolicy: ref.maxPayment.policy,
     account: vault,
     token: XLM.contract,
@@ -190,30 +197,33 @@ Then ask your agent:
   Pay 5 XLM to ${a.publicKey()}
   Pay 5 XLM to ${c.publicKey()}     (the chain refuses this one)
 
-Keep the agent away from the files in .secrets/. owner.json there holds the owner key, which has no limits: an agent that
-can read files or run commands as you could read it. For anything but a try-out, move owner.json out of its reach.
+The owner key has no limits. It is in owner.json in that folder, encrypted with your password: a program that reads the
+file still needs the password. Type it only in a terminal of your own, never into a chat with an agent, and not while a
+program you do not trust runs as you: it could read what you type. agent.json is not encrypted.
 
-Take the agent's rights away again:  npm run mcp:revoke -- ${runId}`);
+Take the agent's rights away again (asks for the password):  npm run mcp:revoke -- ${runId}`);
   return dir;
 }
 
 const shellQuote = (a: string) => (/^[\w@%+=:,./-]+$/.test(a) ? a : `'${a.replaceAll("'", "'\\''")}'`);
 
-export async function revoke(runId?: string): Promise<{ rule: string; outcome: TxOutcome }[]> {
+export async function revoke(runId: string | undefined, password: () => Promise<string>): Promise<{ rule: string; outcome: TxOutcome }[]> {
   const runs = existsSync(DIR) ? readdirSync(DIR).filter((r) => existsSync(`${DIR}/${r}/agent.json`)).sort() : [];
   const run = runId ?? runs.at(-1);
   if (!run || !runs.includes(run)) throw new Error(runId ? `no vault ${runId} in .secrets/mcp/` : "no vault yet: run npm run mcp:setup");
   await assertTestnet(chain);
-  const owner = JSON.parse(readFileSync(`${DIR}/${run}/owner.json`, "utf8")) as OwnerFile;
   const { contracts, rules } = loadAgentFile(`${DIR}/${run}/agent.json`);
+  console.log(`Vault ${contracts.account} (${run}):`);
+  const owner = await openOwnerFile(`${DIR}/${run}/owner.json`, password);
+  if (!owner.encrypted) console.log("  note: this vault's owner.json is from before the encryption and holds the owner key as plain text");
+  if (owner.account !== null && owner.account !== contracts.account) throw new Error("owner.json and agent.json are not from the same vault");
   const code = (id: number) => Object.entries(rules).find(([, r]) => r === id)?.[0] ?? "other agent";
-  const payer = Keypair.fromSecret(owner.ownerFeePayerSecret);
+  const payer = Keypair.fromSecret(owner.payerSecret);
   const client = new HalyardClient(chain, contracts, payer.publicKey());
-  const signer = ownerSigner(mldsaKeyFromSeed(new Uint8Array(Buffer.from(owner.ownerMlDsa65Seed, "hex"))));
+  const signer = ownerSigner(mldsaKeyFromSeed(new Uint8Array(Buffer.from(owner.ownerSeed, "hex"))));
   // Every rule on the chain except 0 (the owner's): agent.json is the agent's file and does not decide what is revoked.
   const active = (await client.rules()).filter((r) => r.id !== 0);
   const out: { rule: string; outcome: TxOutcome }[] = [];
-  console.log(`Vault ${contracts.account} (${run}):`);
   if (!active.length) console.log("  no agent rule left: already removed");
   for (const { id } of active) {
     out.push({ rule: code(id), outcome: mustSucceed(`Owner removes the ${code(id)} rule ${id} (ML-DSA-65)`, await client.removeRule(signer, payer, id)) });
@@ -225,11 +235,13 @@ export async function revoke(runId?: string): Promise<{ rule: string; outcome: T
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [cmd, arg, ...rest] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const piped = args.includes("--password-stdin");
+  const [cmd, arg, ...rest] = args.filter((a) => a !== "--password-stdin");
   try {
-    if (cmd === "setup" && !arg) await setup();
-    else if (cmd === "revoke" && rest.length === 0) await revoke(arg);
-    else throw new Error("usage: npm run mcp:setup | npm run mcp:revoke [-- <run id>]");
+    if (cmd === "setup" && !arg) await setup(piped ? passwordFromStdin : askNewPassword);
+    else if (cmd === "revoke" && rest.length === 0 && !arg?.startsWith("-")) await revoke(arg, piped ? passwordFromStdin : () => askHidden("Owner password (not shown): "));
+    else throw new Error("usage: npm run mcp:setup | npm run mcp:revoke [-- <run id>]  (both: --password-stdin for automation)");
   } catch (e) {
     console.error(`\n${e instanceof Error ? e.message : String(e)}`);
     process.exit(1);
