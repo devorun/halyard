@@ -8,16 +8,23 @@
 post-quantum key (ML-DSA-65). Your agent gets its own key with a budget per time window, a list of recipients it may pay and,
 if you want, a cap per payment. The chain enforces these limits, and one owner signature takes the agent's rights away.
 
+**What is different:** compared with [four similar Stellar projects](docs/COMPARISON.md), Halyard brings together a post-quantum
+owner key, an agent budget and a list of approved recipients on a standard OpenZeppelin smart account.
+
 **Who it is for:** developers and teams whose AI agents or bots have to pay (today that usually means handing over a key to the
 whole balance), and Stellar users who want a post-quantum owner key.
 
-| [**Live demo**](https://halyard-stellar.vercel.app/app) | [**Video, 2:10**](https://youtu.be/NS012IEV6Xk) | [**On-chain proof**](https://halyard-stellar.vercel.app/proof) | [**Connect your agent**](#connect-your-agent) |
+| [**Try to rob a vault**](https://halyard-stellar.vercel.app/) | [**Video, 2:10**](https://youtu.be/NS012IEV6Xk) | [**On-chain proof**](https://halyard-stellar.vercel.app/proof) | [**Connect your agent**](#connect-your-agent) |
 |---|---|---|---|
-| in the browser, no wallet, no sign-up | the whole idea on real transactions | every ✅ and ❌ is a testnet transaction | an MCP server for Claude Code, Cursor, ... |
+| one button, real testnet transactions, no wallet | the whole idea on real transactions | every ✅ and ❌ is a testnet transaction | an MCP server for Claude Code, Cursor, ... |
 
-## Judge quickstart
+## Quickstart
 
-**Without installing anything (about 3 minutes).** Open [/app](https://halyard-stellar.vercel.app/app) and go down the page: Create
+**The shortest way (about a minute).** Open [the site](https://halyard-stellar.vercel.app/) and press "Try to rob this vault". Your
+browser sets up a vault on testnet and you play a thief who has the agent's key: you choose the address and the amount. The chain refuses, and the
+refused transaction has a link.
+
+**Step by step, still nothing to install (about 3 minutes).** Open [/app](https://halyard-stellar.vercel.app/app) and go down the page: Create
 vault, Migrate, create the demo agent, sign its rule, then let it pay A ✅, pay an address that is not on the list ❌, exceed the limit ❌
 and drain the vault with a stolen key ❌, and revoke it. The ❌ are the point: the chain refuses them, each with its own transaction.
 
@@ -81,7 +88,7 @@ can still read the password while you type it. Details, transcripts and [what st
 
 Built on OpenZeppelin's `stellar-accounts` and Starseal's ML-DSA verifier; which code is ours and which is not:
 [contracts and tests](docs/RUNNING.md#contracts-and-tests-no-network), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). What
-each signature covers, line by line: [docs/SECURITY.md](docs/SECURITY.md). Next to a similar project: [docs/COMPARISON.md](docs/COMPARISON.md).
+each signature covers, line by line: [docs/SECURITY.md](docs/SECURITY.md). Next to similar projects: [docs/COMPARISON.md](docs/COMPARISON.md).
 
 ## Limits (what is mocked or not done yet)
 
@@ -127,7 +134,7 @@ Every point in full: [docs/LIMITS.md](docs/LIMITS.md).
 | [X402.md](docs/X402.md) | The x402 demo, our patch and the upstream status |
 | [REVIEW.md](docs/REVIEW.md) | Our reviews: findings and what happened to them |
 | [REFERENCE_RUN.md](docs/REFERENCE_RUN.md) | Contract IDs and the 26 transactions of the reference run |
-| [COMPARISON.md](docs/COMPARISON.md) | Halyard and Agent Card |
+| [COMPARISON.md](docs/COMPARISON.md) | Halyard next to four similar projects |
 | [SPIKE.md](docs/SPIKE.md) | Research notes and measurements |
 
 **Next:** x402 with hosted facilitators needs the event check fixed upstream

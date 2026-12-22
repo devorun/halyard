@@ -2,7 +2,7 @@
 
 > Testnet only. Not audited. Not for real funds.
 
-The short version is the [Judge quickstart](../README.md#judge-quickstart) in the README. This page has every script, what it does and what to expect.
+The short version is the [Quickstart](../README.md#quickstart) in the README. This page has every script, what it does and what to expect.
 
 ## From a clone
 
