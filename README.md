@@ -351,7 +351,13 @@ account with policies (about 340,000).
 
 **What the patch does** ([patches/x402-stellar-2.34.0-policy-events.patch](patches/x402-stellar-2.34.0-policy-events.patch),
 applied at run time to a copy of `@x402/stellar` 2.34.0): it skips an event only if it has a name, comes from an
-identified contract other than the paid asset, and is not `transfer`, `mint`, `burn` or `clawback`.
+identified contract other than the paid asset, and is not `transfer`, `mint`, `burn` or `clawback`. Since 2026-12-22 it also
+skips every event of a failed, rolled-back sub-call (`inSuccessfulContractCall` is false); before, such a `transfer` counted as
+the payment, as it still does in the published 2.34.0.
+
+**Upstream status (2026-12-22).** The same problem is open as [#4788](https://github.com/x402-foundation/x402/issues/4788), and
+pull request [#4796](https://github.com/x402-foundation/x402/pull/4796) proposes a fix: open, not merged, no approving review.
+Its rules are the same as our patch's now; it does not raise the fee ceiling. Comparison: [docs/SPIKE.md](docs/SPIKE.md), section 13.5.
 
 **What it does not do:**
 
@@ -360,9 +366,11 @@ identified contract other than the paid asset, and is not `transfer`, `mint`, `b
   expiry, are unchanged.
 - It does not check what a skipped event means. A contract that changes balances without a standard event is not
   noticed, and the facilitator pays for whatever the payer's policies run, up to the fee ceiling.
-- It does not change the fee check. The ceiling is an existing option of the package; the demo sets it to 400,000
-  stroops (`X402_MAX_FEE_STROOPS`). An agent's first payment on a new rule also pays one-time rent (3,738,672 stroops in
-  this run), so the demo makes that one directly.
+- It does not change the fee check. The ceiling is an existing option of the package; the recorded run used 400,000 stroops.
+  Testnet's rent price then rose about 300 times on 2026-12-22, so the demo's default is now 500,000,000 stroops, 50 test XLM
+  (`X402_MAX_FEE_STROOPS`). An agent's first payment on a new rule also pays one-time rent (3,738,672 stroops in
+  that run, about 131 XLM on 2026-12-22), so the demo makes that one directly. The demo was run again after both changes:
+  [docs/proof/x402-2026-12-22.json](docs/proof/x402-2026-12-22.json).
 - Halyard's contracts are not changed, and the patch is neither reviewed nor endorsed by the x402 project.
 
 Details, and the search for a hosted facilitator: [docs/SPIKE.md](docs/SPIKE.md), section 13.
@@ -634,6 +642,10 @@ What Halyard does differently:
 ## Limits (what is mocked or not done yet)
 
 - **Not audited.** Testnet only.
+- **Testnet fees move.** On 2026-12-22 testnet's contract state outgrew the network's target and its rent price rose about
+  300 times: a rule's first payment costs about 131 test XLM instead of 0.4, a later one about 10 instead of 0.03. The panel and
+  the scripts leave room for that; if the price rises much further, a step can stop for lack of test XLM. Vaults made in the panel before
+  that day have too little on the agent's fee payer. Numbers: [docs/SPIKE.md](docs/SPIKE.md), section 13.5.
 - **Web panel.** Nothing on-chain is mocked; every button sends a real testnet transaction. What is simplified:
   by default the "old account" that migrates into the vault is the panel's temporary Friendbot-funded fee payer
   (a wallet is optional, see the next point); the demo agent is rule-based (no AI model) and runs in the same tab, with its own fee

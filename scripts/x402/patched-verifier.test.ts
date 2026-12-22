@@ -107,7 +107,21 @@ test("an event that cannot be attributed or named is refused", () => {
   refused(patched, [event(OTHER_TOKEN, [xdr.ScVal.scvString("transfer"), addr(VAULT), addr(OTHER)]), transfer()], `${P}event_not_transfer`);
 });
 
-test("fee ceiling: configurable, about 400k stroops by default", () => {
+/** The same event, but from a contract call that failed and was rolled back. */
+const failed = (e: xdr.DiagnosticEvent) => new xdr.DiagnosticEvent({ inSuccessfulContractCall: false, event: e.event });
+
+test("an event of a failed sub-call is not counted: it is no payment and does not spoil one", () => {
+  assert.equal(check(published, [failed(transfer())]), undefined); // the published verifier takes it for a payment
+  refused(patched, [failed(transfer())], `${P}no_transfer_events`);
+  refused(patched, [allowlistEvent, limitEvent, failed(transfer())], `${P}no_transfer_events`);
+  assert.equal(check(patched, [failed(transfer()), limitEvent, transfer()]), undefined);
+  assert.equal(check(patched, [failed(transfer(OTHER_TOKEN, VAULT, OTHER, 1n)), transfer()]), undefined);
+  // What did happen is still checked in full.
+  refused(patched, [failed(transfer()), transfer(ASSET, VAULT, OTHER)], `${P}event_wrong_to`);
+  refused(patched, [failed(limitEvent), transfer(), transfer()], `${P}multiple_transfers`);
+});
+
+test("fee ceiling: configurable, 50 XLM by default", () => {
   assert.equal(maxFeeStroops(undefined), DEFAULT_MAX_FEE_STROOPS);
   assert.equal(maxFeeStroops("750000"), 750_000);
   for (const bad of ["0", "-1", "1e6", "abc", "1.5"]) assert.throws(() => maxFeeStroops(bad));

@@ -22,10 +22,13 @@ diff --git a/dist/esm/exact/facilitator/index.mjs b/dist/esm/exact/facilitator/i
  var ExactStellarScheme = class {
    /**
     * Creates a new ExactStellarScheme instance.
-@@ -462,6 +476,9 @@ var ExactStellarScheme = class {
+@@ -462,6 +476,12 @@ var ExactStellarScheme = class {
          if (event.type.name !== "contract") {
            continue;
          }
++        if (!diagnosticEvent.inSuccessfulContractCall) {
++          continue; // Halyard patch: a failed sub-call was rolled back, so its events report nothing that happened
++        }
 +        if (isIgnorableEvent(event, expectedAsset)) {
 +          continue;
 +        }

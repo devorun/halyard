@@ -28,11 +28,14 @@ export const UPSTREAM = {
 export const PATCH = {
   file: "patches/x402-stellar-2.34.0-policy-events.patch",
   /** SHA-256 of the verifier file after the patch. */
-  resultSha256: "9c20b8943c648291fae7ab3c58ea806e692a27fcbd9cf53501e6a357e0c90f97",
+  resultSha256: "d7e708215f2770be083bfb92bb2cebd6346e926ea3a880d2bcf58cc3b3a04527",
 } as const;
 
-/** Safety ceiling for one settlement, in stroops. Upstream's default is 50,000. */
-export const DEFAULT_MAX_FEE_STROOPS = 400_000;
+/**
+ * Safety ceiling for one settlement, in stroops (50 XLM). Upstream's default is 50,000. The recorded run of 2026-12-21
+ * used 400,000; on 2026-12-22 testnet's rent price rose about 300 times and the same payment needs 112 million.
+ */
+export const DEFAULT_MAX_FEE_STROOPS = 500_000_000;
 
 const sha256 = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex");
 

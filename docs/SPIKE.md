@@ -481,7 +481,8 @@ official one is `@x402/stellar` (Apache-2.0).
    exactly this setup: [#3764](https://github.com/x402-foundation/x402/issues/3764),
    [#3352](https://github.com/x402-foundation/x402/issues/3352), [#4788](https://github.com/x402-foundation/x402/issues/4788);
    fixes proposed in [#3399](https://github.com/x402-foundation/x402/pull/3399) and
-   [#4796](https://github.com/x402-foundation/x402/pull/4796), neither merged on 2026-12-21.
+   [#4796](https://github.com/x402-foundation/x402/pull/4796) (fixes #4788); on 2026-12-22 #3764, #4788 and #4796 are all open
+   and #4796 has no approving review. How it compares with our patch: 13.5.
 
 ### 13.3 Testnet facilitators (free, no card)
 
@@ -538,8 +539,10 @@ The owner chose a local, patched facilitator. The open upstream pull requests we
 the rule proposed in [#3764](https://github.com/x402-foundation/x402/issues/3764). The spec asks for the same thing: the events must show the expected balance change
 and no other balance change. It does not forbid events that report none.
 
-**The patch** (`patches/x402-stellar-2.34.0-policy-events.patch`, 17 added lines, nothing removed) adds one test before
-the existing event checks. An event is skipped only if all of these hold; every other event reaches the unchanged checks:
+**The patch** (`patches/x402-stellar-2.34.0-policy-events.patch`, 20 added lines, nothing removed) adds two tests before
+the existing event checks. First, an event of a failed sub-call (`inSuccessfulContractCall` is false) is skipped: that call was
+rolled back, so nothing it reported happened. Second, an event is skipped if all of these hold; every other event reaches the
+unchanged checks:
 
 1. it carries a contract ID, and that contract is not the paid asset;
 2. its first topic is a symbol;
@@ -550,7 +553,17 @@ the existing event checks. An event is skipped only if all of these hold; every 
 development dependencies: `@x402/stellar` and `@x402/core` 2.34.0 (Apache-2.0) and their `zod` (MIT); `npm audit` is 0 and
 the site bundle does not contain them.
 
-`npm run test:x402` (10 tests, no network): policy events are accepted, and the published verifier refuses the same list;
+**Failed sub-calls (added on 2026-12-22).** The first version of the patch did not look at `inSuccessfulContractCall`, and
+neither does the published 2.34.0 verifier: a `transfer` event of a failed, rolled-back sub-call counted as the payment. We
+found this by comparing with #4796. The new test failed on the old patch. We know of no way to use it against the demo, where
+the transaction must be a direct `transfer` on the asset and the facilitator refuses one that fails in simulation.
+
+**Compared with [#4796](https://github.com/x402-foundation/x402/pull/4796)** (read on 2026-12-22): the same rules for failed
+sub-calls, for `transfer` / `mint` / `burn` / `clawback` from any contract, for other events of the asset and for events without a
+symbol name. It rewrites the loop, ours only adds to it, so the error names can differ. It does not change the 50,000 stroops
+fee default either. We did not run its code.
+
+`npm run test:x402` (11 tests, no network): policy events are accepted, and the published verifier refuses the same list;
 a second transfer, a `transfer` / `mint` / `burn` / `clawback` from another contract, any non-transfer event of the asset,
 a wrong sender, recipient or amount, and events without a contract ID or a symbol name are refused.
 
@@ -586,12 +599,24 @@ two resource servers on `127.0.0.1` and closes them at the end. Server, client a
 | The same payment, charged | 293,236 |
 | First payment on a new rule, charged (includes one-time rent) | 3,738,672 |
 
-The ceiling of 400,000 leaves about 15% above the simulated fee. Testnet rent prices move, so if a run stops with
-`fee_exceeds_maximum`, raise `X402_MAX_FEE_STROOPS` (the demo prints both numbers).
+That run used a ceiling of 400,000, about 15% above the simulated fee.
+
+**Rent price jump on 2026-12-22.** Within hours the same payment went from about 340,000 to 112 million stroops, and a
+rule's first payment from 0.37 to about 131 XLM. Nothing of ours changed. Testnet's live contract state (average 7.15 GB, read
+from the network's `liveSorobanStateSizeWindow`) had passed the network's target of 7.0 GB (`sorobanStateTargetSizeBytes`), and
+above the target the rent price rises steeply (growth factor 5,000). Test XLM is free, but fixed amounts became too small:
+
+- the demo's default ceiling is now 500,000,000 stroops (50 XLM); if a run stops with `fee_exceeds_maximum`, raise
+  `X402_MAX_FEE_STROOPS` (the demo prints both numbers);
+- the panel now gives the demo agent's fee payer 2,000 test XLM instead of 30, and the "attacker" 600 instead of 20;
+- the client no longer counts the resource fee twice when it submits a refused transfer (`submitForced`).
+
+With this and the failed-sub-call fix the demo ran again on 2026-12-22 (`docs/proof/x402-2026-12-22.json`): the same three
+results, settlement `2d9ff9625087e706cdc3771c1a6e646df41f8ac0fd489f0e95b3e2460a33018e`, charged 98,504,791 stroops.
 
 ### 13.6 Until hosted facilitators work
 
-- Needed upstream: the event check (#3764) and, at x402.org, a higher fee ceiling. Rerun `npm run x402:probe` after a
+- Needed upstream: the event check (#3764, #4788, open PR #4796) and, at x402.org, a higher fee ceiling. Rerun `npm run x402:probe` after a
   release. Our measurements were posted on 2026-12-21 as [a comment on #3764](https://github.com/x402-foundation/x402/issues/3764#issuecomment-7909129991)
   (text in `docs/x402-issue-comment.md`).
 - Not chosen: policies without events (new contracts and vault, no audit trail in events) and Rail402's `upto` scheme
