@@ -561,7 +561,7 @@ Stellar account; a separate G account pays its fees ([packages/client/src/signer
   sub-invocations) and compares the two byte for byte; any difference throws `AuthEntryMismatchError` and nothing is
   signed ([packages/client/src/halyard.ts:421-422](packages/client/src/halyard.ts#L421-L422),
   [:502-534](packages/client/src/halyard.ts#L502-L534)). Tests:
-  [packages/client/test/review_poc.test.ts:100-140](packages/client/test/review_poc.test.ts#L101-L141); finding and fix:
+  [packages/client/test/review_poc.test.ts:101-141](packages/client/test/review_poc.test.ts#L101-L141); finding and fix:
   [docs/REVIEW.md](docs/REVIEW.md) (M-01).
 
 ### What this does not protect against
