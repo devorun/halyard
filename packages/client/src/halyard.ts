@@ -148,6 +148,8 @@ const field = (k: string, v: xdr.ScVal) => new xdr.ScMapEntry({ key: sym(k), val
 const hex = toHex;
 const AUTH_VALIDITY_LEDGERS = 100;
 const I128_MAX = (1n << 127n) - 1n;
+/** A transaction's fee is a u32: about 429 XLM, inclusion fee included. */
+const MAX_RESOURCE_FEE = 0xffff_ffffn - BigInt(BASE_FEE);
 
 /** Amounts are whole numbers of the token's smallest unit: a bigint from 1 to i128::MAX, never a JS number. */
 function assertUnits(value: bigint, what: string): void {
@@ -472,7 +474,8 @@ export class HalyardClient {
     const r1 = rec.resources;
     const r2 = probe.resources;
     const pad = (n: number) => Math.ceil(n * 1.5);
-    const resourceFee = ((BigInt(sim0.minResourceFee) + BigInt(probe.resourceFee.toString())) * 3n) / 2n;
+    const padded = ((BigInt(sim0.minResourceFee) + BigInt(probe.resourceFee.toString())) * 3n) / 2n;
+    const resourceFee = padded < MAX_RESOURCE_FEE ? padded : MAX_RESOURCE_FEE;
     const data = sorobanData(
       unionFootprint(rec, probe),
       pad(r1.instructions + r2.instructions),
@@ -482,7 +485,7 @@ export class HalyardClient {
     );
     const acct = await this.chain.server.getAccount(payer.publicKey());
     const tx = new TransactionBuilder(acct, {
-      fee: (BigInt(BASE_FEE) + resourceFee).toString(),
+      fee: BASE_FEE, // build() adds the resource fee of the Soroban data
       networkPassphrase: this.chain.config.passphrase,
     })
       .addOperation(op([entry]))

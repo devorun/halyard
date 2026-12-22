@@ -170,6 +170,18 @@ test("REVIEW L-01 (fixed): submitForced still sends a call the enforcing simulat
   assert.equal(sent.length, 1);
 });
 
+test("submitForced: the resource fee is counted once, and a very high rent price still fits a transaction's u32 fee", async () => {
+  const feeWith = async (probeFee: bigint) => {
+    const sent: { fee: string }[] = [];
+    const chain = fakeChain({ auth: (op) => [unsignedEntry(op as xdr.Operation, 5n)], enforceOk: false, sent });
+    const client = new HalyardClient(chain as unknown as Chain, contracts, payer.publicKey());
+    await client.agentTransferForced(recordingSigner(), payer, 1, legit, xlm(5), new SorobanDataBuilder().setResourceFee(probeFee.toString()).build());
+    return Number(sent[0].fee);
+  };
+  assert.equal(await feeWith(300n), 100 + ((100 + 300) * 3) / 2); // base fee + (recording 100 + probe 300) * 1.5
+  assert.equal(await feeWith(1_702_274_962n * 2n), 0xffff_ffff);
+});
+
 const ruleVal = (id: number) =>
   xdr.ScVal.scvMap([
     new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("context_type"), val: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Default")]) }),

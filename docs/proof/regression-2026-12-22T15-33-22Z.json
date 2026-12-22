@@ -1,0 +1,987 @@
+{
+  "runId": "2026-12-22T15-33-22Z",
+  "network": "testnet",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "protocolVersion": 30,
+  "startedAt": "2026-12-22T15:33:22.025Z",
+  "finishedAt": "2026-12-22T15:35:50.113Z",
+  "contracts": {
+    "mldsaVerifier": "CCAJA62UD72HFUNTDYNR4IATITJFEGMLIQ6XRUTVOYEYXRCFJD24D7L7",
+    "ed25519Verifier": "CA2QNRP6MO3DZNZUJ6CZH5ATFWSECFWX5J3H6QQDBQLVJJBSRZZMZBWN",
+    "spendingLimitPolicy": "CBXBH7SJVB7AVGAO6OG4PGEQVXXEJBS3424LGC7JN2LFQVNS6WOFCTIK",
+    "allowlistPolicy": "CDAGCM43CGSOIQAP3CIK7UKMZWLNF7UWDILD4NGAXDMTJ272ELZRUQNC",
+    "account": "CD4BLC7PYV55L4BMFPNRK4BFLK6C23IQJDO6GV3C2UQ7IKXC7HFNTXXK",
+    "nativeXlmSac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "recipientB": "CAANJ2DTUPCK4VUAYRZARLNVIZ44ZIDLMTQPQLYYQG5KM7G5O6JA7O2F"
+  },
+  "contractLinks": {
+    "mldsaVerifier": "https://stellar.expert/explorer/testnet/contract/CCAJA62UD72HFUNTDYNR4IATITJFEGMLIQ6XRUTVOYEYXRCFJD24D7L7",
+    "ed25519Verifier": "https://stellar.expert/explorer/testnet/contract/CA2QNRP6MO3DZNZUJ6CZH5ATFWSECFWX5J3H6QQDBQLVJJBSRZZMZBWN",
+    "spendingLimitPolicy": "https://stellar.expert/explorer/testnet/contract/CBXBH7SJVB7AVGAO6OG4PGEQVXXEJBS3424LGC7JN2LFQVNS6WOFCTIK",
+    "allowlistPolicy": "https://stellar.expert/explorer/testnet/contract/CDAGCM43CGSOIQAP3CIK7UKMZWLNF7UWDILD4NGAXDMTJ272ELZRUQNC",
+    "account": "https://stellar.expert/explorer/testnet/contract/CD4BLC7PYV55L4BMFPNRK4BFLK6C23IQJDO6GV3C2UQ7IKXC7HFNTXXK",
+    "nativeXlmSac": "https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "recipientB": "https://stellar.expert/explorer/testnet/contract/CAANJ2DTUPCK4VUAYRZARLNVIZ44ZIDLMTQPQLYYQG5KM7G5O6JA7O2F"
+  },
+  "wasm": {
+    "mldsaVerifier": {
+      "hash": "c440809139dca26d6ef7914f986043c1a36a5e517fbc525aae75f70e87ba5dfb",
+      "bytes": 2756
+    },
+    "ed25519Verifier": {
+      "hash": "18628e7b2449fee1bb5cb97992c19cefceb86eef2bd064e8e634ea676b49cde4",
+      "bytes": 1388
+    },
+    "spendingLimitPolicy": {
+      "hash": "dbfa57bb96fb12a0408dae051b9c6822061e52fc196852b131eea62c368d6c37",
+      "bytes": 16151
+    },
+    "allowlistPolicy": {
+      "hash": "0ecca6fa6a80d70f1d44082f5ff477f71049306d9373b0dcb1e52c8e4abc6429",
+      "bytes": 14633
+    },
+    "account": {
+      "hash": "e5eefebe1b18abfe248563c4d03df8f452cb96fc1b1b32459fe6bb8855cce198",
+      "bytes": 45518
+    }
+  },
+  "addresses": {
+    "userGAccount": "GB54VCQ4USMF4QNJJ4IQSV6YRJUNUUFKFEHU7IFG2RT2H66YY54FCKSU",
+    "agentFeePayer": "GAVIUZDM7M3O6UXIAA24CZHU62QSOHVUXYHYGJVTQJBLIDUWSZB3Q7OI",
+    "agentPublicKey": "GBQPDVVWAYGVCJQ37RORSRT3UA6RZ4TYHXG372DI5C65IDQXF7QSH44U",
+    "ownerKeyData": "78d161a33c1070214be09bfe30cbf2dc5f897095eaeb599c14b47b30dba40841",
+    "recipientA": "GC4JJTBKCJIFUC7ISQNUOA5JDEW5BZQQTH5JCEPDWQJVQW7PPRXRCYPV",
+    "recipientAMuxed": "MC4JJTBKCJIFUC7ISQNUOA5JDEW5BZQQTH5JCEPDWQJVQW7PPRXRCAAAAAAAAAAAA5ULY",
+    "recipientB": "CAANJ2DTUPCK4VUAYRZARLNVIZ44ZIDLMTQPQLYYQG5KM7G5O6JA7O2F",
+    "recipientBMuxed": "WAANJ2DTUPCK4VUAYRZARLNVIZ44ZIDLMTQPQLYYQG5KM7G5O6JA6AAAAAAAAAAAFKZBO",
+    "recipientC": "GCKHNESPHJWNEV6PEGCMK2G6Z7M43D7KPYAZWHF7MQXGSRN4ROOSFT5Y",
+    "attacker": "GCU4ZKFM7JGTSFQ7VZM2ENIJFBOWVSG5HH2CBUOOL4RTU2SWHWALW2VB"
+  },
+  "agentRule": {
+    "id": 1,
+    "limitXlm": "50",
+    "periodLedgers": 120,
+    "recipients": [
+      "GC4JJTBKCJIFUC7ISQNUOA5JDEW5BZQQTH5JCEPDWQJVQW7PPRXRCYPV",
+      "CAANJ2DTUPCK4VUAYRZARLNVIZ44ZIDLMTQPQLYYQG5KM7G5O6JA7O2F"
+    ],
+    "rulesAfterGrant": [
+      {
+        "id": 0,
+        "name": "owner",
+        "context": "Default",
+        "signers": [
+          "External(CCAJA62UD72HFUNTDYNR4IATITJFEGMLIQ6XRUTVOYEYXRCFJD24D7L7, 78d161a33c1070214be09bfe30cbf2dc5f897095eaeb599c14b47b30dba40841)"
+        ],
+        "policies": [],
+        "validUntil": null
+      },
+      {
+        "id": 1,
+        "name": "demo agent",
+        "context": "CallContract(CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC)",
+        "signers": [
+          "External(CA2QNRP6MO3DZNZUJ6CZH5ATFWSECFWX5J3H6QQDBQLVJJBSRZZMZBWN, 60f1d6b6060d51261bfc5d19467ba03d1cf2783dcdbfe868e8bdd40e172fe123)"
+        ],
+        "policies": [
+          "CBXBH7SJVB7AVGAO6OG4PGEQVXXEJBS3424LGC7JN2LFQVNS6WOFCTIK",
+          "CDAGCM43CGSOIQAP3CIK7UKMZWLNF7UWDILD4NGAXDMTJ272ELZRUQNC"
+        ],
+        "validUntil": null
+      }
+    ],
+    "rulesAfterRevoke": [
+      {
+        "id": 0,
+        "name": "owner",
+        "context": "Default",
+        "signers": [
+          "External(CCAJA62UD72HFUNTDYNR4IATITJFEGMLIQ6XRUTVOYEYXRCFJD24D7L7, 78d161a33c1070214be09bfe30cbf2dc5f897095eaeb599c14b47b30dba40841)"
+        ],
+        "policies": [],
+        "validUntil": null
+      }
+    ],
+    "spendingWindowLedgers": {
+      "firstAgentTx": 6386007,
+      "lastStolenKeyTx": 6386016,
+      "used": 9
+    }
+  },
+  "steps": [
+    {
+      "n": 1,
+      "phase": "setup",
+      "step": "Friendbot funds the user's G account (owner fee payer)",
+      "actor": "friendbot",
+      "expected": "✅",
+      "expectedErrors": [],
+      "actual": "✅",
+      "matches": true,
+      "txHash": "da33f98d281945a806831e8517855c7cd57150257d7db5bb09e518665e47ae4a",
+      "ledger": 6385990,
+      "time": "2026-12-22T15:33:27.000Z",
+      "status": "SUCCESS",
+      "txResult": "txSuccess",
+      "opResult": "createAccount",
+      "errorCode": null,
+      "errorName": null,
+      "errorContract": null,
+      "onchainErrors": [],
+      "hostErrors": [],
+      "simulationCodes": [],
+      "feeChargedStroops": "100",
+      "link": "https://stellar.expert/explorer/testnet/tx/da33f98d281945a806831e8517855c7cd57150257d7db5bb09e518665e47ae4a"
+    },
+    {
+      "n": 2,
+      "phase": "setup",
+      "step": "Friendbot funds the agent fee payer",
+      "actor": "friendbot",
+      "expected": "✅",
+      "expectedErrors": [],
+      "actual": "✅",
+      "matches": true,
+      "txHash": "b80d276e1c690a3c2a508545299b69cc97cf41a81ca029f14190834b0c112bca",
+      "ledger": 6385991,
+      "time": "2026-12-22T15:33:32.000Z",
+      "status": "SUCCESS",
+      "txResult": "txSuccess",
+      "opResult": "createAccount",
+      "errorCode": null,
+      "errorName": null,
+      "errorContract": null,
+      "onchainErrors": [],
+      "hostErrors": [],
+      "simulationCodes": [],
+      "feeChargedStroops": "100",
+      "link": "https://stellar.expert/explorer/testnet/tx/b80d276e1c690a3c2a508545299b69cc97cf41a81ca029f14190834b0c112bca"
+    },
+    {
+      "n": 3,
+      "phase": "setup",
+      "step": "User creates recipient A, recipient C and the attacker account",
+      "actor": "user",
+      "expected": "✅",
+      "expectedErrors": [],
+      "actual": "✅",
+      "matches": true,
+      "txHash": "477102bc7650930469293d4452142d454bcde43b5bf221b222694e8faedfa818",
+      "ledger": 6385992,
+      "time": "2026-12-22T15:33:37.000Z",
+      "status": "SUCCESS",
+      "txResult": "txSuccess",
+      "opResult": "createAccount",
+      "errorCode": null,
+      "errorName": null,
+      "errorContract": null,
+      "onchainErrors": [],
+      "hostErrors": [],
+      "simulationCodes": [],
+      "feeChargedStroops": "300",
+      "link": "https://stellar.expert/explorer/testnet/tx/477102bc7650930469293d4452142d454bcde43b5bf221b222694e8faedfa818"
+    },
+    {
+      "n": 4,
+      "phase": "deploy",
+      "step": "Upload mldsaVerifier wasm (2756 bytes)",
+      "actor": "user",
+      "expected": "✅",
+      "expectedErrors": [],
+      "actual": "✅",
+      "matches": true,
+      "txHash": "217c30aa92d9cad7261074c1e355d5220b8e1144ea8971b094d5a66758f04f18",
+      "ledger": 6385993,
+      "time": "2026-12-22T15:33:42.000Z",
+      "status": "SUCCESS",
+      "txResult": "txSuccess",
+      "opResult": "invokeHostFunctionSuccess",
+      "errorCode": null,
+      "errorName": null,
+      "errorContract": null,
+      "onchainErrors": [],
+      "hostErrors": [],
+      "simulationCodes": [],
+      "feeChargedStroops": "8398",
+      "link": "https://stellar.expert/explorer/testnet/tx/217c30aa92d9cad7261074c1e355d5220b8e1144ea8971b094d5a66758f04f18"
+    },
+    {
+      "n": 5,
+      "phase": "deploy",
+      "step": "Upload ed25519Verifier wasm (1388 bytes)",
+      "actor": "user",
+      "expected": "✅",
+      "expectedErrors": [],
+      "actual": "✅",
+      "matches": true,
+      "txHash": "a19eadc2eb826ac2dd44f5c64abf55d46882fd54a87b9681c37415a5824f33f5",
+      "ledger": 6385994,
+      "time": "2026-12-22T15:33:47.000Z",
+      "status": "SUCCESS",
+      "txResult": "txSuccess",
+      "opResult": "invokeHostFunctionSuccess",
+      "errorCode": null,
+      "errorName": null,
+      "errorContract": null,
+      "onchainErrors": [],
+      "hostErrors": [],
+      "simulationCodes": [],
+      "feeChargedStroops": "5055",
+      "link": "https://stellar.expert/explorer/testnet/tx/a19eadc2eb826ac2dd44f5c64abf55d46882fd54a87b9681c37415a5824f33f5"
+    },
+    {
+      "n": 6,
+      "phase": "deploy",
+      "step": "Upload spendingLimitPolicy wasm (16151 bytes)",
+      "actor": "user",
+      "expected": "✅",
+      "expectedErrors": [],
+      "actual": "✅",
+      "matches": true,
+      "txHash": "4fae5c13d75221fa44c6e436e773420525146524a5ab17086da17e01b2f05caf",
+      "ledger": 6385995,
+      "time": "2026-12-22T15:33:52.000Z",
+      "status": "SUCCESS",
+      "txResult": "txSuccess",
+      "opResult": "invokeHostFunctionSuccess",
+      "errorCode": null,
+      "errorName": null,
+      "errorContract": null,
+      "onchainErrors": [],
+      "hostErrors": [],
+      "simulationCodes": [],
+      "feeChargedStroops": "41119",
+      "link": "https://stellar.expert/explorer/testnet/tx/4fae5c13d75221fa44c6e436e773420525146524a5ab17086da17e01b2f05caf"
+    },
+    {
+      "n": 7,
+      "phase": "deploy",
+      "step": "Upload allowlistPolicy wasm (14633 bytes)",
+      "actor": "user",
+      "expected": "✅",
+      "expectedErrors": [],
+      "actual": "✅",
+      "matches": true,
+      "txHash": "89a46415712fb3e77ef3be2cbddceeaed21fcc5a357e637a793379ec9d7293c6",
+      "ledger": 6385996,
+      "time": "2026-12-22T15:33:57.000Z",
+      "status": "SUCCESS",
+      "txResult": "txSuccess",
+      "opResult": "invokeHostFunctionSuccess",
+      "errorCode": null,
+      "errorName": null,
+      "errorContract": null,
+      "onchainErrors": [],
+      "hostErrors": [],
+      "simulationCodes": [],
+      "feeChargedStroops": "37415",
+      "link": "https://stellar.expert/explorer/testnet/tx/89a46415712fb3e77ef3be2cbddceeaed21fcc5a357e637a793379ec9d7293c6"
+    },
+    {
+      "n": 8,
+      "phase": "deploy",
+      "step": "Upload account wasm (45518 bytes)",
+      "actor": "user",
+      "expected": "✅",
+      "expectedErrors": [],
+      "actual": "✅",
+      "matches": true,
+      "txHash": "ce4157eca0fec284022a19755cd1a5903bb14e7e202d632f4d8e699e32cb8482",
+      "ledger": 6385997,
+      "time": "2026-12-22T15:34:02.000Z",
+      "status": "SUCCESS",
+      "txResult": "txSuccess",
+      "opResult": "invokeHostFunctionSuccess",
+      "errorCode": null,
+      "errorName": null,
+      "errorContract": null,
+      "onchainErrors": [],
+      "hostErrors": [],
+      "simulationCodes": [],
+      "feeChargedStroops": "112851",
+      "link": "https://stellar.expert/explorer/testnet/tx/ce4157eca0fec284022a19755cd1a5903bb14e7e202d632f4d8e699e32cb8482"
+    },
+    {
+      "n": 9,
+      "phase": "deploy",
+      "step": "Deploy ML-DSA verifier",
+      "actor": "user",
+      "expected": "✅",
+      "expectedErrors": [],
+      "actual": "✅",
+      "matches": true,
+      "txHash": "14b36cf677bec03e34b5a23f0f81fb294e5b44da15bee4050eb7817ff21d01d5",
+      "ledger": 6385998,
+      "time": "2026-12-22T15:34:07.000Z",
+      "status": "SUCCESS",
+      "txResult": "txSuccess",
+      "opResult": "invokeHostFunctionSuccess",
+      "errorCode": null,
+      "errorName": null,
+      "errorContract": null,
+      "onchainErrors": [],
+      "hostErrors": [],
+      "simulationCodes": [],
+      "feeChargedStroops": "29861025",
+      "link": "https://stellar.expert/explorer/testnet/tx/14b36cf677bec03e34b5a23f0f81fb294e5b44da15bee4050eb7817ff21d01d5",
+      "note": "CCAJA62UD72HFUNTDYNR4IATITJFEGMLIQ6XRUTVOYEYXRCFJD24D7L7"
+    },
+    {
+      "n": 10,
+      "phase": "deploy",
+      "step": "Deploy Ed25519 verifier",
+      "actor": "user",
+      "expected": "✅",
+      "expectedErrors": [],
+      "actual": "✅",
+      "matches": true,
+      "txHash": "f65ca1cd9140710603b12a746e63fab8ee4e79dc510a44c5295f63b20ec0b073",
+      "ledger": 6385999,
+      "time": "2026-12-22T15:34:12.000Z",
+      "status": "SUCCESS",
+      "txResult": "txSuccess",
+      "opResult": "invokeHostFunctionSuccess",
+      "errorCode": null,
+      "errorName": null,
+      "errorContract": null,
+      "onchainErrors": [],
+      "hostErrors": [],
+      "simulationCodes": [],
+      "feeChargedStroops": "29860997",
+      "link": "https://stellar.expert/explorer/testnet/tx/f65ca1cd9140710603b12a746e63fab8ee4e79dc510a44c5295f63b20ec0b073",
+      "note": "CA2QNRP6MO3DZNZUJ6CZH5ATFWSECFWX5J3H6QQDBQLVJJBSRZZMZBWN"
+    },
+    {
+      "n": 11,
+      "phase": "deploy",
+      "step": "Deploy spending limit policy",
+      "actor": "user",
+      "expected": "✅",
+      "expectedErrors": [],
+      "actual": "✅",
+      "matches": true,
+      "txHash": "f6ad36e34597835789b489deee0021af6b4a84b146afe3a9e96e47bbe6246ab6",
+      "ledger": 6386000,
+      "time": "2026-12-22T15:34:17.000Z",
+      "status": "SUCCESS",
+      "txResult": "txSuccess",
+      "opResult": "invokeHostFunctionSuccess",
+      "errorCode": null,
+      "errorName": null,
+      "errorContract": null,
+      "onchainErrors": [],
+      "hostErrors": [],
+      "simulationCodes": [],
+      "feeChargedStroops": "29861077",
+      "link": "https://stellar.expert/explorer/testnet/tx/f6ad36e34597835789b489deee0021af6b4a84b146afe3a9e96e47bbe6246ab6",
+      "note": "CBXBH7SJVB7AVGAO6OG4PGEQVXXEJBS3424LGC7JN2LFQVNS6WOFCTIK"
+    },
+    {
+      "n": 12,
+      "phase": "deploy",
+      "step": "Deploy allowlist policy",
+      "actor": "user",
+      "expected": "✅",
+      "expectedErrors": [],
+      "actual": "✅",
+      "matches": true,
+      "txHash": "1371737a670dac4bafab8e4f71d1c196b47cba7b112f1057a153d4277dc99da2",
+      "ledger": 6386001,
+      "time": "2026-12-22T15:34:22.000Z",
+      "status": "SUCCESS",
+      "txResult": "txSuccess",
+      "opResult": "invokeHostFunctionSuccess",
+      "errorCode": null,
+      "errorName": null,
+      "errorContract": null,
+      "onchainErrors": [],
+      "hostErrors": [],
+      "simulationCodes": [],
+      "feeChargedStroops": "29861068",
+      "link": "https://stellar.expert/explorer/testnet/tx/1371737a670dac4bafab8e4f71d1c196b47cba7b112f1057a153d4277dc99da2",
+      "note": "CDAGCM43CGSOIQAP3CIK7UKMZWLNF7UWDILD4NGAXDMTJ272ELZRUQNC"
+    },
+    {
+      "n": 13,
+      "phase": "deploy",
+      "step": "Deploy Halyard account (owner: ML-DSA-65)",
+      "actor": "user",
+      "expected": "✅",
+      "expectedErrors": [],
+      "actual": "✅",
+      "matches": true,
+      "txHash": "c6d72646e0c47401fffce8464a4a963e5d4770510896391c537aaa87a4d729b4",
+      "ledger": 6386002,
+      "time": "2026-12-22T15:34:27.000Z",
+      "status": "SUCCESS",
+      "txResult": "txSuccess",
+      "opResult": "invokeHostFunctionSuccess",
+      "errorCode": null,
+      "errorName": null,
+      "errorContract": null,
+      "onchainErrors": [],
+      "hostErrors": [],
+      "simulationCodes": [],
+      "feeChargedStroops": "257238693",
+      "link": "https://stellar.expert/explorer/testnet/tx/c6d72646e0c47401fffce8464a4a963e5d4770510896391c537aaa87a4d729b4",
+      "note": "CD4BLC7PYV55L4BMFPNRK4BFLK6C23IQJDO6GV3C2UQ7IKXC7HFNTXXK"
+    },
+    {
+      "n": 14,
+      "phase": "deploy",
+      "step": "Deploy recipient B (a second Halyard account, contract recipient)",
+      "actor": "user",
+      "expected": "✅",
+      "expectedErrors": [],
+      "actual": "✅",
+      "matches": true,
+      "txHash": "bab3ce7d505a2b82ae7bf5e0f580ee462036be3af70d2e4fe887a844c95aef60",
+      "ledger": 6386003,
+      "time": "2026-12-22T15:34:32.000Z",
+      "status": "SUCCESS",
+      "txResult": "txSuccess",
+      "opResult": "invokeHostFunctionSuccess",
+      "errorCode": null,
+      "errorName": null,
+      "errorContract": null,
+      "onchainErrors": [],
+      "hostErrors": [],
+      "simulationCodes": [],
+      "feeChargedStroops": "257238693",
+      "link": "https://stellar.expert/explorer/testnet/tx/bab3ce7d505a2b82ae7bf5e0f580ee462036be3af70d2e4fe887a844c95aef60",
+      "note": "CAANJ2DTUPCK4VUAYRZARLNVIZ44ZIDLMTQPQLYYQG5KM7G5O6JA7O2F"
+    },
+    {
+      "n": 15,
+      "phase": "migrate",
+      "step": "Migration: user's G account → Halyard account, 1,000 XLM",
+      "actor": "user (Ed25519 G account)",
+      "expected": "✅",
+      "expectedErrors": [],
+      "actual": "✅",
+      "matches": true,
+      "txHash": "75300116dae354505d1d20b5024d0e8c83cce4c6c5d863e29acc51b5627ed7d1",
+      "ledger": 6386004,
+      "time": "2026-12-22T15:34:37.000Z",
+      "status": "SUCCESS",
+      "txResult": "txSuccess",
+      "opResult": "invokeHostFunctionSuccess",
+      "errorCode": null,
+      "errorName": null,
+      "errorContract": null,
+      "onchainErrors": [],
+      "hostErrors": [],
+      "simulationCodes": [],
+      "feeChargedStroops": "275604547",
+      "link": "https://stellar.expert/explorer/testnet/tx/75300116dae354505d1d20b5024d0e8c83cce4c6c5d863e29acc51b5627ed7d1"
+    },
+    {
+      "n": 16,
+      "phase": "grant",
+      "step": "Owner adds the agent rule (50 XLM / 120 ledgers, recipients A and B), ML-DSA-65 signature",
+      "actor": "owner (ML-DSA-65)",
+      "expected": "✅",
+      "expectedErrors": [],
+      "actual": "✅",
+      "matches": true,
+      "txHash": "0016cc93eac3e3ec5161d97f22188c801de4893059dbc5c9381403454c9d0a5d",
+      "ledger": 6386005,
+      "time": "2026-12-22T15:34:42.000Z",
+      "status": "SUCCESS",
+      "txResult": "txSuccess",
+      "opResult": "invokeHostFunctionSuccess",
+      "errorCode": null,
+      "errorName": null,
+      "errorContract": null,
+      "onchainErrors": [],
+      "hostErrors": [],
+      "simulationCodes": [],
+      "feeChargedStroops": "1402712819",
+      "link": "https://stellar.expert/explorer/testnet/tx/0016cc93eac3e3ec5161d97f22188c801de4893059dbc5c9381403454c9d0a5d",
+      "note": "rule id 1"
+    },
+    {
+      "n": 17,
+      "phase": "agent",
+      "step": "Agent pays A 20 XLM",
+      "actor": "agent (Ed25519)",
+      "expected": "✅",
+      "expectedErrors": [],
+      "actual": "✅",
+      "matches": true,
+      "txHash": "817c3a289e268a5b5bd2ce483cf24d3c8a02262b00de31945b458bddb7f8b2d0",
+      "ledger": 6386007,
+      "time": "2026-12-22T15:34:52.000Z",
+      "status": "SUCCESS",
+      "txResult": "txSuccess",
+      "opResult": "invokeHostFunctionSuccess",
+      "errorCode": null,
+      "errorName": null,
+      "errorContract": null,
+      "onchainErrors": [],
+      "hostErrors": [],
+      "simulationCodes": [],
+      "feeChargedStroops": "1317214709",
+      "link": "https://stellar.expert/explorer/testnet/tx/817c3a289e268a5b5bd2ce483cf24d3c8a02262b00de31945b458bddb7f8b2d0",
+      "note": "remaining budget before: 50 XLM"
+    },
+    {
+      "n": 18,
+      "phase": "agent",
+      "step": "Agent pays B 25 XLM",
+      "actor": "agent (Ed25519)",
+      "expected": "✅",
+      "expectedErrors": [],
+      "actual": "✅",
+      "matches": true,
+      "txHash": "be2edf5b0abfbd286d98ea7ace1ba734fde714d6c86342d1e2094eac1a932112",
+      "ledger": 6386008,
+      "time": "2026-12-22T15:34:57.000Z",
+      "status": "SUCCESS",
+      "txResult": "txSuccess",
+      "opResult": "invokeHostFunctionSuccess",
+      "errorCode": null,
+      "errorName": null,
+      "errorContract": null,
+      "onchainErrors": [],
+      "hostErrors": [],
+      "simulationCodes": [],
+      "feeChargedStroops": "374102569",
+      "link": "https://stellar.expert/explorer/testnet/tx/be2edf5b0abfbd286d98ea7ace1ba734fde714d6c86342d1e2094eac1a932112",
+      "note": "remaining budget before: 30 XLM"
+    },
+    {
+      "n": 19,
+      "phase": "agent",
+      "step": "Agent pays A 10 XLM more (over the 50 XLM limit)",
+      "actor": "agent (Ed25519)",
+      "expected": "❌",
+      "expectedErrors": [
+        {
+          "contract": "CBXBH7SJVB7AVGAO6OG4PGEQVXXEJBS3424LGC7JN2LFQVNS6WOFCTIK",
+          "code": 3221,
+          "name": "SpendingLimitExceeded (OZ spending limit)"
+        }
+      ],
+      "actual": "❌",
+      "matches": true,
+      "txHash": "ccd7a64937b02e3cfb4b8ee34d62bc4a843b79c56e1d9a46d9834d9e73f2445f",
+      "ledger": 6386010,
+      "time": "2026-12-22T15:35:07.000Z",
+      "status": "FAILED",
+      "txResult": "txFailed",
+      "opResult": "invokeHostFunctionTrapped",
+      "errorCode": 3221,
+      "errorName": "SpendingLimitExceeded (OZ spending limit)",
+      "errorContract": "CBXBH7SJVB7AVGAO6OG4PGEQVXXEJBS3424LGC7JN2LFQVNS6WOFCTIK",
+      "onchainErrors": [
+        {
+          "contract": "CBXBH7SJVB7AVGAO6OG4PGEQVXXEJBS3424LGC7JN2LFQVNS6WOFCTIK",
+          "code": 3221
+        },
+        {
+          "contract": "CD4BLC7PYV55L4BMFPNRK4BFLK6C23IQJDO6GV3C2UQ7IKXC7HFNTXXK",
+          "code": 3221
+        },
+        {
+          "contract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "code": 3221
+        }
+      ],
+      "hostErrors": [
+        "sceAuth/scecInvalidAction"
+      ],
+      "simulationCodes": [
+        3221
+      ],
+      "feeChargedStroops": "16007",
+      "link": "https://stellar.expert/explorer/testnet/tx/ccd7a64937b02e3cfb4b8ee34d62bc4a843b79c56e1d9a46d9834d9e73f2445f",
+      "note": "remaining budget before: 5 XLM"
+    },
+    {
+      "n": 20,
+      "phase": "agent",
+      "step": "Agent pays C 5 XLM (not on the allowlist)",
+      "actor": "agent (Ed25519)",
+      "expected": "❌",
+      "expectedErrors": [
+        {
+          "contract": "CDAGCM43CGSOIQAP3CIK7UKMZWLNF7UWDILD4NGAXDMTJ272ELZRUQNC",
+          "code": 15,
+          "name": "RecipientNotAllowed (Halyard allowlist)"
+        }
+      ],
+      "actual": "❌",
+      "matches": true,
+      "txHash": "680741ec2bd451e3f5ec4bfeec8a62826a07c8d29e03b0b7e957103434ffedd4",
+      "ledger": 6386011,
+      "time": "2026-12-22T15:35:12.000Z",
+      "status": "FAILED",
+      "txResult": "txFailed",
+      "opResult": "invokeHostFunctionTrapped",
+      "errorCode": 15,
+      "errorName": "RecipientNotAllowed (Halyard allowlist)",
+      "errorContract": "CDAGCM43CGSOIQAP3CIK7UKMZWLNF7UWDILD4NGAXDMTJ272ELZRUQNC",
+      "onchainErrors": [
+        {
+          "contract": "CDAGCM43CGSOIQAP3CIK7UKMZWLNF7UWDILD4NGAXDMTJ272ELZRUQNC",
+          "code": 15
+        },
+        {
+          "contract": "CD4BLC7PYV55L4BMFPNRK4BFLK6C23IQJDO6GV3C2UQ7IKXC7HFNTXXK",
+          "code": 15
+        },
+        {
+          "contract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "code": 15
+        }
+      ],
+      "hostErrors": [
+        "sceAuth/scecInvalidAction"
+      ],
+      "simulationCodes": [
+        15
+      ],
+      "feeChargedStroops": "18126",
+      "link": "https://stellar.expert/explorer/testnet/tx/680741ec2bd451e3f5ec4bfeec8a62826a07c8d29e03b0b7e957103434ffedd4",
+      "note": "remaining budget before: 5 XLM"
+    },
+    {
+      "n": 21,
+      "phase": "agent",
+      "step": "Agent pays A's muxed M address 1 XLM",
+      "actor": "agent (Ed25519)",
+      "expected": "❌",
+      "expectedErrors": [
+        {
+          "contract": "CDAGCM43CGSOIQAP3CIK7UKMZWLNF7UWDILD4NGAXDMTJ272ELZRUQNC",
+          "code": 13,
+          "name": "MuxedOrInvalidRecipient (Halyard allowlist)"
+        }
+      ],
+      "actual": "❌",
+      "matches": true,
+      "txHash": "4f0bd10ab1af160bdd343f3f5adae624f1490df9d63656621f020d135d71f009",
+      "ledger": 6386012,
+      "time": "2026-12-22T15:35:17.000Z",
+      "status": "FAILED",
+      "txResult": "txFailed",
+      "opResult": "invokeHostFunctionTrapped",
+      "errorCode": 13,
+      "errorName": "MuxedOrInvalidRecipient (Halyard allowlist)",
+      "errorContract": "CDAGCM43CGSOIQAP3CIK7UKMZWLNF7UWDILD4NGAXDMTJ272ELZRUQNC",
+      "onchainErrors": [
+        {
+          "contract": "CDAGCM43CGSOIQAP3CIK7UKMZWLNF7UWDILD4NGAXDMTJ272ELZRUQNC",
+          "code": 13
+        },
+        {
+          "contract": "CD4BLC7PYV55L4BMFPNRK4BFLK6C23IQJDO6GV3C2UQ7IKXC7HFNTXXK",
+          "code": 13
+        },
+        {
+          "contract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "code": 13
+        }
+      ],
+      "hostErrors": [
+        "sceAuth/scecInvalidAction"
+      ],
+      "simulationCodes": [
+        13
+      ],
+      "feeChargedStroops": "16029",
+      "link": "https://stellar.expert/explorer/testnet/tx/4f0bd10ab1af160bdd343f3f5adae624f1490df9d63656621f020d135d71f009",
+      "note": "remaining budget before: 5 XLM"
+    },
+    {
+      "n": 22,
+      "phase": "agent",
+      "step": "Agent pays B's muxed W address 1 XLM (CAP-84, Protocol 30)",
+      "actor": "agent (Ed25519)",
+      "expected": "❌",
+      "expectedErrors": [
+        {
+          "contract": "CDAGCM43CGSOIQAP3CIK7UKMZWLNF7UWDILD4NGAXDMTJ272ELZRUQNC",
+          "code": 13,
+          "name": "MuxedOrInvalidRecipient (Halyard allowlist)"
+        }
+      ],
+      "actual": "❌",
+      "matches": true,
+      "txHash": "147bf7be3289810a336b15749f34c8e67ff14d55c54a136dfb2201ba39525f6f",
+      "ledger": 6386013,
+      "time": "2026-12-22T15:35:22.000Z",
+      "status": "FAILED",
+      "txResult": "txFailed",
+      "opResult": "invokeHostFunctionTrapped",
+      "errorCode": 13,
+      "errorName": "MuxedOrInvalidRecipient (Halyard allowlist)",
+      "errorContract": "CDAGCM43CGSOIQAP3CIK7UKMZWLNF7UWDILD4NGAXDMTJ272ELZRUQNC",
+      "onchainErrors": [
+        {
+          "contract": "CDAGCM43CGSOIQAP3CIK7UKMZWLNF7UWDILD4NGAXDMTJ272ELZRUQNC",
+          "code": 13
+        },
+        {
+          "contract": "CD4BLC7PYV55L4BMFPNRK4BFLK6C23IQJDO6GV3C2UQ7IKXC7HFNTXXK",
+          "code": 13
+        },
+        {
+          "contract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "code": 13
+        }
+      ],
+      "hostErrors": [
+        "sceAuth/scecInvalidAction"
+      ],
+      "simulationCodes": [
+        13
+      ],
+      "feeChargedStroops": "17560",
+      "link": "https://stellar.expert/explorer/testnet/tx/147bf7be3289810a336b15749f34c8e67ff14d55c54a136dfb2201ba39525f6f",
+      "note": "remaining budget before: 5 XLM"
+    },
+    {
+      "n": 23,
+      "phase": "stolen key",
+      "step": "Stolen key: whole balance (955 XLM) to A",
+      "actor": "attacker (stolen agent key)",
+      "expected": "❌",
+      "expectedErrors": [
+        {
+          "contract": "CBXBH7SJVB7AVGAO6OG4PGEQVXXEJBS3424LGC7JN2LFQVNS6WOFCTIK",
+          "code": 3221,
+          "name": "SpendingLimitExceeded (OZ spending limit)"
+        }
+      ],
+      "actual": "❌",
+      "matches": true,
+      "txHash": "308661d782b1853cbe1d52d49cd8acd443d2e9e73cf77612abb708e4ba877f79",
+      "ledger": 6386015,
+      "time": "2026-12-22T15:35:32.000Z",
+      "status": "FAILED",
+      "txResult": "txFailed",
+      "opResult": "invokeHostFunctionTrapped",
+      "errorCode": 3221,
+      "errorName": "SpendingLimitExceeded (OZ spending limit)",
+      "errorContract": "CBXBH7SJVB7AVGAO6OG4PGEQVXXEJBS3424LGC7JN2LFQVNS6WOFCTIK",
+      "onchainErrors": [
+        {
+          "contract": "CBXBH7SJVB7AVGAO6OG4PGEQVXXEJBS3424LGC7JN2LFQVNS6WOFCTIK",
+          "code": 3221
+        },
+        {
+          "contract": "CD4BLC7PYV55L4BMFPNRK4BFLK6C23IQJDO6GV3C2UQ7IKXC7HFNTXXK",
+          "code": 3221
+        },
+        {
+          "contract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "code": 3221
+        }
+      ],
+      "hostErrors": [
+        "sceAuth/scecInvalidAction"
+      ],
+      "simulationCodes": [
+        3221
+      ],
+      "feeChargedStroops": "16007",
+      "link": "https://stellar.expert/explorer/testnet/tx/308661d782b1853cbe1d52d49cd8acd443d2e9e73cf77612abb708e4ba877f79",
+      "note": "remaining budget before: 5 XLM"
+    },
+    {
+      "n": 24,
+      "phase": "stolen key",
+      "step": "Stolen key: whole balance (955 XLM) to the attacker",
+      "actor": "attacker (stolen agent key)",
+      "expected": "❌",
+      "expectedErrors": [
+        {
+          "contract": "CBXBH7SJVB7AVGAO6OG4PGEQVXXEJBS3424LGC7JN2LFQVNS6WOFCTIK",
+          "code": 3221,
+          "name": "SpendingLimitExceeded (OZ spending limit)"
+        },
+        {
+          "contract": "CDAGCM43CGSOIQAP3CIK7UKMZWLNF7UWDILD4NGAXDMTJ272ELZRUQNC",
+          "code": 15,
+          "name": "RecipientNotAllowed (Halyard allowlist)"
+        }
+      ],
+      "actual": "❌",
+      "matches": true,
+      "txHash": "8b3051d1cadb749f804b7bc1f663ca2852acd538e87c95cac5ccbbc66988362e",
+      "ledger": 6386016,
+      "time": "2026-12-22T15:35:37.000Z",
+      "status": "FAILED",
+      "txResult": "txFailed",
+      "opResult": "invokeHostFunctionTrapped",
+      "errorCode": 3221,
+      "errorName": "SpendingLimitExceeded (OZ spending limit)",
+      "errorContract": "CBXBH7SJVB7AVGAO6OG4PGEQVXXEJBS3424LGC7JN2LFQVNS6WOFCTIK",
+      "onchainErrors": [
+        {
+          "contract": "CBXBH7SJVB7AVGAO6OG4PGEQVXXEJBS3424LGC7JN2LFQVNS6WOFCTIK",
+          "code": 3221
+        },
+        {
+          "contract": "CD4BLC7PYV55L4BMFPNRK4BFLK6C23IQJDO6GV3C2UQ7IKXC7HFNTXXK",
+          "code": 3221
+        },
+        {
+          "contract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "code": 3221
+        }
+      ],
+      "hostErrors": [
+        "sceAuth/scecInvalidAction"
+      ],
+      "simulationCodes": [
+        3221
+      ],
+      "feeChargedStroops": "18126",
+      "link": "https://stellar.expert/explorer/testnet/tx/8b3051d1cadb749f804b7bc1f663ca2852acd538e87c95cac5ccbbc66988362e",
+      "note": "remaining budget before: 5 XLM"
+    },
+    {
+      "n": 25,
+      "phase": "revoke",
+      "step": "Owner removes the agent rule, ML-DSA-65 signature",
+      "actor": "owner (ML-DSA-65)",
+      "expected": "✅",
+      "expectedErrors": [],
+      "actual": "✅",
+      "matches": true,
+      "txHash": "b6318096620a028d07caff5bc4b60456eb33aae9c9dfb9b2850c0e9c4ca8cfe5",
+      "ledger": 6386017,
+      "time": "2026-12-22T15:35:42.000Z",
+      "status": "SUCCESS",
+      "txResult": "txSuccess",
+      "opResult": "invokeHostFunctionSuccess",
+      "errorCode": null,
+      "errorName": null,
+      "errorContract": null,
+      "onchainErrors": [],
+      "hostErrors": [],
+      "simulationCodes": [],
+      "feeChargedStroops": "97554",
+      "link": "https://stellar.expert/explorer/testnet/tx/b6318096620a028d07caff5bc4b60456eb33aae9c9dfb9b2850c0e9c4ca8cfe5"
+    },
+    {
+      "n": 26,
+      "phase": "revoke",
+      "step": "Agent pays A 1 XLM after revocation",
+      "actor": "agent (Ed25519)",
+      "expected": "❌",
+      "expectedErrors": [
+        {
+          "contract": "CD4BLC7PYV55L4BMFPNRK4BFLK6C23IQJDO6GV3C2UQ7IKXC7HFNTXXK",
+          "code": 3000,
+          "name": "ContextRuleNotFound (OZ account)"
+        }
+      ],
+      "actual": "❌",
+      "matches": true,
+      "txHash": "720cfc9b3935626b50341c809fa7b4e3ee4747eb575e29690cf8358ebc809078",
+      "ledger": 6386018,
+      "time": "2026-12-22T15:35:47.000Z",
+      "status": "FAILED",
+      "txResult": "txFailed",
+      "opResult": "invokeHostFunctionTrapped",
+      "errorCode": 3000,
+      "errorName": "ContextRuleNotFound (OZ account)",
+      "errorContract": "CD4BLC7PYV55L4BMFPNRK4BFLK6C23IQJDO6GV3C2UQ7IKXC7HFNTXXK",
+      "onchainErrors": [
+        {
+          "contract": "CD4BLC7PYV55L4BMFPNRK4BFLK6C23IQJDO6GV3C2UQ7IKXC7HFNTXXK",
+          "code": 3000
+        },
+        {
+          "contract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "code": 3000
+        }
+      ],
+      "hostErrors": [
+        "sceAuth/scecInvalidAction"
+      ],
+      "simulationCodes": [
+        3000
+      ],
+      "feeChargedStroops": "16007",
+      "link": "https://stellar.expert/explorer/testnet/tx/720cfc9b3935626b50341c809fa7b4e3ee4747eb575e29690cf8358ebc809078",
+      "note": "no agent rule"
+    }
+  ],
+  "balancesStroops": {
+    "account": "9550000000",
+    "recipientA": "300000000",
+    "recipientB": "250000000",
+    "recipientC": "100000000",
+    "attacker": "9999965867"
+  },
+  "balanceCheck": {
+    "account": {
+      "expected": "9550000000",
+      "actual": "9550000000",
+      "ok": true
+    },
+    "recipientA": {
+      "expected": "300000000",
+      "actual": "300000000",
+      "ok": true
+    },
+    "recipientB": {
+      "expected": "250000000",
+      "actual": "250000000",
+      "ok": true
+    },
+    "recipientC": {
+      "expected": "100000000",
+      "actual": "100000000",
+      "ok": true
+    }
+  },
+  "fees": {
+    "uploads": {
+      "count": 5,
+      "totalStroops": "204838",
+      "maxStroops": "112851"
+    },
+    "deploys": {
+      "count": 6,
+      "totalStroops": "633921553",
+      "maxStroops": "257238693"
+    },
+    "migration": {
+      "count": 1,
+      "totalStroops": "275604547",
+      "maxStroops": "275604547"
+    },
+    "ownerAddRule": {
+      "count": 1,
+      "totalStroops": "1402712819",
+      "maxStroops": "1402712819"
+    },
+    "ownerRemoveRule": {
+      "count": 1,
+      "totalStroops": "97554",
+      "maxStroops": "97554"
+    },
+    "agentAccepted": {
+      "count": 2,
+      "totalStroops": "1691317278",
+      "maxStroops": "1317214709"
+    },
+    "agentRejected": {
+      "count": 7,
+      "totalStroops": "117862",
+      "maxStroops": "18126"
+    }
+  },
+  "summary": {
+    "steps": 26,
+    "matched": 26,
+    "expectedRejections": 7,
+    "allMatched": true
+  }
+}

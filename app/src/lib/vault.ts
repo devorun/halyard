@@ -29,8 +29,12 @@ import { validUntilLedger } from "./ledger.ts";
 
 export const chain = new Chain(config.network);
 
-/** XLM kept on the fee payer for fees, reserves and the demo accounts; the rest can be migrated. */
-export const PAYER_HEADROOM_XLM = 150n;
+/**
+ * XLM kept on the fee payer for fees, reserves and the demo accounts; the rest can be migrated. Generous, because
+ * testnet's rent price jumps when its state outgrows the network's target: on 2026-12-22 the first payment on a rule
+ * went from 0.4 to 148 XLM within hours (docs/SPIKE.md 13.5). Friendbot gives 10,000.
+ */
+export const PAYER_HEADROOM_XLM = 4000n;
 
 export type StepStateKind = "pending" | "running" | "done" | "failed";
 
@@ -299,9 +303,10 @@ export interface DemoSetup {
   readonly c: string;
 }
 
-const AGENT_PAYER_XLM = "30";
+// They pay the fees of the agent's and the attacker's transactions, rent included: see PAYER_HEADROOM_XLM.
+const AGENT_PAYER_XLM = "2000";
 const RECIPIENT_XLM = "2";
-const ATTACKER_XLM = "20";
+const ATTACKER_XLM = "600";
 
 /** Generates the demo agent key and creates its fee payer, recipients A, B, C and an attacker account (one tx). */
 export async function prepareDemo(v: Vault, onSteps: StepsListener): Promise<DemoSetup> {

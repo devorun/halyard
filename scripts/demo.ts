@@ -59,7 +59,7 @@ const MIGRATE = xlm(1000);
 const LIMIT = xlm(50);
 const PERIOD_LEDGERS = 120; // ≈ 10 minutes at 5 s per ledger (docs/SPIKE.md section 8)
 const RECIPIENT_START_BALANCE = "10";
-const ATTACKER_START_BALANCE = "20";
+const ATTACKER_START_BALANCE = "1000"; // it pays the fees of its attempts, at any rent price
 
 const WASM = {
   mldsaVerifier: "contracts/mldsa-verifier/target/wasm32v1-none/release/starseal_mldsa_verifier.wasm",
