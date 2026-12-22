@@ -11,7 +11,7 @@ could not open it. Projects change, so the table gives the date we read each one
 | [stellar-quantum-vault](https://github.com/brdchy/stellar-quantum-vault) | commit [`da2c56d`](https://github.com/brdchy/stellar-quantum-vault/tree/da2c56d2) | 2026-12-22 |
 | [Lifeboat](https://github.com/dotandev/lifeboat) | commit [`0a4ca53`](https://github.com/dotandev/lifeboat/tree/0a4ca535) | 2026-12-22 |
 | [Leash](https://github.com/jerrybarry/leash) | commit [`29d9519`](https://github.com/jerrybarry/leash/tree/29d95191) | 2026-12-22 |
-| [Agent Card](https://github.com/402md/agentcard) | README and source | 2026-12-21 |
+| [Agent Card](https://github.com/402md/agentcard) | commit [`e79fe28`](https://github.com/402md/agentcard/tree/e79fe28) | 2026-12-22 |
 
 ## At a glance
 
@@ -24,7 +24,7 @@ could not open it. Projects change, so the table gives the date we read each one
 | Cap per payment | Yes, optional | Yes | Could not verify (none found) | Yes; above it the owner is asked | Yes |
 | Built on OpenZeppelin's smart account | Yes | No, its own contract | No, its own account contract | No, its own account contract | Yes |
 | Limits checked in `__check_auth`, on ordinary token transfers | Yes | No, payments go through its own contract function | Yes | Yes | Yes |
-| Automatic stop after a violation | No | Yes, the session is revoked | Not per violation; a tripwire turns the everyday key off, for every account that watches it, when its key type is proven broken | No; the owner can freeze it | Could not verify |
+| Automatic stop after a violation | No | Yes, the session is revoked | Not per violation; a tripwire turns the everyday key off, for every account that watches it, when its key type is proven broken | No; the owner can freeze it | No; the owner can freeze it, per its README |
 | Recovery or change of the owner key | No recovery; the contract allows a change, our client does not offer it | Yes, key rotation | Yes, guardians and inheritance | Could not verify | Could not verify |
 | x402 with a standard facilitator | No, only with our patched one | Could not verify (none found) | Could not verify (none found) | Yes, per its README; hosted ones not tested yet | Yes, per its README |
 | Refused attempts on-chain | Yes, as failed transactions | Yes, as successful calls that return `false` | Yes, as failed transactions | Normally not sent, per its README | Could not verify |
@@ -112,6 +112,9 @@ confirm it in its README or source.
 | Payment path at run time | Agent → testnet RPC (no Halyard server exists) | Agent → OpenZeppelin facilitator → Stellar; the Agent Card API and database are not in this path (README, and the signer makes no network calls) |
 | On-chain proof in the repository | Yes: every tx hash in [docs/proof/](proof/), re-checked by `npm run proof:verify` | ? (no transaction hashes found in the README or the repository) |
 
+Its strong side, per its README: the owner can freeze and unfreeze the card, rotate the agent key and change both limits in
+place. Halyard has no freeze, and its client replaces the whole rule instead.
+
 What Halyard does differently from Agent Card:
 
 - **ML-DSA-65 owner.** The key that can change rules and move everything is post-quantum (FIPS 204), verified on-chain
@@ -120,8 +123,8 @@ What Halyard does differently from Agent Card:
   policy in `__check_auth`, not by the agent's code.
 - **No backend and no database.** Nothing of ours runs at run time; the site is static and the vault's state is read
   from the chain.
-- **Evidence on-chain.** Every ✅ and ❌ of the demo and the panel runs, and every payment of the showcase vault, is a
-  testnet transaction listed in [docs/proof/](proof/). In the x402 demo the settled payment is on-chain; the two
+- **Evidence on-chain.** Every ✅ and ❌ of the demo and the panel runs, and the showcase vault's setup, is a
+  testnet transaction listed in [docs/proof/](proof/); the /proof page reads that vault's later payments live from Horizon. In the x402 demo the settled payment is on-chain; the two
   refused payments stopped at the facilitator and never reached the chain. The two FAILED transactions in that record
   are the same transfers sent directly, outside x402.
 - **x402 compatibility finding.** The published `@x402/stellar` verifier refuses a payment if any contract event other than
