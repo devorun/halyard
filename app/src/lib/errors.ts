@@ -77,6 +77,21 @@ export function describeRejection(codes: readonly number[], ctx?: PaymentContext
 /** The network did not take the transaction because of its fee or load. */
 export const NETWORK_BUSY = "The test network is busy and did not take the transaction at this fee. Try again in a minute.";
 
+/** The payment was sent, but its result is not known yet: neither paid nor refused. */
+export const NO_ANSWER: CodeInfo = {
+  code: 0,
+  title: "No answer yet",
+  detail: "The payment was sent, but the network did not confirm it in time. It can still go through for a few minutes: open the transaction before you pay again.",
+};
+
+/** The network did not take the payment (`txResult`), so there is no decision of the vault. */
+export function notSent(txResult: string): CodeInfo {
+  const why = humanError(txResult);
+  return { code: 0, title: "Not sent", detail: `${why === txResult ? `The network did not accept the transaction (${txResult}).` : why} It never reached the vault, and no money moved.` };
+}
+
+export const RPC_UNREACHABLE = "The Stellar testnet RPC cannot be reached. Check your connection; the testnet may also be down or being reset.";
+
 /** Turns any thrown error into a sentence a user can act on. */
 export function humanError(e: unknown): string {
   if (e instanceof BackupError) return e.message;
@@ -86,7 +101,7 @@ export function humanError(e: unknown): string {
     return `Friendbot (the testnet faucet) did not fund the account. Try again in a minute. (${trim(msg)})`;
   }
   if (/failed to fetch|networkerror|network error|load failed|ECONNREFUSED|ENOTFOUND|timeout|fetch failed/i.test(msg)) {
-    return "The Stellar testnet RPC cannot be reached. Check your connection; the testnet may also be down or being reset.";
+    return RPC_UNREACHABLE;
   }
   if (/txInsufficientFee|TRY_AGAIN_LATER/.test(msg)) return NETWORK_BUSY;
   if (/\bNOT_FOUND\b/.test(msg)) return "The test network did not confirm this step in time. It may be busy; try again in a minute.";

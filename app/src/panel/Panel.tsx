@@ -133,8 +133,8 @@ export default function Panel() {
       )}
 
       <Banner kind={vault && !backedUp ? "warn" : "info"}>
-        Keys live only in this tab's memory: nothing is stored or sent anywhere. <strong>Reloading or closing the page forgets them.</strong>{" "}
-        {vault ? (backedUp ? "You have a backup; restore it after a reload to continue." : "Download an encrypted backup below to come back later.") : "Restore an encrypted backup to continue with an existing vault."}
+        Keys live only in this tab's memory: nothing is stored or sent anywhere. <strong>Reloading, closing or leaving this page forgets them.</strong>{" "}
+        {vault ? (backedUp ? "You have a backup; restore it to continue later." : "Download an encrypted backup below to come back later.") : "Restore an encrypted backup to continue with an existing vault."}
       </Banner>
 
       {!vault && <StartCard onVault={onVault} onRestored={onRestored} log={log} disabled={unreachable} />}

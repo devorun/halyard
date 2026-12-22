@@ -25,7 +25,7 @@ import {
 } from "../../../packages/client/src/index.ts";
 import type { VaultSecrets } from "./backup.ts";
 import { config } from "./config.ts";
-import { describeRejection, type CodeInfo } from "./errors.ts";
+import { describeRejection, NO_ANSWER, notSent, type CodeInfo } from "./errors.ts";
 import { validUntilLedger } from "./ledger.ts";
 
 export const chain = new Chain(config.network);
@@ -251,9 +251,10 @@ export async function restoreVault(s: VaultSecrets): Promise<Vault> {
       c: s.demo.c,
     };
     const id = s.agentRuleId;
-    const rule = rules.find((r) => r.id === id);
-    if (typeof id === "number" && rule) {
-      await attachAgents(v, id, () => {});
+    // A backup from before the rule was added does not name it: look for the agent's key as well.
+    const rule = rules.find((r) => r.id !== 0 && r.id === id) ?? ruleOfAgent(v, rules);
+    if (rule) {
+      await attachAgents(v, rule.id, () => {});
       v.ruleValidUntil = rule.validUntil;
     }
   }
@@ -401,15 +402,43 @@ export async function addAgentRule(v: Vault, f: RuleForm, onSteps: StepsListener
   return ruleId;
 }
 
-/** The owner (ML-DSA-65) removes the agent rule. The agents stay, so their next payments show the rejection. */
-export async function revokeAgent(v: Vault): Promise<TxOutcome> {
-  if (v.ruleId === null) throw new Error("no active agent rule");
-  const o = await v.client.removeRule(ownerSignerOf(v), v.payer, v.ruleId);
-  if (o.status !== "SUCCESS") throw new Error(`revoking failed: ${o.status} ${o.txResult}`);
+/** The rule on the account that accepts this vault's demo agent key, or null. */
+function ruleOfAgent(v: Vault, rules: readonly RuleInfo[]): RuleInfo | null {
+  if (!v.demo) return null;
+  const key = toHex(new Uint8Array(v.demo.agentKey.rawPublicKey()));
+  return rules.find((r) => r.id !== 0 && r.signers.some((s) => s.includes(key))) ?? null;
+}
+
+/**
+ * Uses a rule of the demo agent that is on the chain already and returns its id, or null if there is none. The answer to
+ * an earlier "add rule" may have got lost: a second rule would give the agent a second budget.
+ */
+export async function adoptAgentRule(v: Vault, log: (m: string) => void): Promise<number | null> {
+  const rule = ruleOfAgent(v, await v.client.rules());
+  if (!rule) return null;
+  await attachAgents(v, rule.id, log);
+  v.ruleValidUntil = rule.validUntil;
+  return rule.id;
+}
+
+/**
+ * The owner (ML-DSA-65) removes every rule on the account except its own (rule 0), also one this tab does not know of.
+ * The agents stay, so their next payments show the rejection.
+ */
+export async function revokeAgent(v: Vault): Promise<{ readonly ruleId: number; readonly outcome: TxOutcome }[]> {
+  const agentRules = async () => (await v.client.rules()).filter((r) => r.id !== 0).map((r) => r.id);
+  const removed: { ruleId: number; outcome: TxOutcome }[] = [];
+  for (const ruleId of await agentRules()) {
+    const outcome = await v.client.removeRule(ownerSignerOf(v), v.payer, ruleId);
+    if (outcome.status !== "SUCCESS") throw new Error(`revoking rule ${ruleId} failed: ${outcome.status} ${outcome.txResult}`);
+    removed.push({ ruleId, outcome });
+  }
+  const left = await agentRules();
+  if (left.length) throw new Error(`the vault still has agent rules: ${left.join(", ")}. Revoke again.`);
   v.ruleId = null;
   v.ruleValidUntil = null;
   v.ruleMaxPayment = null;
-  return o;
+  return removed;
 }
 
 function ownerSignerOf(v: Vault) {
@@ -425,7 +454,7 @@ export interface PayAttempt {
   readonly ok: boolean;
   readonly hash: string | null;
   readonly status: string;
-  /** For ❌: on-chain contract error codes and their meaning. */
+  /** For ❌: on-chain contract error codes and their meaning. For NOT_FOUND `reason` says that there is no answer yet. */
   readonly codes: number[];
   readonly reason: CodeInfo | null;
   /** For ❌: the contract that raised the first code. Error numbers overlap between contracts. */
@@ -477,7 +506,7 @@ export async function agentPay(v: Vault, who: "agent" | "attacker", label: strin
     hash: o.hash || null,
     status: o.status,
     codes,
-    reason: ok ? null : describeRejection(codes, ctx, source ?? undefined),
+    reason: ok ? null : o.status === "NOT_FOUND" ? NO_ANSWER : o.status === "REJECTED_BY_RPC" ? notSent(o.txResult) : describeRejection(codes, ctx, source ?? undefined),
     source,
     trapped: o.opResult === "invokeHostFunctionTrapped",
     txResult: o.txResult,

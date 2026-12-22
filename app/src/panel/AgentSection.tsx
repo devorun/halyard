@@ -3,12 +3,12 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { Bot, Ban, Gauge, Play, ShieldX, Skull } from "lucide-react";
 import { formatXlm, ruleExpired, xlm } from "../../../packages/client/src/index.ts";
 import { isTransferRecipient, MAX_RECIPIENTS, parseRecipients } from "../lib/address.ts";
-import { humanError } from "../lib/errors.ts";
+import { humanError, RPC_UNREACHABLE } from "../lib/errors.ts";
 import { formatDuration, formatDurationLong, ledgersToSeconds, minutesToLedgers, parseExpiryHours, SECONDS_PER_LEDGER } from "../lib/ledger.ts";
 import { PROGRESS_TARGET } from "../lib/progress.ts";
 import { config } from "../lib/config.ts";
 import { maxPerPaymentWarning, parseMaxPerPayment } from "../lib/rule-form.ts";
-import { addAgentRule, agentPay, prepareDemo, revokeAgent, vaultStatus, type PayAttempt, type Step, type Vault, type VaultStatus } from "../lib/vault.ts";
+import { addAgentRule, adoptAgentRule, agentPay, prepareDemo, revokeAgent, vaultStatus, type PayAttempt, type Step, type Vault, type VaultStatus } from "../lib/vault.ts";
 import { AddressLink, ErrorText, StepList, TxLink } from "./ui.tsx";
 
 type Log = (text: string, tx?: string) => void;
@@ -53,7 +53,7 @@ export function AgentSection({ vault, log, onChange, onRun }: { vault: Vault; lo
       {vault.demo && (
         <div className="grid">
           <RuleCard vault={vault} ledger={status?.ledger ?? null} log={log} onChange={changed} />
-          <RevokeCard vault={vault} log={log} onChange={changed} />
+          <RevokeCard vault={vault} status={status} log={log} onChange={changed} />
         </div>
       )}
       {vault.agent && <AgentConsole vault={vault} status={status} log={log} onChange={changed} onRun={onRun} />}
@@ -129,6 +129,7 @@ function RuleCard({ vault, ledger, log, onChange }: { vault: Vault; ledger: numb
   const [steps, setSteps] = useState<Step[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const parsed = useMemo(() => parseRecipients(list), [list]);
   const ledgers = useMemo(() => {
@@ -173,7 +174,15 @@ function RuleCard({ vault, ledger, log, onChange }: { vault: Vault; ledger: numb
     if (invalid || ledgers === null || limitStroops === null || expiryLedgers === undefined || maxPerStroops === undefined) return;
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
+      const found = await adoptAgentRule(vault, (m) => log(m));
+      if (found !== null) {
+        setSteps([]);
+        setNotice(`Rule ${found} of this agent was on the vault already, probably from a try whose answer got lost. No second rule was added. Its budget is in the status card; to change it, revoke the rule first.`);
+        onChange();
+        return;
+      }
       let last: Step[] = [];
       const form = { limit: limitStroops, periodLedgers: ledgers, recipients: parsed.recipients, expiresInLedgers: expiryLedgers, maxPerPayment: maxPerStroops };
       const id = await addAgentRule(vault, form, (s) => {
@@ -260,24 +269,26 @@ function RuleCard({ vault, ledger, log, onChange }: { vault: Vault; ledger: numb
       </form>
       )}
       <StepList steps={steps} />
+      {notice && active && <p className="small" role="status">{notice}</p>}
       <ErrorText error={error} />
     </section>
   );
 }
 
-function RevokeCard({ vault, log, onChange }: { vault: Vault; log: Log; onChange: () => void }) {
+function RevokeCard({ vault, status, log, onChange }: { vault: Vault; status: VaultStatus | null; log: Log; onChange: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [tx, setTx] = useState<string | null>(null);
+  const [txs, setTxs] = useState<string[] | null>(null);
+  // Also a rule this tab does not know of, such as one whose answer got lost.
+  const none = vault.ruleId === null && !status?.rules.some((r) => r.id !== 0);
 
   async function revoke() {
     setBusy(true);
     setError(null);
     try {
-      const id = vault.ruleId;
-      const o = await revokeAgent(vault);
-      setTx(o.hash);
-      log(`Owner revoked agent rule ${id} (ML-DSA-65 signature)`, o.hash);
+      const removed = await revokeAgent(vault);
+      setTxs(removed.map((r) => r.outcome.hash));
+      for (const r of removed) log(`Owner revoked agent rule ${r.ruleId} (ML-DSA-65 signature)`, r.outcome.hash);
       onChange();
     } catch (e) {
       setError(humanError(e));
@@ -289,12 +300,12 @@ function RevokeCard({ vault, log, onChange }: { vault: Vault; log: Log; onChange
   return (
     <section className="card" id={PROGRESS_TARGET.revoke} tabIndex={-1}>
       <h2 className="row"><ShieldX size={18} aria-hidden /> Revoke the agent</h2>
-      <p className="muted small">One transaction, signed by the ML-DSA-65 owner key. The agent key keeps existing but no rule accepts it any more.</p>
-      <button className="danger" onClick={revoke} disabled={busy || vault.ruleId === null}>
+      <p className="muted small">One transaction per rule, signed by the ML-DSA-65 owner key. The agent key keeps existing but no rule accepts it any more.</p>
+      <button className="danger" onClick={revoke} disabled={busy || none}>
         <Ban size={16} aria-hidden /> {busy ? "Signing with ML-DSA-65…" : "Revoke agent"}
       </button>
-      {tx && <p className="small ok-text">Revoked · <TxLink hash={tx} /></p>}
-      {vault.ruleId === null && vault.agent && !tx && <p className="small muted">No active agent rule.</p>}
+      {txs && <p className="small ok-text">Revoked{txs.length === 0 && ": no agent rule was left"}{txs.map((h) => <span key={h}> · <TxLink hash={h} /></span>)}</p>}
+      {none && vault.agent && !txs && <p className="small muted">No active agent rule.</p>}
       <ErrorText error={error} />
     </section>
   );
@@ -359,6 +370,9 @@ function StatusCard({ vault, status, statusAt, error, onRefresh }: { vault: Vaul
   );
 }
 
+/** ❌ only for a transaction that failed on-chain; ⏳ when the vault has not answered, ⚠️ when it was never asked. */
+const markOf = (r: PayAttempt) => (r.ok ? "✅" : r.status === "FAILED" ? "❌" : r.status === "NOT_FOUND" ? "⏳" : "⚠️");
+
 function AgentConsole({ vault, status, log, onChange, onRun }: { vault: Vault; status: VaultStatus | null; log: Log; onChange: () => void; onRun?: () => void }) {
   const d = vault.demo!;
   const [busy, setBusy] = useState<string | null>(null);
@@ -375,10 +389,11 @@ function AgentConsole({ vault, status, log, onChange, onRun }: { vault: Vault; s
       const r = await agentPay(vault, who, label, dest, value);
       setResults((xs) => [r, ...xs]);
       onRun?.();
-      log(`${r.ok ? "✅" : "❌"} ${label}${r.reason ? ` (${r.reason.code}: ${r.reason.title})` : ""}`, r.hash ?? undefined);
+      log(`${markOf(r)} ${label}${r.reason ? ` (${r.reason.code}: ${r.reason.title})` : ""}`, r.hash ?? undefined);
       onChange();
     } catch (e) {
-      setError(humanError(e));
+      const text = humanError(e);
+      setError(text === RPC_UNREACHABLE ? `${text} If a payment was sent, it can still go through: look at the vault's balance before you pay again.` : text);
     } finally {
       setBusy(null);
     }
@@ -453,9 +468,9 @@ function AgentConsole({ vault, status, log, onChange, onRun }: { vault: Vault; s
       <ErrorText error={error} />
       <div className="stack">
         {results.map((r) => (
-          <div key={r.id} className={`result ${r.ok ? "ok" : "bad"}`}>
+          <div key={r.id} className={`result ${r.ok ? "ok" : r.status === "FAILED" ? "bad" : ""}`}>
             <div>
-              <span className="mark">{r.ok ? "✅" : "❌"}</span>
+              <span className="mark">{markOf(r)}</span>
               <strong>{r.label}</strong> <span className="muted small">· {formatXlm(r.amount)} XLM · {r.actor}</span>
             </div>
             <div className="small">
@@ -465,7 +480,7 @@ function AgentConsole({ vault, status, log, onChange, onRun }: { vault: Vault; s
             {r.reason && (
               <div className="small">
                 <span className="bad-text">{r.reason.code ? `${r.reason.code} · ` : ""}{r.reason.title}.</span> <span className="muted">{r.reason.detail}</span>
-                {!r.trapped && <div className="bad-text">Warning: the transaction failed outside the contract (not a policy rejection).</div>}
+                {r.status === "FAILED" && !r.trapped && <div className="bad-text">Warning: the transaction failed outside the contract (not a policy rejection).</div>}
               </div>
             )}
           </div>
