@@ -280,3 +280,67 @@ reference proof (`docs/proof/latest.json`) are untouched.
   expiry (`valid_until` ledger 6357894, shown on the status card) → ✅ A 10 XLM → ❌ C 5 XLM (15), no console
   errors. Record `docs/proof/panel-e2e-2026-12-21.json`; `proof:verify` on it: 7/7, code 15 checked via the RPC
   (both in `00ba420`).
+
+## Max-payment policy and client changes (2026-12-22)
+
+Scope: `contracts/max-payment-policy` (`fd53fd6`) and the client, panel and script changes that use it (`b4a8104`), read at
+`1c586da`. Not audited: an internal review, this time by the assistant session that continues the same work and not by an
+outside party, so it is weaker evidence than an independent review. Same method: code first, findings written down, then
+compared with the README, plus proof-of-concept tests that touch no network. New in this round: a mutation check, 13
+one-line faults put into a copy of the contract to see whether its own tests notice.
+
+| ID | Title | Severity | Finding | Status |
+|---|---|---|---|---|
+| MP-01 | `limit` and transfer amounts accept a JS number and can lose precision above 2^53 | Low | Verified (PoC) | Open (planned with the token choice in the client) |
+| MP-02 | Token errors are described as policy or account refusals (codes 10 and 13 overlap) | Low | Verified (PoC) | Open (13 needs a non-native token, so the XLM panel cannot reach it) |
+| MP-03 | `maxPayment()` returns "no cap" if the rule uses another max-payment contract than the configured one | Info | Verified (PoC) | Open (only with a changed `VITE_MAX_PAYMENT_POLICY`) |
+| MP-04 | The cap is per transfer and can be split | Info | Verified (test) | Documented (README: Security model and Limits) |
+| MP-05 | A cap equal to the budget never refuses anything either, but the panel warns only above it | Info | Verified (code) | Accepted (harmless) |
+| MP-06 | A stored cap lives 30 days after its last use | Info | Verified (code) | Accepted (as I-04: liveness only, fails closed) |
+| MP-07 | The signer-count check has no test of its own | Info | Verified (mutation) | Accepted (redundant with OpenZeppelin's own check) |
+
+No Critical, High or Medium findings. Nothing found lets an agent key move more than the cap in one transfer on a rule
+that has the policy, or change or remove the cap.
+
+### What was checked
+
+- **The checks in `enforce`.** The account's authorization, every signer of the rule, the rule's contract, the exact name
+  `transfer`, exactly three arguments, `from` = the vault, `0 < amount <= cap`. Undecodable arguments are refused. There is
+  no arithmetic, so nothing can overflow; `i128::MAX` and `i128::MIN` are tested.
+- **Who can change a cap.** `install` and `uninstall` need the account's authorization, which only the owner rule gives:
+  the agent rule matches calls to the token only. There is no setter, admin or upgrade function. The key is
+  `(account, rule id)` and OpenZeppelin never reuses rule ids.
+- **Several transfers in one transaction** each need their own authorization and run `enforce` separately. The cap holds
+  for each, the spending limit for their sum.
+- **Together with the other policies.** OpenZeppelin runs every policy of the rule, and one panic fails the whole
+  authorization, so a refusal by the cap also undoes the spend the spending limit has just recorded (tested on the
+  account). Removing the rule calls `try_uninstall`, so this policy cannot block a revoke.
+- **Error codes** 101 to 111 do not overlap with the allowlist (1 to 15), the token (1 to 13) or OpenZeppelin (3000 and up).
+- **Client.** Without `maxPerPayment` the policies argument is byte for byte the earlier one (tested). The cap is
+  validated before anything is signed, and the M-01 comparison covers the whole `add_context_rule` call, cap included.
+- **On-chain.** The policy on testnet runs wasm `2bc7b13b...`, the same hash as a clean local build (`proof:verify`
+  re-reads the deployed one).
+- **Mutation check.** 12 of 13 faults made the contract's tests fail: cap comparison, zero amount, sender, contract,
+  function, argument count, no signers, signer membership, missing `require_auth`, zero cap, second install, storage key
+  without the rule id. The one that survived is MP-07.
+
+### Findings
+
+- **MP-01** `packages/client/src/halyard.ts` (`agentPolicyMap`, `transferOp` in `tx.ts`). The types say `bigint`, but only
+  `maxPerPayment` is checked at run time. A plain JavaScript caller passing `9007199254740993` gets a limit of
+  `9007199254740992`; zero and negative limits are refused only on-chain (OpenZeppelin 3222). The panel and the scripts
+  always pass `bigint` from `xlm()`. Fix: the same check as for the cap.
+- **MP-02** `app/src/lib/errors.ts` (`describeRejection`). The codes are looked up without the contract that raised them.
+  The token's 13 (no trustline) is the allowlist's 13 (muxed recipient), and its 10 (balance too low) reads "The account
+  rejected the call". Reachable in the panel today: a payment within the budget but above the vault's balance. The wrong
+  text changes no decision. Fix: use the contract ID, which `ContractError` already carries.
+- **MP-03** `HalyardClient.maxPayment`. "Not installed" in the configured contract is read as "no cap". The chain still
+  enforces the real cap; only the display is wrong.
+- **MP-04** Test `split_payments_pass_the_cap_and_stop_at_the_limit` in `contracts/account/tests/usdc.rs`.
+- **MP-07** Removing `authenticated_signers.len() != context_rule.signers.len()` changes no test result. OpenZeppelin hands
+  a policy only signers that belong to the rule, and the membership check already requires all of them.
+
+Limits of this review: the policy's Rust tests use a mock ML-DSA verifier for the owner, as elsewhere, and the testnet
+record covers codes 111 and 15 only; the other refusals are covered by tests.
+
+PoCs: the "REVIEW MP" tests in `packages/client/test/review_poc.test.ts`. They assert the behaviour described here.

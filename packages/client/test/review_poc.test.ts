@@ -1,4 +1,4 @@
-// Tests for findings in docs/REVIEW.md (independent review, 2026-12-20). They started as
+// Tests for findings in docs/REVIEW.md (independent review, 2026-12-20; max-payment review, 2026-12-22). They started as
 // proof-of-concept tests of the reported behaviour; a fixed finding's test ("(fixed)") now
 // asserts the fixed behaviour. Offline: a fake Chain stands in for the RPC.
 // Run with `node --test packages/client/test/review_poc.test.ts`.
@@ -11,6 +11,7 @@ import {
   HalyardClient,
   NotRejectedError,
   SimulationError,
+  agentPolicyMap,
   TESTNET_PASSPHRASE,
   expectedInvocation,
   ruleExpired,
@@ -21,6 +22,7 @@ import {
   type DigestSigner,
   type HalyardContracts,
 } from "../src/index.ts";
+import { describeRejection } from "../../../app/src/lib/errors.ts";
 
 const cid = (n: number) => StrKey.encodeContract(new Uint8Array(32).fill(n));
 const contracts: HalyardContracts = {
@@ -244,4 +246,31 @@ test("REVIEW I-03 (fixed): ruleExpired follows OZ (valid_until < current ledger)
   assert.equal(ruleExpired({ validUntil: null }, 10 ** 9), false);
   assert.equal(ruleExpired({ validUntil: 100 }, 100), false);
   assert.equal(ruleExpired({ validUntil: 100 }, 101), true);
+});
+
+// ---- docs/REVIEW.md, "Max-payment policy and client changes (2026-12-22)": current behaviour, not fixed yet
+
+const RULE = { periodLedgers: 120, recipients: [legit] };
+
+test("REVIEW MP-01: a spending limit passed as a JS number is accepted and can lose precision; the cap refuses numbers", () => {
+  const big = 2 ** 53 + 2; // even, so exact as a number; the literal 2^53 + 1 below is not
+  const asNumber = (n: number) => agentPolicyMap(contracts, { ...RULE, limit: n as unknown as bigint }).toXDR("base64");
+  assert.equal(asNumber(big), agentPolicyMap(contracts, { ...RULE, limit: BigInt(big) }).toXDR("base64"));
+  assert.equal(asNumber(Number("9007199254740993")), agentPolicyMap(contracts, { ...RULE, limit: 9007199254740992n }).toXDR("base64"));
+  // Zero and negative limits reach the chain, where OZ refuses them (3222); fractions throw here.
+  assert.ok(agentPolicyMap(contracts, { ...RULE, limit: 0n }));
+  assert.throws(() => asNumber(1.5), RangeError);
+  assert.throws(() => agentPolicyMap({ ...contracts, maxPaymentPolicy: cid(7) }, { ...RULE, limit: 1n, maxPerPayment: 5 as unknown as bigint }), RangeError);
+});
+
+test("REVIEW MP-02: a token error is described as if a Halyard policy or the account had refused", () => {
+  // Stellar Asset Contract codes: 13 = no trustline, 10 = balance too low. The allowlist also uses 13.
+  assert.equal(describeRejection([13]).title, "Muxed or invalid recipient");
+  assert.equal(describeRejection([10]).detail, "The account rejected the call.");
+});
+
+test("REVIEW MP-03: maxPayment() says 'no cap' when the rule's cap sits in another max-payment contract", async () => {
+  const chain = { view: async () => { throw new SimulationError("not installed", [{ contract: cid(7), code: 101 }]); } };
+  const client = new HalyardClient(chain as unknown as Chain, { ...contracts, maxPaymentPolicy: cid(7) }, payer.publicKey());
+  assert.equal(await client.maxPayment(1), null);
 });
