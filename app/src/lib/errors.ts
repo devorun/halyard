@@ -108,6 +108,7 @@ export function humanError(e: unknown): string {
     return "Not enough XLM for this transaction and its fee (an account keeps a 1 XLM minimum reserve).";
   }
   if (/txBadSeq/i.test(msg)) return "Sequence number clash with another transaction from the same account. Try again.";
+  if (/exceeds the maximum uint32/.test(msg)) return "Testnet's storage price is so high right now that this step would cost more than a Stellar transaction may pay (about 429 test XLM). Nothing was sent. Please try again later.";
   if (/^RPC error/.test(msg)) return `The Stellar testnet RPC answered with an error. Try again in a moment. (${trim(msg)})`;
   return trim(msg);
 }

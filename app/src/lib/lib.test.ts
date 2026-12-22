@@ -150,6 +150,7 @@ describe("contract error mapping", () => {
     expect(text).toMatch(/RPC answered with an error.*Try again/);
     expect(text).toContain("internal error");
     expect(humanError({ odd: 1 })).not.toContain("[object");
+    expect(humanError(new Error("Total fee (baseFee * operations + resourceFee) exceeds the maximum uint32 value (4294967295). Got 5000000100."))).toMatch(/storage price.*Nothing was sent/);
   });
   test("network, Friendbot and balance errors read as sentences", () => {
     expect(humanError(new TypeError("Failed to fetch"))).toMatch(/RPC cannot be reached/);

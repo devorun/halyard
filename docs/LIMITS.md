@@ -6,7 +6,7 @@ The full list. The [README](../README.md#limits-what-is-mocked-or-not-done-yet) 
 
 - **Not audited.** Testnet only.
 - **Testnet fees move.** On 2026-12-22 testnet's contract state outgrew the network's target and its rent price rose about
-  300 times: a rule's first payment costs about 131 test XLM instead of 0.4, a later one about 10 instead of 0.03. The panel and
+  300 times: a rule's first payment cost 131, three hours later 192 test XLM instead of 0.4 (a transaction can pay at most about 429), a later one about 10 instead of 0.03. The panel and
   the scripts leave room for that; if the price rises much further, a step can stop for lack of test XLM. Vaults made in the panel before
   that day have too little on the agent's fee payer. Numbers: [docs/SPIKE.md](SPIKE.md), section 13.5.
 - **Web panel.** Nothing on-chain is mocked; every button sends a real testnet transaction. What is simplified:

@@ -120,7 +120,8 @@ Every point in full: [docs/LIMITS.md](docs/LIMITS.md).
 - **Refused payments are normally never sent.** The demos send them on purpose, with hand-built resources, so that the refusal is on-chain. If
   two policies refuse, the one that runs first gives the error code.
 - **Testnet moves.** It can be reset, its entries expire (extended until about 2027-03-22), and its rent price rose about 300 times on
-  2026-12-22: a rule's first payment now costs about 131 test XLM in fees. The panel and scripts allow for that, up to a point.
+  2026-12-22 and was still rising: a rule's first payment cost 131, then 192 test XLM in fees that day. The panel and scripts allow for that
+  only up to a transaction's fee limit, about 429 XLM; above it a new vault cannot be set up until the price falls.
 
 ## Documentation
 
