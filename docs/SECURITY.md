@@ -56,6 +56,14 @@ with the same context ([packages/client/src/mldsa.ts:10](../packages/client/src/
 [:26](../packages/client/src/mldsa.ts#L26)), and before an owner signature it compares its own digest with the deployed
 account's `auth_digest` view ([packages/client/src/halyard.ts:431-435](../packages/client/src/halyard.ts#L431-L435)).
 
+**ML-DSA level.** The verifier accepts ML-DSA-44, 65 and 87 and reads the level from the public key's length
+([:85-92](../contracts/mldsa-verifier/src/lib.rs#L85-L92)); Halyard's client creates and signs with 65 only
+([packages/client/src/mldsa.ts:20-27](../packages/client/src/mldsa.ts#L20-L27)). The account stores `sha256(public key)`, so for a
+stored signer both the key and its level are fixed: a weaker key has another hash and `verify` returns `false`
+([:144-146](../contracts/mldsa-verifier/src/lib.rs#L144-L146)). Nobody can downgrade the owner key from outside. Two things this does
+not cover: the owner can still add a weaker key as a new signer or rule, with a signature of the current key, and neither
+the verifier nor the account can tell from a stored hash which level it stands for.
+
 **Agent, Ed25519.** OpenZeppelin's example verifier on OZ's `verifiers::ed25519` module: `key_data` is the 32-byte public
 key and `sig_data` a 64-byte signature over the same auth digest
 ([contracts/ed25519-verifier/src/lib.rs:26-28](../contracts/ed25519-verifier/src/lib.rs#L26-L28)). The agent key is not a
