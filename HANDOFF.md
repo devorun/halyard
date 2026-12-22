@@ -308,23 +308,38 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
     test:client 8/8, test:x402 10/10, app:build, config:check, proof:verify, npm audit 0. Wasm hashes rebuilt from a clean
     copy: all five unchanged.
 
+- **P1 part 2, steps D and E: USDC and docs** (2026-12-22). No contract change; every older proof file unchanged.
+  - `032ecba` /proof max-payment tab; `3faff61` `docs/REVIEW.md` "Max-payment policy and client changes" (7 findings, none
+    above Low, MP-01 fixed in `46289ca`; MP-02 and MP-03 open, see Open issues); `749fcec` README Security model + How to run
+    (code links had moved with the client).
+  - `46289ca` client: `packages/client/src/tokens.ts` (`tokenInfo("XLM" | "USDC")`, `assertCanReceive`), optional `token` on
+    agent rules, transfers and balances (default XLM), limits and amounts must be a positive bigint. `npm run demo:usdc`
+    buys 5 USDC on the **testnet DEX** itself (`scripts/usdc-dex.ts`, at most 100 XLM, Circle's testnet issuer only, passphrase
+    checked at config, RPC and Horizon); no CAPTCHA. If there is no offer it stops with the faucet steps; `-- --wallet` uses
+    the account of `npm run usdc:wallet`. `proof:verify` checks the newest `usdc-<date>.json`, the raising contract included.
+  - `8dd6624` README USDC row "Yes", demo section and limits; SPIKE 14.4; /proof USDC tab.
+  - Run `usdc-2026-12-22T05-46-39Z`, vault `CCSPFJEB…YF34T4`, rule 1 (3 USDC / 17,280 ledgers, cap 2, A + B), 16/16:
+
+    | Step | Result | Tx |
+    |---|---|---|
+    | Buy 5 USDC for 2.32 XLM on the DEX | ✅ | `b3759916…c034ba` |
+    | A 2 USDC | ✅ | `294738f8…922e23` |
+    | A 2.0000001 USDC (over the cap) | ❌ FAILED 111 | `05a95adf…785b32` |
+    | B 1.5 USDC (1 left in the window) | ❌ FAILED 3221 | `8bb0598e…1bcc97` |
+    | C 0.5 USDC (not listed) | ❌ FAILED 15 | `470b0e03…543d84` |
+    | A 1 XLM with the same rule | ❌ FAILED 3002 | `77395e9b…63d103` |
+    | Revoke (ML-DSA-65) | ✅ | `96e3e031…084f2d` |
+    | A 0.5 USDC after the revoke | ❌ FAILED 3000 | `e27d91a8…a049cd` |
+
+  - Test wallet `GCA3JI3L…YOFC2I` (`.secrets/usdc/wallet.json`): 20 USDC from the faucet (`8ed8eb79…b41caf`) + 40 bought
+    (`d7efc698…7a52ae`, 18.57 XLM) - 5 used by a `--wallet` test run (14/14, record not kept) = 55 USDC.
+  - Checks: cargo test 5+14+12+2+7+27+25 and 11+1, clippy, typecheck, app:typecheck, vitest 64/64, test:digest 12/12,
+    test:client 15/15, test:x402 10/10, review PoCs 14/14, app:build, config:check, proof:verify (26, 8, 11, 12, 16), npm
+    audit 0. On-chain wasm hashes read again: all unchanged. Landing JS 102.37 kB gzip.
+
 ## Next steps
 
-- **P1 part 2, steps D and E, blocked on test USDC.** Circle's faucet is protected by reCAPTCHA, so the owner requests it:
-  https://faucet.circle.com → USDC → Stellar Testnet → address
-  `GCA3JI3LWPOKJ434OXLGQQIP5NGE6W6PHZZAJZ3HGCP6PINDGVYOFC2I` (20 USDC, once every 2 hours). The account exists, is funded by
-  Friendbot and has the USDC trustline (tx `b43f03b6…aab787`); its key is in `.secrets/usdc/wallet.json` (testnet only,
-  gitignored; fields `publicKey`, `secret`). Size the demo for 20 USDC in total.
-  - **D** (one commit): client agent rule with a token choice (XLM default; `HalyardContracts.token` is already a
-    parameter), limits per token, integers only; clear error before sending if a G recipient has no USDC trustline;
-    `npm run demo:usdc` (USDC into the vault; rule with limit + `maxPerPayment` + allowlist; within the limit ✅, over the
-    window limit ❌, unlisted ❌, XLM with the same rule ❌, revoke ✅, after revoke ❌; every ❌ FAILED on-chain); proof
-    `docs/proof/usdc-<date>.json`, checked by `proof:verify`. Models: `scripts/max-payment-demo.ts`, `verifyMaxPayment`.
-    The panel stays XLM only (visitors would need the reCAPTCHA faucet): say so in the README.
-  - **E** (one commit): README USDC row ("Yes" only after D's proof), Security model (max-payment policy), How to run
-    (`demo:max-payment`, `demo:usdc`); `/proof` tabs for max-payment and USDC (`app/src/lib/proof-runs.ts`,
-    `app/vite.config.ts`); review of the max-payment contract and client changes as a dated section in `docs/REVIEW.md`.
-  - Feature cutoff: 26 December evening.
+- Feature cutoff: 26 December evening. P1 part 2 (max-payment, USDC) is done; the panel stays XLM only by decision.
 
 - Before judging: `npm run ttl:extend -- --dry-run`; entries live until about 2027-03-22 after the 2026-12-22 runs.
 
@@ -361,6 +376,7 @@ npm run demo / proof:verify / proof:readme      # demo rewrites latest.json; the
 npm run demo -- --regression                    # writes only docs/proof/regression-<run id>.json
 npm run showcase:setup                          # only once; a vault already exists (needs --force for a new one)
 npm run demo:max-payment                        # new vault, cap 10 XLM: 2 ✅ + 2 ❌ on-chain, writes docs/proof/max-payment-<date>.json
+npm run demo:usdc               # USDC demo; buys its USDC on the testnet DEX, writes docs/proof/usdc-<date>.json
 npm run x402:demo                               # local patched facilitator, 3 scenarios, writes docs/proof/x402-<date>.json
 npm run test:x402                               # the patch's unit tests (10)
 npm run x402:probe                              # do x402 facilitators accept an agent payment? (-- --settle: 0.1 XLM)
@@ -387,6 +403,8 @@ reused inside WSL, and `wsl --shutdown` plus compacting the disk gives it back t
 
 ## Open issues
 
+- Review findings MP-02 (a token error such as "balance too low" is described as if the account had refused; XLM panel: only
+  code 10) and MP-03 (display only, needs a changed `VITE_MAX_PAYMENT_POLICY`) are open, both harmless; `docs/REVIEW.md`.
 - Vercel preview URLs are behind Vercel Authentication (302 to vercel.com/sso): the owner opens them while logged
   in. Changing that setting is the owner's call.
 - /proof Showcase tab: later payments come from Horizon's payments of A and B (newest 200 each). If testnet Horizon
