@@ -45,7 +45,7 @@ npm ci                                   # exact versions from package-lock.json
 
 # checks that need no network (CI runs these too, plus clippy and the build)
 npm run typecheck && npm run app:typecheck
-npm run app:test && npm run test:digest && npm run test:client
+npm run app:test && npm run test:digest && npm run test:client && npm run test:mcp
 (cd contracts && cargo test) && (cd contracts/mldsa-verifier && cargo test)   # the first run compiles for a few minutes
 
 # read-only on testnet: re-check the recorded transactions against Horizon and the RPC
@@ -198,6 +198,29 @@ Run on 2026-12-22 with `--days 90`: 23 entries, 4 transactions, about 519 testne
 7,928,001 (about 2027-03-22). Run again on 2026-12-22 for the new max-payment policy: 25 entries, 1 transaction
 (`74d964d1b596ce165beb9077acee088ee28ae07846cd0e30bea3fb95617aedc8`), about 82 testnet XLM, live until ledger
 7,933,790. Vaults made in the panel by visitors are not extended.
+
+### Connect your agent (MCP server)
+
+Any MCP client that starts local servers (Claude Code, Cursor, ...) can pay from a Halyard vault on testnet. It needs
+Node 22 and this repository; nothing is published to npm and no port is opened (stdio only).
+
+```sh
+git clone https://github.com/devorun/halyard && cd halyard
+npm ci
+npm run mcp:setup     # about a minute: a new vault, agent rules for XLM and USDC, and the settings to copy
+npm run mcp:revoke    # later: the owner removes the agent's rules
+```
+
+`mcp:setup` prints a JSON block for your client and the matching `claude mcp add` command. The server
+([packages/mcp](packages/mcp)) has two tools:
+
+| Tool | What it does |
+|---|---|
+| `vault_status` | Balance, budget left, the most for one payment and the allowed recipients, for XLM and USDC |
+| `pay` | One payment (`token`, `to`, `amount`). A refusal names the rule and the error code |
+
+The server holds the agent's key and its fee payer's key, never the owner key. It does not check the limits itself: it
+asks the chain, and sends nothing if the chain would refuse.
 
 ### Web panel (`app/`)
 

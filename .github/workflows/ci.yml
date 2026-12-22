@@ -60,4 +60,5 @@ jobs:
       - run: npm run app:test
       - run: npm run test:digest
       - run: npm run test:client
+      - run: npm run test:mcp
       - run: npm run app:build

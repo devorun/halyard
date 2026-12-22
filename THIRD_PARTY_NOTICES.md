@@ -161,3 +161,12 @@ voice-over" whichever voice it uses.
 
 Music: our own, synthesised by `video/audio/music.py` without samples or third-party material (MIT, as this repository).
 The video briefly shows the public transaction page of stellar.expert (StellarExpert), as the place where anyone can check a hash.
+
+## MCP TypeScript SDK 2.6.0 and zod 4.6.7 (`packages/mcp`)
+
+- `@modelcontextprotocol/server` (and its `@modelcontextprotocol/core`), source
+  https://github.com/modelcontextprotocol/typescript-sdk. License: Apache-2.0; contributions not yet relicensed stay MIT
+  (see the package's `LICENSE`). `@modelcontextprotocol/client` is used by the tests only.
+- `zod`, source https://github.com/colinhacks/zod. License: MIT. Input checks of the MCP server.
+- `@opentelemetry/api`, a dependency of the SDK. License: Apache-2.0.
+- npm dependencies, unmodified, not vendored and not in the site's bundle.
