@@ -68,6 +68,13 @@ async function connect(f: Fake, extra: Partial<ServerDeps> = {}) {
   return { mcp, call, calls };
 }
 
+test("REVIEW R-08: an amount above i128 is refused as such, not reported as an unknown result", async () => {
+  const { call, calls } = await connect({ transfer: async () => { throw new RangeError("amount"); } });
+  const r = await call("pay", { token: "XLM", to, amount: "9".repeat(38) });
+  assert.match(r.text, /^NOT PAID\. .*Nothing was sent\.$/);
+  assert.equal(calls.length, 0);
+});
+
 test("two tools; no owner action among them", async () => {
   const { mcp } = await connect({});
   assert.deepEqual((await mcp.listTools()).tools.map((t) => t.name).sort(), ["pay", "vault_status"]);

@@ -81,6 +81,8 @@ export interface PayResult {
   readonly text: string;
 }
 
+const I128_MAX = (1n << 127n) - 1n;
+
 export async function pay(d: ServerDeps, p: PayInput): Promise<PayResult> {
   const { client } = d;
   const t = d.tokens[p.token];
@@ -93,6 +95,7 @@ export async function pay(d: ServerDeps, p: PayInput): Promise<PayResult> {
   } catch (e) {
     return no(`NOT PAID. ${(e as Error).message}. Nothing was sent.`);
   }
+  if (amount > I128_MAX) return no("NOT PAID. The amount is larger than any token amount can be. Nothing was sent.");
   if (!isAddress(p.to)) return no("NOT PAID. The recipient is not a valid Stellar address. Nothing was sent.");
   const what = `${t.format(amount)} ${p.token} to ${p.to}`;
 

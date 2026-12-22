@@ -116,3 +116,8 @@ test("--password-stdin takes the first line; without it and without a terminal n
   assert.ok(!r.stderr.includes("horse"));
   assert.match(run(["setup", PASSWORD], "").stderr, /^\s*usage: /); // no password as an argument
 });
+
+test("REVIEW R-09: a password that is too short is refused as it is read, before anything is created", async () => {
+  await assert.rejects(passwordFromStdin(Readable.from([Buffer.from("short\n")]) as unknown as TerminalInput, 10), /at least 10 characters/);
+  assert.equal(await passwordFromStdin(Readable.from([Buffer.from("long enough\n")]) as unknown as TerminalInput, 10), "long enough");
+});

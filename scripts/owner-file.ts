@@ -56,13 +56,14 @@ export function askHidden(question: string, { input, output }: Terminal = termin
   });
 }
 
-/** The first line of standard input, for `--password-stdin`. */
-export async function passwordFromStdin(input: TerminalInput = process.stdin): Promise<string> {
+/** The first line of standard input, for `--password-stdin`. `minLength` is for a new password. */
+export async function passwordFromStdin(input: TerminalInput = process.stdin, minLength = 1): Promise<string> {
   if (input.isTTY) throw new Error("--password-stdin needs the password piped in; leave it out to be asked on the terminal");
   const chunks: Buffer[] = [];
   for await (const c of input) chunks.push(Buffer.from(c as Buffer));
   const line = Buffer.concat(chunks).toString("utf8").split(/\r?\n/, 1)[0];
   if (!line) throw new Error("--password-stdin: no password on standard input");
+  if (line.length < minLength) throw new Error(`--password-stdin: use a password of at least ${minLength} characters`);
   return line;
 }
 

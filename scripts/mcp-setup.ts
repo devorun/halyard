@@ -24,6 +24,7 @@ import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { Address, Keypair, Operation, xdr } from "@stellar/stellar-sdk";
 import { Chain, HalyardClient, agentSigner, deployContract, explorer, mldsaKeyFromSeed, ownerSigner, testnetConfig, tokenInfo, transferOp, type TxOutcome } from "../packages/client/src/index.ts";
+import { MIN_PASSWORD_LENGTH } from "../app/src/lib/backup.ts";
 import { loadAgentFile, type AgentFile } from "../packages/mcp/src/agent-file.ts";
 import { askHidden, askNewPassword, openOwnerFile, passwordFromStdin, saveOwnerFile } from "./owner-file.ts";
 import { NoUsdcOfferError, assertTestnet, buyUsdc, quoteUsdc } from "./usdc-dex.ts";
@@ -239,7 +240,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const piped = args.includes("--password-stdin");
   const [cmd, arg, ...rest] = args.filter((a) => a !== "--password-stdin");
   try {
-    if (cmd === "setup" && !arg) await setup(piped ? passwordFromStdin : askNewPassword);
+    if (cmd === "setup" && !arg) await setup(piped ? () => passwordFromStdin(process.stdin, MIN_PASSWORD_LENGTH) : askNewPassword);
     else if (cmd === "revoke" && rest.length === 0 && !arg?.startsWith("-")) await revoke(arg, piped ? passwordFromStdin : () => askHidden("Owner password (not shown): "));
     else throw new Error("usage: npm run mcp:setup | npm run mcp:revoke [-- <run id>]  (both: --password-stdin for automation)");
   } catch (e) {
