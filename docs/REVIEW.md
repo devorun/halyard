@@ -389,6 +389,7 @@ second one tried to break the fixes, live on testnet.
 | R-09 | `mcp:setup --password-stdin` refused a short password only after deploying a vault | Info | Fixed in 704980f |
 | R-10 | COMPARISON.md left out Agent Card's freeze and in-place limits, and its commit | Info | Fixed in 3c321df |
 | R-11 | Amount field: "12." got the message about 7 digits | Info | Fixed in 09649df |
+| R-12 | An error answer of the RPC was shown as "[object Object]" (the Stellar SDK throws a plain object); found in the final check of the live site, not by the reviewer | Low | Fixed in 72ad94b |
 | N-01 | Round 2: "Revoked" stayed on the card after a new rule was added | Low | Fixed in 1906f13 |
 | N-02 | Round 2: an RPC error such as 504 while paying did not say that the payment may still land | Info | Fixed in 1906f13 |
 | N-03 | Round 2: a local build after the demo showed the visitor's max-payment run on /proof | Info | Fixed in 1906f13 |
@@ -409,4 +410,4 @@ second one tried to break the fixes, live on testnet.
   internals, a rebuild of the wasm, and a full run of `demo`, `demo:usdc` and `x402:demo`.
 
 Tests: `app/src/lib/vault.test.ts` and the "REVIEW R-" tests in `packages/mcp/test` and `scripts/owner-file.test.ts`, each seen
-failing before the fix.
+failing before the fix; R-12 in `app/src/lib/lib.test.ts`.
