@@ -334,7 +334,7 @@ Deviations:
 `npm run demo` ([scripts/demo.ts](../scripts/demo.ts)) runs the design doc's section 8 story on testnet with the
 TypeScript client in `packages/client` and the rule-based agent in `agent/agent.ts`. Each run deploys everything
 again with new keys and writes `docs/proof/<run id>.json` and `docs/proof/latest.json`. The reference run and its
-table are in the README; `npm run proof:verify` re-checks every hash against Horizon.
+table are in docs/REFERENCE_RUN.md; `npm run proof:verify` re-checks every hash against Horizon.
 
 ### 11.1 Rejections on-chain
 

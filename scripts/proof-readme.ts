@@ -1,4 +1,4 @@
-// Writes the reference run (docs/proof/latest.json) into README.md between the
+// Writes the reference run (docs/proof/latest.json) into docs/REFERENCE_RUN.md between the
 // <!-- proof:start --> and <!-- proof:end --> markers: contract IDs and the step table.
 //
 //   npm run proof:readme
@@ -47,7 +47,7 @@ const xlmFee = (s: string) => formatXlm(BigInt(s));
 const lines: string[] = [];
 lines.push(START);
 lines.push(`Reference run \`${p.runId}\` (testnet, protocol ${p.protocolVersion}): ${p.summary.matched}/${p.summary.steps} transactions as expected.`);
-lines.push(`Full record: [docs/proof/latest.json](docs/proof/latest.json) (archive: [docs/proof/](docs/proof/)).`);
+lines.push(`Full record: [docs/proof/latest.json](proof/latest.json) (archive: [docs/proof/](proof/)).`);
 lines.push("");
 lines.push("| Contract | ID |");
 lines.push("|---|---|");
@@ -81,9 +81,10 @@ const feeRows: [string, string][] = [
 for (const [k, label] of feeRows) if (f[k]) lines.push(`| ${label} | ${f[k].count} | ${avg(k)} | ${xlmFee(f[k].maxStroops)} |`);
 lines.push(END);
 
-const readme = readFileSync("README.md", "utf8");
-const a = readme.indexOf(START);
-const b = readme.indexOf(END);
-if (a < 0 || b < a) throw new Error("README.md has no proof markers");
-writeFileSync("README.md", readme.slice(0, a) + lines.join("\n") + readme.slice(b + END.length));
-console.log(`README.md updated from run ${p.runId}`);
+const PAGE = "docs/REFERENCE_RUN.md";
+const page = readFileSync(PAGE, "utf8");
+const a = page.indexOf(START);
+const b = page.indexOf(END);
+if (a < 0 || b < a) throw new Error(`${PAGE} has no proof markers`);
+writeFileSync(PAGE, page.slice(0, a) + lines.join("\n") + page.slice(b + END.length));
+console.log(`${PAGE} updated from run ${p.runId}`);

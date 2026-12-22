@@ -105,6 +105,6 @@ Kokoro and faster-whisper need their own environment (`pip install kokoro==0.9.4
 - If the chosen model asks for a credit (Pocket TTS: "Voice: Pocket TTS by Kyutai, VCTK corpus (CSTR, University of Edinburgh), CC BY 4.0"), the last scene shows
   it, and so does `THIRD_PARTY_NOTICES.md`. The same goes for the music.
 - The x402 scene carries the label **"local, patched facilitator · testnet"**: official and hosted facilitators refuse
-  these payments today (README, "x402 demo").
+  these payments today (docs/X402.md).
 - Panel scenes: "Live testnet run · waits shortened". The balance counter in scene 2: "Illustration".
 - The last scene says "Testnet only. Not audited."
