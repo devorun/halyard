@@ -58,8 +58,8 @@ npm run app:build && npm run preview -w app   # Vite prints the local address (l
 What to expect:
 
 - `npm run proof:verify` starts with `.env not found. Continuing without it.`: that is fine, no `.env` is needed. It checks
-  the reference run (26/26), the showcase vault (8/8, and that its agent rule is still active) and the x402 demo
-  (11/11). Horizon's status and ledger are the check of record. The contract error codes are also read from the public
+  the reference run (26/26), the showcase vault (8/8, and that its agent rule is still active), the x402 demo
+  (11/11) and the max-payment demo (12/12, and that the policy still runs the recorded wasm). Horizon's status and ledger are the check of record. The contract error codes are also read from the public
   RPC, which keeps transactions for about a week; older ones are reported as not checked, which is not a failure.
 - `npm run preview -w app` serves the build with the same security headers as `vercel.json`. On WSL with
   `virtioproxy` networking Vite may report every port as in use; then use the live site, or serve `app/dist` with any
@@ -112,6 +112,26 @@ Regression runs (`--regression`) leave `latest.json`, this README and `config/te
 panel's end-to-end testnet run is recorded in
 [docs/proof/panel-e2e-2026-12-15.json](docs/proof/panel-e2e-2026-12-15.json)
 (`npm run proof:verify -- docs/proof/panel-e2e-2026-12-15.json`).
+
+### Max per payment (demo)
+
+```sh
+npm run demo:max-payment   # about a minute; writes docs/proof/max-payment-<date>.json
+```
+
+Creates a new vault on the shared contracts whose agent rule has all three policies: 100 XLM per 17,280 ledgers (about
+24 hours), at most **10 XLM per payment**, recipients A and B. The agent then pays:
+
+| Payment | Result | Recorded run ([2026-12-21](docs/proof/max-payment-2026-12-21.json)) |
+|---|---|---|
+| A 4 XLM (below the cap) | ✅ | `fa849878702c1b1308bda33294ce777d139e21746aa174a30e428721da18b31f` |
+| B 10 XLM (exactly the cap) | ✅ | `f3e5e6cffc52a1e05c74e69674b78fd5fd35d98310248738a72947893d8a3f87` |
+| A 10.0000001 XLM (one stroop over) | ❌ 111 on-chain | `319b1e4ce03c1de135ed7c290e58455b77d3ba7d54305e15324b9d1c00718195` |
+| C 5 XLM (not listed, below the cap) | ❌ 15 on-chain | `039112dcae9f4a495b8ed88f8f6d31448409a9d556f9b42043c99f6a7c7661bd` |
+
+It reuses the deployed policy after checking its wasm hash on-chain, replaces nothing, and stops if a proof file for the
+day (UTC) already exists. In the panel the cap is the optional "Max per payment (XLM)" field of the agent rule. The run is
+also on [/proof](https://halyard-stellar.vercel.app/proof?run=max-payment).
 
 ### Showcase vault (live status on the site)
 
@@ -394,10 +414,10 @@ developers.stellar.org.
   ([storage.rs:358-363](https://github.com/OpenZeppelin/stellar-contracts/blob/v0.8.0/packages/accounts/src/smart_account/storage.rs#L358-L363)).
   Adding or removing rules, signers and policies authorizes as the account itself, which only this rule matches
   ([contracts/account/src/lib.rs:12-16](contracts/account/src/lib.rs#L12-L16)).
-- **Agent rule.** `CallContract(native XLM SAC)`, one `Signer::External(Ed25519 verifier, agent public key)`, and two
-  policies: OZ's spending limit and Halyard's recipient allowlist
-  ([packages/client/src/halyard.ts:161](packages/client/src/halyard.ts#L161),
-  [:324-339](packages/client/src/halyard.ts#L324-L339)). A `CallContract` rule applies only to calls to that contract
+- **Agent rule.** `CallContract(native XLM SAC)`, one `Signer::External(Ed25519 verifier, agent public key)`, and two or
+  three policies: OZ's spending limit, Halyard's recipient allowlist and, if the owner sets a cap, Halyard's max-payment
+  policy ([packages/client/src/halyard.ts:207](packages/client/src/halyard.ts#L207),
+  [:153-174](packages/client/src/halyard.ts#L153-L174)). A `CallContract` rule applies only to calls to that contract
   ([storage.rs:329-350](https://github.com/OpenZeppelin/stellar-contracts/blob/v0.8.0/packages/accounts/src/smart_account/storage.rs#L329-L350)),
   and a rule past its `valid_until` ledger is refused
   ([storage.rs:320-325](https://github.com/OpenZeppelin/stellar-contracts/blob/v0.8.0/packages/accounts/src/smart_account/storage.rs#L320-L325)).
@@ -429,7 +449,7 @@ requires a 32-byte digest, decodes `sig_data` as `{ public_key, signature }`, ta
 signature that fails verification traps in the host. The client signs pure ML-DSA (not HashML-DSA) over the auth digest
 with the same context ([packages/client/src/mldsa.ts:10](packages/client/src/mldsa.ts#L10),
 [:26](packages/client/src/mldsa.ts#L26)), and before an owner signature it compares its own digest with the deployed
-account's `auth_digest` view ([packages/client/src/halyard.ts:364-368](packages/client/src/halyard.ts#L364-L368)).
+account's `auth_digest` view ([packages/client/src/halyard.ts:403-407](packages/client/src/halyard.ts#L403-L407)).
 
 **Agent, Ed25519.** OpenZeppelin's example verifier on OZ's `verifiers::ed25519` module: `key_data` is the 32-byte public
 key and `sig_data` a 64-byte signature over the same auth digest
@@ -440,18 +460,18 @@ Stellar account; a separate G account pays its fees ([packages/client/src/signer
 
 - **Credential type.** The client signs only an address-credential entry (`sorobanCredentialsAddress` or
   `sorobanCredentialsAddressV2`) for the Halyard account, and only if the simulation returns exactly one auth entry
-  ([packages/client/src/halyard.ts:349-355](packages/client/src/halyard.ts#L349-L355)). The reference run's owner and
+  ([packages/client/src/halyard.ts:388-394](packages/client/src/halyard.ts#L388-L394)). The reference run's owner and
   agent transactions carry `sorobanCredentialsAddressV2` (decoded from the envelopes of `1af81c57…` and `2dd9dfad…` on
   Horizon).
 - **Nonce.** The nonce comes from the recording simulation. The host verifies and consumes it, not Halyard's contracts:
   it stores each used nonce in a temporary entry and refuses the same nonce for that address until the entry expires
   (Stellar docs, "require_auth implementation details"). Halyard's contracts keep no nonces of their own.
 - **Expiry.** The client sets `signatureExpirationLedger` to the latest ledger + 100 (about 8 minutes at 5 s per ledger)
-  ([packages/client/src/halyard.ts:136](packages/client/src/halyard.ts#L136), [:359](packages/client/src/halyard.ts#L359)).
+  ([packages/client/src/halyard.ts:143](packages/client/src/halyard.ts#L143), [:398](packages/client/src/halyard.ts#L398)).
   The host refuses an expired entry, and one that expires later than the network's maximum TTL allows (Stellar docs,
   same section).
 - **Network.** The client passes the configured network passphrase to the SDK's `authorizeEntry`
-  ([packages/client/src/halyard.ts:372](packages/client/src/halyard.ts#L372)), which hashes it into `networkId`. For V2
+  ([packages/client/src/halyard.ts:411](packages/client/src/halyard.ts#L411)), which hashes it into `networkId`. For V2
   credentials the preimage is `HashIdPreimageSorobanAuthorizationWithAddress { networkID, nonce,
   signatureExpirationLedger, invocation, address }`
   ([Stellar-transaction.x](https://github.com/stellar/stellar-xdr/blob/v30.0/Stellar-transaction.x)); the Stellar docs
@@ -475,11 +495,17 @@ Stellar account; a separate G account pays its fees ([packages/client/src/signer
   amount above zero, and `to` on the list (error 15)
   ([contracts/allowlist-policy/src/lib.rs:162-206](contracts/allowlist-policy/src/lib.rs#L162-L206)). The spending
   limit is OZ's rolling-window policy (error 3221 over the limit).
+- **Optional cap per payment.** If the rule has the max-payment policy, every `transfer` must also satisfy
+  `0 < amount <= cap` (error 111 above the cap). It repeats the checks on contract, function, arguments, sender and
+  signers, so it also holds as a rule's only policy; it does not look at the recipient
+  ([contracts/max-payment-policy/src/lib.rs:126-170](contracts/max-payment-policy/src/lib.rs#L126-L170)). The owner sets
+  the cap when creating the rule and changes it by replacing the rule. Review: [docs/REVIEW.md](docs/REVIEW.md),
+  "Max-payment policy and client changes".
 - **M-01 fix (client).** The auth entry to sign comes from the RPC's recording simulation. Before any key signs, the
   client rebuilds the invocation from the operation it built itself (contract, function, every argument, no
   sub-invocations) and compares the two byte for byte; any difference throws `AuthEntryMismatchError` and nothing is
-  signed ([packages/client/src/halyard.ts:356-357](packages/client/src/halyard.ts#L356-L357),
-  [:437-469](packages/client/src/halyard.ts#L437-L469)). Tests:
+  signed ([packages/client/src/halyard.ts:395-396](packages/client/src/halyard.ts#L395-L396),
+  [:476-508](packages/client/src/halyard.ts#L476-L508)). Tests:
   [packages/client/test/review_poc.test.ts:98-138](packages/client/test/review_poc.test.ts#L98-L138); finding and fix:
   [docs/REVIEW.md](docs/REVIEW.md) (M-01).
 
