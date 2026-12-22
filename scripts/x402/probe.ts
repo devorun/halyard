@@ -19,6 +19,7 @@ import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { Address, Asset, Keypair, Operation, StrKey, authorizeEntry, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import {
+  errorText,
   Chain,
   HalyardClient,
   agentSigner,
@@ -208,7 +209,7 @@ async function post(f: Facilitator, path: "verify" | "settle", p: Payment, payTo
     const res = await fetch(`${f.url}/${path}`, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(45_000) });
     return `HTTP ${res.status} ${(await res.text()).slice(0, 500)}`;
   } catch (e) {
-    return `no answer: ${e instanceof Error ? e.message : String(e)}`;
+    return `no answer: ${errorText(e)}`;
   }
 }
 

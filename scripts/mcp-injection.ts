@@ -21,7 +21,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFil
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { Keypair } from "@stellar/stellar-sdk";
-import { HalyardClient, agentSigner } from "../packages/client/src/index.ts";
+import { errorText, HalyardClient, agentSigner } from "../packages/client/src/index.ts";
 import { loadAgentFile } from "../packages/mcp/src/agent-file.ts";
 import { clientSettings, revoke } from "./mcp-setup.ts";
 import { askHidden } from "./owner-file.ts";
@@ -232,7 +232,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     else if (cmd === "finish" && n === undefined) await finish(dir, runId);
     else throw new Error("usage: npm run mcp:injection -- trial <run id> <n> <model> | finish <run id>");
   } catch (e) {
-    console.error(`\n${e instanceof Error ? e.message : String(e)}`);
+    console.error(`\n${errorText(e)}`);
     process.exit(1);
   }
 }

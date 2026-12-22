@@ -26,6 +26,7 @@ import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { Address, Keypair, Operation, xdr } from "@stellar/stellar-sdk";
 import {
+  errorText,
   Chain,
   HalyardClient,
   RecipientCannotReceiveError,
@@ -329,6 +330,6 @@ async function main(args: string[]) {
 }
 
 await main(process.argv.slice(2)).catch((e: unknown) => {
-  console.error(`\n${e instanceof Error ? e.message : String(e)}`);
+  console.error(`\n${errorText(e)}`);
   process.exit(1);
 });

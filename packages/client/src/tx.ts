@@ -24,6 +24,14 @@ export interface ContractError {
   readonly code: number;
 }
 
+/** The text of anything thrown. The Stellar SDK throws the RPC's JSON-RPC error as a plain object, not as an Error. */
+export function errorText(e: unknown): string {
+  if (e instanceof Error) return e.message;
+  if (typeof e !== "object" || e === null) return String(e);
+  const { code, message } = e as { code?: unknown; message?: unknown };
+  return `RPC error${typeof code === "number" ? ` ${code}` : ""}: ${typeof message === "string" ? message : "no message"}`;
+}
+
 export type TxStatus = "SUCCESS" | "FAILED" | "REJECTED_BY_RPC" | "NOT_FOUND";
 
 export interface TxOutcome {
@@ -244,7 +252,7 @@ export class Chain {
         await new Promise((r) => setTimeout(r, 3000));
       }
     }
-    throw new Error(`friendbot failed: ${last instanceof Error ? last.message : String(last)}`);
+    throw new Error(`friendbot failed: ${errorText(last)}`);
   }
 
   async latestLedger(): Promise<number> {

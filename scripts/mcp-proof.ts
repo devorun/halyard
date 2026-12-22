@@ -23,7 +23,7 @@ import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-import { Chain, HalyardClient, errorsFromEvents, explorer, testnetConfig, tokenInfo, type HalyardContracts, type TokenCode } from "../packages/client/src/index.ts";
+import { errorText, Chain, HalyardClient, errorsFromEvents, explorer, testnetConfig, tokenInfo, type HalyardContracts, type TokenCode } from "../packages/client/src/index.ts";
 import { clientSettings, revoke, setup } from "./mcp-setup.ts";
 
 export const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -216,7 +216,7 @@ async function main(): Promise<void> {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await main().catch((e: unknown) => {
-    console.error(`\n${e instanceof Error ? e.message : String(e)}`);
+    console.error(`\n${errorText(e)}`);
     process.exit(1);
   });
 }

@@ -21,6 +21,7 @@ import { Address, Asset, Keypair, Operation, StrKey, Transaction, scValToNative,
 import type { PaymentPayload, PaymentRequirements } from "@x402/core/types";
 import { ExactStellarScheme as PublishedScheme } from "@x402/stellar/exact/facilitator";
 import {
+  errorText,
   Chain,
   HalyardClient,
   SimulationError,
@@ -391,7 +392,7 @@ console.error = (...a: unknown[]) => consoleError(a.map(String).join(" ").split(
 try {
   await main();
 } catch (e) {
-  console.error(`[x402] DEMO FAILED: ${e instanceof Error ? e.message : String(e)}`);
+  console.error(`[x402] DEMO FAILED: ${errorText(e)}`);
   process.exitCode = 1;
 } finally {
   await Promise.all(servers.map((s) => s.close()));

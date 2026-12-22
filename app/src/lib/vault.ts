@@ -3,6 +3,7 @@
 import { Address, Keypair, Operation, xdr } from "@stellar/stellar-sdk";
 import { DemoAgent, type PaymentResult } from "../../../agent/agent.ts";
 import {
+  errorText,
   Chain,
   HalyardClient,
   deployContract,
@@ -78,7 +79,7 @@ export class StepRunner {
       return r;
     } catch (e) {
       s.state = "failed";
-      s.error = e instanceof Error ? e.message : String(e);
+      s.error = errorText(e);
       this.emit();
       throw e;
     }
@@ -192,7 +193,7 @@ export async function checkTestnet(): Promise<Health> {
     const missing = wanted.filter(([, k]) => !found.has(keyId(k))).map(([n]) => n);
     return { ok: missing.length === 0, ledger: latest.sequence, protocol: Number(latest.protocolVersion), missing };
   } catch (e) {
-    return { ok: false, ledger: null, protocol: null, missing: [], error: e instanceof Error ? e.message : String(e) };
+    return { ok: false, ledger: null, protocol: null, missing: [], error: errorText(e) };
   }
 }
 
@@ -235,7 +236,7 @@ export async function restoreVault(s: VaultSecrets): Promise<Vault> {
   try {
     rules = await v.client.rules();
   } catch (e) {
-    throw new Error(`the vault ${s.account} cannot be read on testnet (was the testnet reset?): ${e instanceof Error ? e.message : String(e)}`);
+    throw new Error(`the vault ${s.account} cannot be read on testnet (was the testnet reset?): ${errorText(e)}`);
   }
   const ownerRule = rules.find((r) => r.id === 0);
   if (!ownerRule || !ownerRule.signers.some((x) => x.includes(toHex(v.owner.keyData)))) {

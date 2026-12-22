@@ -145,6 +145,12 @@ describe("contract error mapping", () => {
     expect(describeRejection([]).title).toBe("Rejected");
   });
 
+  test("REVIEW R-12: an error the RPC answers with is a plain object in the Stellar SDK, not an Error", () => {
+    const text = humanError({ code: -32603, message: "internal error" });
+    expect(text).toMatch(/RPC answered with an error.*Try again/);
+    expect(text).toContain("internal error");
+    expect(humanError({ odd: 1 })).not.toContain("[object");
+  });
   test("network, Friendbot and balance errors read as sentences", () => {
     expect(humanError(new TypeError("Failed to fetch"))).toMatch(/RPC cannot be reached/);
     expect(humanError(new Error("friendbot failed: Request failed with status code 429"))).toMatch(/rate-limiting/);

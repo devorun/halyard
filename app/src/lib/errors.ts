@@ -1,5 +1,6 @@
 // Contract error codes → plain language, and friendly messages for network / Friendbot / balance errors.
 import type { RefusalSource } from "../../../packages/client/src/refusals.ts";
+import { errorText } from "../../../packages/client/src/tx.ts";
 import { BackupError } from "./backup.ts";
 
 export interface CodeInfo {
@@ -93,7 +94,7 @@ export function notSent(txResult: string): CodeInfo {
 /** Turns any thrown error into a sentence a user can act on. */
 export function humanError(e: unknown): string {
   if (e instanceof BackupError) return e.message;
-  const msg = e instanceof Error ? e.message : String(e);
+  const msg = errorText(e);
   if (/friendbot/i.test(msg)) {
     if (/429|rate|too many/i.test(msg)) return "Friendbot (the testnet faucet) is rate-limiting requests. Wait a minute and try again.";
     return `Friendbot (the testnet faucet) did not fund the account. Try again in a minute. (${trim(msg)})`;
@@ -107,6 +108,7 @@ export function humanError(e: unknown): string {
     return "Not enough XLM for this transaction and its fee (an account keeps a 1 XLM minimum reserve).";
   }
   if (/txBadSeq/i.test(msg)) return "Sequence number clash with another transaction from the same account. Try again.";
+  if (/^RPC error/.test(msg)) return `The Stellar testnet RPC answered with an error. Try again in a moment. (${trim(msg)})`;
   return trim(msg);
 }
 
