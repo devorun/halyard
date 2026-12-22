@@ -420,17 +420,26 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
   - Checked in a browser on testnet: setup 27 to 28 s; 15 for an address without an account, 3221 above the budget, a payment within it, several
     tries on one vault, faked faucet limit and lost network, keyboard only, 390 px, and the whole panel flow. Page load: reads only.
 
+- **Independent review and last check** (2026-12-22): **done**, two rounds, `docs/REVIEW.md` last section. No Critical or High, one Medium (R-01, a
+  lost rule in the panel), no contract change. Fixes `b4ba229` to `72ad94b`. Clean clone with only the README: every step worked.
+  - Final suite: cargo 5+14+12+2+7+27+25 and 11+1, clippy, both typechecks, vitest 90, digest 12, client 15, mcp 24, x402 11, review PoCs 15, `config:check`,
+    app:build, `proof:verify` 26/8/11/12/16/17/16, npm audit 0 (root and video), TTL dry run 89.5 days. CI green on `04baad5`, production Ready.
+  - Live site: robbery refused with 15 (`3a97ee59...`), then in the panel revoke, new rule, A paid, C refused with 15, revoke.
+  - `showcase:pay`: 1 XLM to A, `d53ce22b...`, fee 0.0106 XLM, budget 49 / 50.
+  - Folders to delete if the owner agrees (throwaway testnet keys in their `.secrets/`): `~/halyard-clean-*`, `~/halyard-r2-*`.
+
 ## Next steps
 
-1. **Independent review (item 3).** One fresh subagent, as a sceptical auditor who sees the code for the first time:
-   `contracts/max-payment-policy`, the USDC changes in `packages/client` (`tokens.ts`, `halyard.ts`), `packages/mcp`, the owner key encryption
-   (`scripts/owner-file.ts`, `scripts/mcp-setup.ts`), the claims in README, `docs/` and the site, and also this round's fee changes and x402
-   patch. From a clean clone, with only the README, it installs and runs one demo. Verify each finding yourself; fix the valid ones, refuse the
-   others with a reason; at most two rounds. **A real flaw in a contract: do not fix it, stop and ask the owner.** Write the result as a dated
-   addition to `docs/REVIEW.md` (also add the 8 findings of the earlier review round if useful; they are only summarised here).
-2. Full test suite once, `proof:verify`, `npm audit`, CI green, production Ready.
-3. Last of all: `npm run showcase:pay`. It has not been run since the rent price rose; its fee payer had plenty of test XLM.
-4. Report to the owner in Turkish: commits, table of findings, clean clone result, remaining risks, files to delete, ready or not.
+1. **DECISION FOR THE OWNER, urgent: the rent price can stop new vaults before the deadline.** Measured 2026-12-22 about 18:30 UTC: the fee is
+   linear in how far testnet's average state size (7.223 GB) is above the 7.0 GB target, and the state grew about 25 MB an hour. A transaction can pay
+   at most a u32, about 429 XLM, and the SDK adds 15 %. At that rate a new rule's FIRST PAYMENT (192 XLM now) hits the limit at 7.43 GB, about 8 hours
+   later, and ADDING A RULE (129 XLM now) at 7.64 GB, about 17 hours later. Then "Try to rob this vault", the panel, `demo:max-payment` and `mcp:setup`
+   stop with a clear message, and the landing page shows the recorded run. The growth may stop or reverse; it is a projection, not a fact. Not affected: the
+   recorded proofs, /proof, the video, `showcase:pay` (0.0106 XLM). To measure again: `configSettingLiveSorobanStateSizeWindow` through `getLedgerEntries`.
+   Options: (a) leave it and watch it daily; (b) a fee-bump transaction, whose fee is 64 bits: UNTESTED, the SDK's builder refuses it and
+   a hand-built XDR test was not finished (`xdr.TransactionExt.sorobanData(data)` is probably the missing factory). It changes `packages/client/src/tx.ts`,
+   so it needs the owner's OK. No contract change in either.
+2. The other steps are done (see "Independent review" above). Before the deadline: look at the site once, `proof:verify`, `showcase:pay`.
 - Ideas not done: a record of a real model running into a chain refusal; rule expiry in `mcp:setup`; an owner key file outside the repository.
 
 - Feature cutoff: 26 December evening. P1 part 2 (max-payment, USDC) is done; the panel stays XLM only by decision.
