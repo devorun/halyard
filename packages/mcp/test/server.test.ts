@@ -139,6 +139,18 @@ test("an unclear result is never reported as unpaid, and the error text is not p
   assert.match(line.text, /The recipient has no USDC trustline\. Nothing was sent/);
 });
 
+test("a slow payment is answered in time, and the next call is turned down unsent instead of queued behind it", async () => {
+  let finish: (o: TxOutcome) => void = () => {};
+  const { call, calls } = await connect({ transfer: () => new Promise<TxOutcome>((ok) => { finish = ok; }) }, { answerWithinMs: 120, queueWaitMs: 40 });
+  const [slow, next] = await Promise.all([call("pay", { token: "XLM", to, amount: "1" }), call("pay", { token: "XLM", to, amount: "2" })]);
+  assert.match(slow.text, /^RESULT UNKNOWN.*wait 5 minutes/);
+  assert.match(next.text, /^NOT PAID.*earlier payment is still being processed\. Nothing was sent/);
+  assert.match((await call("pay", { token: "XLM", to, amount: "1" })).text, /^NOT PAID/); // a repeat while the first is open
+  finish(outcome({}));
+  await new Promise((ok) => setTimeout(ok, 20));
+  assert.deepEqual(calls.filter((c) => c.fn === "transfer").length, 1); // the turned-down calls never ran
+});
+
 test("payments run one at a time", async () => {
   let open = 0;
   let most = 0;

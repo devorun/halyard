@@ -159,8 +159,12 @@ export class Chain {
   readonly server: rpc.Server;
   readonly config: NetworkConfig;
 
-  constructor(config: NetworkConfig) {
+  /** How often a sent transaction is looked up, about once a second, before it counts as NOT_FOUND. */
+  private readonly pollAttempts: number;
+
+  constructor(config: NetworkConfig, pollAttempts = 60) {
     this.config = config;
+    this.pollAttempts = pollAttempts;
     this.server = new rpc.Server(config.rpcUrl);
   }
 
@@ -199,7 +203,7 @@ export class Chain {
         contractErrors: [], hostErrors: [], metrics: {}, envelopeBytes,
       };
     }
-    const got = await this.server.pollTransaction(hash, { attempts: 60, sleepStrategy: () => 1000 });
+    const got = await this.server.pollTransaction(hash, { attempts: this.pollAttempts, sleepStrategy: () => 1000 });
     if (got.status !== "SUCCESS" && got.status !== "FAILED") {
       return {
         hash, status: "NOT_FOUND", ledger: null, closedAt: null, feeCharged: 0n, txResult: "?",

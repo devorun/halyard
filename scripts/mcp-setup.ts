@@ -190,6 +190,9 @@ Then ask your agent:
   Pay 5 XLM to ${a.publicKey()}
   Pay 5 XLM to ${c.publicKey()}     (the chain refuses this one)
 
+Keep the agent away from the files in .secrets/. owner.json there holds the owner key, which has no limits: an agent that
+can read files or run commands as you could read it. For anything but a try-out, move owner.json out of its reach.
+
 Take the agent's rights away again:  npm run mcp:revoke -- ${runId}`);
   return dir;
 }
@@ -203,19 +206,20 @@ export async function revoke(runId?: string): Promise<{ rule: string; outcome: T
   await assertTestnet(chain);
   const owner = JSON.parse(readFileSync(`${DIR}/${run}/owner.json`, "utf8")) as OwnerFile;
   const { contracts, rules } = loadAgentFile(`${DIR}/${run}/agent.json`);
+  const code = (id: number) => Object.entries(rules).find(([, r]) => r === id)?.[0] ?? "other agent";
   const payer = Keypair.fromSecret(owner.ownerFeePayerSecret);
   const client = new HalyardClient(chain, contracts, payer.publicKey());
   const signer = ownerSigner(mldsaKeyFromSeed(new Uint8Array(Buffer.from(owner.ownerMlDsa65Seed, "hex"))));
-  const active = await client.rules();
+  // Every rule on the chain except 0 (the owner's): agent.json is the agent's file and does not decide what is revoked.
+  const active = (await client.rules()).filter((r) => r.id !== 0);
   const out: { rule: string; outcome: TxOutcome }[] = [];
   console.log(`Vault ${contracts.account} (${run}):`);
-  for (const [code, id] of Object.entries(rules)) {
-    if (!active.some((r) => r.id === id)) {
-      console.log(`  ${code} rule ${id}: already removed`);
-      continue;
-    }
-    out.push({ rule: code, outcome: mustSucceed(`Owner removes the ${code} rule ${id} (ML-DSA-65)`, await client.removeRule(signer, payer, id)) });
+  if (!active.length) console.log("  no agent rule left: already removed");
+  for (const { id } of active) {
+    out.push({ rule: code(id), outcome: mustSucceed(`Owner removes the ${code(id)} rule ${id} (ML-DSA-65)`, await client.removeRule(signer, payer, id)) });
   }
+  const left = (await client.rules()).filter((r) => r.id !== 0);
+  if (left.length) throw new Error(`the vault still has agent rules: ${left.map((r) => r.id).join(", ")}. Run the command again.`);
   console.log("The agent key can no longer pay from this vault.");
   return out;
 }

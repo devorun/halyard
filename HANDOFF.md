@@ -369,10 +369,22 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
     landing page has "Connect your agent" (`app/src/site/ConnectAgent.tsx`, refusal text from the record at build time).
   - `docs/MCP.md` (setup, tools, runs, transcripts), README "Connect your agent", Security model and Limits.
   - MP-02 fixed (`29e91ba`); owner's sentence added to `CLAUDE.md`.
+  - Clean clone (2026-12-22): `git clone`, `npm ci`, `mcp:setup`, then Claude Code (Haiku 5.5) paid 5 XLM to A (`2cfef569...`) and was refused for C
+    (15), 69 s from clone to payment, before the fixes below; revoked, clone deleted.
+  - Sceptical juror (fresh subagent, one round; a second was not run): 8 findings, all fixed. The main ones: `pay` could answer after an MCP client's
+    60 s timeout (now within 50 s, open payments block new ones unsent, cancelled calls are not sent); `mcp:revoke` trusted the
+    rule ids in agent.json (now removes every on-chain rule except 0 and re-reads); owner-key warning in README, site and setup output; the
+    trial plan's commit was pushed only after the trials (now said in `docs/MCP.md`).
+    Checked on testnet with a new vault (two payments at once 3.2 s and 8.7 s, revoke with emptied rules).
+  - Checks at the end: cargo test 5+14+12+2+7+27+25 and 11+1, vitest 65, test:client 15, test:digest 12, test:x402 10, test:mcp 14, review
+    PoCs 14, proof:verify 26/8/11/12/16/17/16, npm audit 0, landing JS 103.8 kB gzip.
   - To run a trial or a client from WSL with the Windows `claude.exe`: `CLAUDE_BIN`, `TRIAL_TMP` (see the script's header); unset the
     desktop app's `CLAUDE*` and `ANTHROPIC*` variables first, they pass through `wsl.exe`.
 
 ## Next steps
+
+- MCP work is finished. Left for the owner: look at the site once, and before the deadline the `showcase:pay` and submission steps below.
+- Ideas not done: a record of a real model running into a chain refusal; rule expiry in `mcp:setup`; an owner key file outside the repository.
 
 - Feature cutoff: 26 December evening. P1 part 2 (max-payment, USDC) is done; the panel stays XLM only by decision.
 
@@ -414,7 +426,7 @@ npm run demo:max-payment                        # new vault, cap 10 XLM: 2 ✅ +
 npm run demo:usdc               # USDC demo; buys its USDC on the testnet DEX, writes docs/proof/usdc-<date>.json
 npm run mcp:setup / mcp:revoke                  # vault for an MCP client, keys in .secrets/mcp/<run id>/
 npm run mcp:proof                               # new vault, fixed MCP calls, writes docs/proof/mcp-<date>.json (never overwrites)
-npm run test:mcp                                # MCP server tests (13), offline
+npm run test:mcp                                # MCP server tests (14), offline
 npm run x402:demo                               # local patched facilitator, 3 scenarios, writes docs/proof/x402-<date>.json
 npm run test:x402                               # the patch's unit tests (10)
 npm run x402:probe                              # do x402 facilitators accept an agent payment? (-- --settle: 0.1 XLM)

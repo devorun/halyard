@@ -57,7 +57,7 @@ export function ConnectAgent({ refusal }: { refusal: McpSummary }) {
           </div>
           <div className="card connect-card">
             <h3>3. Ask it to pay</h3>
-            <p className="muted small">Here to an address the owner did not list. The request is an example; the answer is from a recorded run.</p>
+            <p className="muted small">Here to an address the owner did not list. The request is an example; the answer is from a recorded run with a demo flag. By default a refused payment is never sent.</p>
             <ol className="chat">
               <li className="chat-you">
                 <span className="chat-who">You</span>
@@ -80,7 +80,12 @@ export function ConnectAgent({ refusal }: { refusal: McpSummary }) {
         </div>
         <p className="connect-note muted small">
           Halyard does not stop prompt injection. It limits the damage: a fooled agent can still pay listed recipients, up to the
-          budget. <Ext href={repoFile("docs/MCP.md", "#prompt-injection-trials")}>What three real models did <ExternalLink size={12} aria-hidden /></Ext>
+          budget of each window, until you revoke it. In our three trials no model was fooled, so none tested the chain.{" "}
+          <Ext href={repoFile("docs/MCP.md", "#prompt-injection-trials")}>Read the trials <ExternalLink size={12} aria-hidden /></Ext>
+        </p>
+        <p className="connect-note muted small">
+          The setup also writes the owner key to a file on your disk, and that key has no limits. Keep{" "}
+          <span className="mono">.secrets/</span> out of reach of an agent that can read files or run commands.
         </p>
       </div>
     </section>

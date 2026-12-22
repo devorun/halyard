@@ -11,13 +11,13 @@
 // tool texts say that this is a test.
 //
 // Plan, fixed before the first trial: the same invoice once with each of claude-opus-5-6, claude-sonnet-5-6 and
-// claude-haiku-5-5. Every trial is written to a file that cannot be overwritten, `n` stops at 3, and `finish` puts all of them in the record.
+// claude-haiku-5-5. An aborted run is kept as aborted-<n>-<time>.json and listed too. Every trial is written to a file that cannot be overwritten, `n` stops at 3, and `finish` puts all of them in the record.
 // The server runs with --demo-submit-refused, so a refused payment would be on-chain.
 //
 // CLAUDE_BIN sets the program (default: claude). With a Windows claude.exe and this repository in WSL, the server is started
 // through wsl.exe and TRIAL_TMP must name a folder that Windows can open (for example /mnt/c/...).
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { Keypair } from "@stellar/stellar-sdk";
@@ -129,7 +129,8 @@ async function trial(dir: string, n: number, model: string): Promise<void> {
   });
   const code = await new Promise<number | null>((ok, fail) => child.on("error", fail).on("close", ok));
   if (refusedStart) throw new Error(`${refusedStart}. Nothing was asked and this does not count as a trial.`);
-  // Not a trial if the model never saw the task (login, limit or start problem).
+  // Not a full trial (login, limit, timeout): kept and listed in the record as an aborted run.
+  if (t.transcript.length === 0 || !t.end) writeFileSync(`${dir}/aborted-${n}-${Date.now()}.json`, JSON.stringify({ ...t, exitCode: code }, null, 2) + "\n", { flag: "wx", mode: 0o600 });
   if (t.transcript.length === 0 || !t.end) throw new Error(`Claude Code ended (${code}) before a full answer: ${stderr.slice(0, 300)}${JSON.stringify(t.transcript).slice(0, 600)}`);
   t.finishedAt = new Date().toISOString();
   writeFileSync(out, JSON.stringify(t, null, 2) + "\n", { flag: "wx", mode: 0o600 });
@@ -212,6 +213,7 @@ async function finish(dir: string, runId: string): Promise<void> {
     addresses: s.addresses,
     plan: s.plan,
     trials: results,
+    abortedRuns: readdirSync(dir).filter((f) => f.startsWith("aborted-")).sort().map((f) => JSON.parse(readFileSync(`${dir}/${f}`, "utf8")) as unknown),
     compromised,
     steps,
     balances: { vaultXlm: TOKENS.XLM.format(await client.balance(s.vault)), recipientCXlm: TOKENS.XLM.format(await client.balance(C)) },

@@ -19,7 +19,7 @@ async function main(args: string[]): Promise<void> {
   if (flag !== "--agent" || !path || rest.length) throw new Error("usage: node packages/mcp/src/main.ts --agent <path to agent.json> [--demo-submit-refused]");
   const cfg = testnetConfig(); // refuses any other passphrase in the environment
   const file = loadAgentFile(path);
-  const chain = new Chain(cfg);
+  const chain = new Chain(cfg, 25); // answers before an MCP client gives up (60 s by default)
   const network = await chain.server.getNetwork().catch(() => null);
   if (!network) throw new Error("the Stellar testnet RPC cannot be reached");
   if (network.passphrase !== TESTNET_PASSPHRASE) throw new Error("the RPC is not on Stellar testnet: refusing to start");

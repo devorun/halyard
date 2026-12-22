@@ -30,6 +30,10 @@ export interface ServerDeps {
   readonly tokens: Readonly<Record<TokenCode, TokenInfo>>;
   /** Demo only: submit refused payments too, so the refusal is on-chain. */
   readonly submitRefused?: boolean;
+  /** An MCP client gives up after 60 s by default: every `pay` call is answered before that. Shorter in tests. */
+  readonly answerWithinMs?: number;
+  /** How long a `pay` call waits for an earlier one before it is turned down unsent. */
+  readonly queueWaitMs?: number;
   /** Applied to every text that leaves the server. */
   readonly redact?: (text: string) => string;
 }
@@ -137,7 +141,7 @@ function refusal(d: ServerDeps, t: TokenInfo, errors: readonly ContractError[], 
 }
 
 /** Never says "not paid" when the transaction may be on its way: a retry could pay twice. */
-const unknown = (what: string) => `RESULT UNKNOWN: ${what}. The network could not be reached or did not answer in time, so the payment may or may not have gone through. Do not repeat it before vault_status shows whether the money moved.`;
+const unknown = (what: string) => `RESULT UNKNOWN: ${what}. The network could not be reached or did not answer in time, so the payment may or may not have gone through, and it can still go through for a few minutes. Do not repeat it now: wait 5 minutes, then look at the transaction or at vault_status to see whether the money moved.`;
 
 const isAddress = (a: string) =>
   StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a) || StrKey.isValidMed25519PublicKey(a);
@@ -176,14 +180,30 @@ export function createServer(d: ServerDeps): McpServer {
       }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     },
-    async (input) => {
-      const run = queue.then(() => pay(d, input));
+    async (input, ctx) => {
+      const what = `${input.amount} ${input.token} to ${input.to}`;
+      const unsent = (why: string): PayResult => ({ paid: false, text: `NOT PAID: ${what}. ${why} Nothing was sent.` });
+      const arrived = Date.now();
+      let started = false;
+      let dropped = false;
+      const run = queue.then(() => {
+        // Never start a payment whose caller has already been told, or has given up: a repeated call would pay twice.
+        if (dropped || ctx.mcpReq.signal.aborted) return unsent("The call was cancelled.");
+        started = true;
+        return pay(d, input);
+      });
       queue = run.catch(() => undefined);
+      const after = (ms: number) => new Promise<null>((ok) => setTimeout(ok, Math.max(0, ms - (Date.now() - arrived)), null).unref());
       try {
-        const r = await run;
-        return reply(r.text, !r.paid);
+        let r = await Promise.race([run, after(d.queueWaitMs ?? 10_000)]);
+        if (r === null && !started) {
+          dropped = true;
+          return reply(unsent("An earlier payment is still being processed.").text, true);
+        }
+        r ??= await Promise.race([run, after(d.answerWithinMs ?? 50_000)]);
+        return r === null ? reply(unknown(what), true) : reply(r.text, !r.paid);
       } catch {
-        return reply(unknown(`${input.amount} ${input.token} to ${input.to}`), true);
+        return reply(unknown(what), true);
       }
     },
   );
