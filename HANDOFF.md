@@ -295,18 +295,38 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
   - First demo attempt stopped at `add_context_rule` with OZ 3015 NameTooLong (rule names are at most 20 bytes); its policy
     deploy (`2ecce6ea…`) is an unused orphan instance on testnet. The rule name is now "max-payment agent".
 
+- **P1 part 2, step C: USDC research** (2026-12-22). No contract, client, panel or `docs/proof/` change.
+  - `c742627` `docs/SPIKE.md` section 14 and `contracts/account/tests/usdc.rs` (7 tests). Testnet issuer `GBBD47IF…FLA5`
+    (Circle docs), SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` (Stellar docs = SDK = Horizon), `decimals()`
+    7 read on-chain. The policies work unchanged with it in the Rust tests; **not run on testnet yet**.
+  - `3cc3f3e` README: the max-payment cap is per transfer and can be split, the spending limit bounds the total;
+    "Per-transaction limit" is now "Yes, optional"; new contract in the contract table; TTL run.
+  - TTL: `npm run ttl:extend -- --days 90` with the owner's OK, tx `74d964d1…aedc8`, 25 entries, about 82 testnet XLM. The
+    five shared contracts (instance and code, max-payment policy included), account wasm and showcase vault live until
+    ledger 7,933,790 (90 days). No new contract was deployed in this session.
+  - Checks: cargo test 5+14+12+2+7+27+25 and 11+1, clippy, typecheck, app:typecheck, vitest 62/62, test:digest 12/12,
+    test:client 8/8, test:x402 10/10, app:build, config:check, proof:verify, npm audit 0. Wasm hashes rebuilt from a clean
+    copy: all five unchanged.
+
 ## Next steps
 
-- **P1 part 2 (USDC)**, new session: steps C (research: testnet USDC issuer + SAC from Circle / Stellar docs, decimals read
-  on-chain, sources in `docs/SPIKE.md`; Rust test that allowlist + spending limit work unchanged with a USDC-like SAC; how
-  to get test USDC — stop and ask if the faucet needs a login, CAPTCHA or a user step), D (client token choice, trustline
-  check, `npm run demo:usdc`, proof + `proof:verify`; panel only if visitors can get test USDC without friction), E (README
-  table / Security model / limits / How to run incl. `demo:max-payment`, `/proof` tabs for max-payment and USDC, review of
-  the new contract and client changes in `docs/REVIEW.md` as a dated section). Deadline for features: 26 December evening.
-- **TTL of the new policy**: instance and code live only until about ledger 6,494,183 (7 days after deploy).
-  `npm run ttl:extend -- --days 90` extends just those two entries (the rest is already at 90 days); it needs the owner's OK.
+- **P1 part 2, steps D and E, blocked on test USDC.** Circle's faucet is protected by reCAPTCHA, so the owner requests it:
+  https://faucet.circle.com → USDC → Stellar Testnet → address
+  `GCA3JI3LWPOKJ434OXLGQQIP5NGE6W6PHZZAJZ3HGCP6PINDGVYOFC2I` (20 USDC, once every 2 hours). The account exists, is funded by
+  Friendbot and has the USDC trustline (tx `b43f03b6…aab787`); its key is in `.secrets/usdc/wallet.json` (testnet only,
+  gitignored; fields `publicKey`, `secret`). Size the demo for 20 USDC in total.
+  - **D** (one commit): client agent rule with a token choice (XLM default; `HalyardContracts.token` is already a
+    parameter), limits per token, integers only; clear error before sending if a G recipient has no USDC trustline;
+    `npm run demo:usdc` (USDC into the vault; rule with limit + `maxPerPayment` + allowlist; within the limit ✅, over the
+    window limit ❌, unlisted ❌, XLM with the same rule ❌, revoke ✅, after revoke ❌; every ❌ FAILED on-chain); proof
+    `docs/proof/usdc-<date>.json`, checked by `proof:verify`. Models: `scripts/max-payment-demo.ts`, `verifyMaxPayment`.
+    The panel stays XLM only (visitors would need the reCAPTCHA faucet): say so in the README.
+  - **E** (one commit): README USDC row ("Yes" only after D's proof), Security model (max-payment policy), How to run
+    (`demo:max-payment`, `demo:usdc`); `/proof` tabs for max-payment and USDC (`app/src/lib/proof-runs.ts`,
+    `app/vite.config.ts`); review of the max-payment contract and client changes as a dated section in `docs/REVIEW.md`.
+  - Feature cutoff: 26 December evening.
 
-- Before judging: `npm run ttl:extend -- --dry-run`; entries live until about 2027-03-22 after the 2026-12-22 run.
+- Before judging: `npm run ttl:extend -- --dry-run`; entries live until about 2027-03-22 after the 2026-12-22 runs.
 
 - Watch for answers to our comment on x402-foundation/x402#3764, posted 2026-12-21 with the owner's approval:
   https://github.com/x402-foundation/x402/issues/3764#issuecomment-7909129991 (text: `docs/x402-issue-comment.md`).
@@ -335,7 +355,7 @@ npm run config:gen / config:check               # public panel config from docs/
 npm run brand:gen                               # favicon, symbol SVGs, OG / touch-icon HTML from app/src/brand/symbol.ts
 npm run app:test && npm run app:typecheck
 npm run test:digest && npm run test:client && npm run typecheck
-(cd contracts && cargo test)                    # 5 + 14 + 12 + 2 + 27 + 25
+(cd contracts && cargo test)                    # 5 + 14 + 12 + 2 + 7 + 27 + 25
 (cd contracts/mldsa-verifier && cargo test)     # 11 + 1
 npm run demo / proof:verify / proof:readme      # demo rewrites latest.json; then config:gen + proof:readme
 npm run demo -- --regression                    # writes only docs/proof/regression-<run id>.json
