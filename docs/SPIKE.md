@@ -596,3 +596,60 @@ The ceiling of 400,000 leaves about 15% above the simulated fee. Testnet rent pr
   (text in `docs/x402-issue-comment.md`).
 - Not chosen: policies without events (new contracts and vault, no audit trail in events) and Rail402's `upto` scheme
   (spends through `approve` on a settlement contract, which our policies refuse).
+
+## 14. USDC on testnet (2026-12-22)
+
+Question: can an agent rule pay in Circle's testnet USDC with the contracts exactly as they are? **Yes, in the Rust tests;
+not run on testnet yet**, because getting test USDC needs a person (14.4).
+
+### 14.1 Asset and contract
+
+| | Value | Source |
+|---|---|---|
+| Testnet issuer | `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` | [Circle: USDC contract addresses](https://developers.circle.com/stablecoins/usdc-contract-addresses), "Stellar Testnet"; the same in Circle's [Transfer USDC on Stellar](https://developers.circle.com/stablecoins/quickstarts/transfer-usdc-stellar) |
+| Stellar Asset Contract (SAC) | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` | Stellar docs, [cross-chain-transfers.mdx](https://github.com/stellar/stellar-docs/blob/main/docs/tokens/cross-chain-transfers.mdx) (USDC SAC, Testnet) |
+
+Circle's pages give the issuer, not the SAC. The SAC address follows from the asset and the network, and three independent
+readings agree: the Stellar docs, `new Asset("USDC", issuer).contractId(Networks.TESTNET)` in the SDK, and `contract_id` in
+Horizon's `/assets` record.
+
+### 14.2 Read from the chain
+
+- Simulated calls on the SAC at ledger 6,378,576: `decimals()` = **7**, `symbol()` = `USDC`, `name()` = `USDC:GBBD47IF...FLA5`.
+  Circle also documents seven decimals on Stellar ([CCTP on Stellar](https://developers.circle.com/cctp/references/stellar)),
+  against six on other chains. 1 USDC = 10,000,000 units, the same scale as XLM and stroops.
+- Issuer flags on Horizon: `auth_required` false (a new trustline is authorized at once), `auth_revocable` true (Circle can
+  freeze a holder), `auth_clawback_enabled` false. The policies cannot change that.
+- A `G` account needs a USDC trustline to receive. A contract, such as a vault, does not.
+
+### 14.3 The policies work unchanged
+
+By code: the token is a parameter everywhere. The rule is `CallContract(token)`; the allowlist stores the token at install,
+requires it to equal the rule's contract, and compares it on every call; OpenZeppelin's spending limit and our max-payment
+policy read only the function name and the `amount` argument (an `i128` in the token's smallest unit). Nothing names XLM.
+Budget and cap are stored per (vault, rule), and a rule covers one token, so limits are per token.
+
+By test: `contracts/account/tests/usdc.rs` (7 tests, real `__check_auth`, real Ed25519 signatures) builds the SAC from the
+asset `USDC` + Circle's testnet issuer under the testnet network ID, which gives the testnet address above. The balances
+are local to the test host; no Circle USDC is involved.
+
+| Case | Result |
+|---|---|
+| Within the cap and the limit, to a `G` account with a trustline and to a contract | passes |
+| 0.0000001 USDC over the window's limit | 3221 |
+| Recipient not on the list | 15 |
+| Over the cap by 0.0000001 USDC | 111 |
+| 4 USDC in two parts under a 3 USDC cap | passes: the cap is per transfer; the limit then stops the total |
+| XLM with the USDC rule | OZ `UnvalidatedContext` |
+| Listed `G` account without a trustline | the policies admit it, the SAC refuses it, nothing is spent |
+| After the owner removes the rule | OZ `ContextRuleNotFound` |
+
+The trustline case is why the client should check the recipient before it sends: the refusal comes from the token, not from
+a Halyard policy, and would cost a fee.
+
+### 14.4 Getting test USDC
+
+[Circle's faucet](https://faucet.circle.com) lists Stellar Testnet and gives 20 USDC per address every 2 hours, without a
+login. The page is protected by reCAPTCHA, so no script of ours can or should request it: a person has to. The receiving
+`G` account needs the trustline first. For the same reason the panel cannot give visitors test USDC the way Friendbot
+gives them XLM.
