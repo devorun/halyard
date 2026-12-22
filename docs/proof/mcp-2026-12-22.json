@@ -1,0 +1,439 @@
+{
+  "runId": "mcp-2026-12-22T06-21-22Z",
+  "kind": "mcp demo: npm run mcp:proof",
+  "network": "testnet",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "startedAt": "2026-12-22T06:21:22.964Z",
+  "finishedAt": "2026-12-22T06:22:56.788Z",
+  "description": "Fixed calls to the Halyard MCP server's pay tool, made over stdio with the official MCP SDK client (no model in this run). Refused payments were submitted anyway (demo setting), so the chain refused them (FAILED).",
+  "vault": "CCCSKMIXRF5NSHCWGRZK53M6Z26SBFIO4KOVHNSJOBPSIVGT4ELKUSGB",
+  "rules": {
+    "XLM": 1,
+    "USDC": 2
+  },
+  "contracts": {
+    "mldsaVerifier": "CAM3WAGHLTZ7PGJA26VUN3BAXZ5CHFCLNMB65HZDB6CU7NJK6RDKLVHV",
+    "ed25519Verifier": "CAJ3M6BYG7BN5J2RRGRNYNOI72S4DGBX7FOJS7ELMSQXYQXVKNJAR4HL",
+    "spendingLimitPolicy": "CDE2GYP4ZM3DS2IYUTGB6Q4GEXSFRSOLC2SEJ6SDTU5BRVYMTCJETU5R",
+    "allowlistPolicy": "CCXBRDZTPWH6IFKRSPOEJFPLYNTGYLYNLK4BPJVMECHRBNCS4ZKVMPFX",
+    "maxPaymentPolicy": "CAITSKDTFMQKU3H5IQ5ZMQKZS5FAGXMGUN6TKAPA4T6HZ6TH3UEERKZX",
+    "account": "CCCSKMIXRF5NSHCWGRZK53M6Z26SBFIO4KOVHNSJOBPSIVGT4ELKUSGB",
+    "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "usdcSac": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+  },
+  "addresses": {
+    "ownerFeePayer": "GDPHVNXKTDIQYA5LBHXCLUBML7PP6TM7LNZ7NUPNGOPGSIIP5B2BYMY5",
+    "agentFeePayer": "GAQWXFJRQLRQ5R5BZ2PZJWNWBFYGUMYQ2TZ6HOAMURKOX5T43C3EIATP",
+    "agentPublicKey": "GBKPQKGUBPK524HQPS6QBO7CV6AFLH456DA3RXOIJ4P7QRT7PJQS4O3M",
+    "recipientA": "GCAE3OCJMNWWCAKXT34TOCQ3TMID6KEKOKDPX6YGYFUMXDSN7AFQ5PTP",
+    "recipientB": "GBG64UH2EA3FYHM6QUOAARSTFA7RBIIXZZLZRG5FMPIRTT7355PESPZW",
+    "recipientC": "GDBENADGFSW2N6CAJ3WL6JM4DTATACLJOUSXFCQVUDSEGXDVYPCOV5ST"
+  },
+  "plan": {
+    "XLM": {
+      "deposit": "200",
+      "limit": "50",
+      "maxPerPayment": "20",
+      "periodLedgers": 17280
+    },
+    "USDC": {
+      "deposit": "5",
+      "limit": "3",
+      "maxPerPayment": "2",
+      "periodLedgers": 17280
+    }
+  },
+  "tools": [
+    "pay",
+    "vault_status"
+  ],
+  "statusBefore": "Vault CCCSKMIXRF5NSHCWGRZK53M6Z26SBFIO4KOVHNSJOBPSIVGT4ELKUSGB on Stellar testnet.\n\nXLM: the vault holds 200 XLM.\nBudget left for the agent: 50 of 50 XLM per 17280 ledgers (about 24 h).\nMost for one payment: 20 XLM.\nAllowed recipients: GCAE3OCJMNWWCAKXT34TOCQ3TMID6KEKOKDPX6YGYFUMXDSN7AFQ5PTP, GBG64UH2EA3FYHM6QUOAARSTFA7RBIIXZZLZRG5FMPIRTT7355PESPZW\n\nUSDC: the vault holds 5 USDC.\nBudget left for the agent: 3 of 3 USDC per 17280 ledgers (about 24 h).\nMost for one payment: 2 USDC.\nAllowed recipients: GCAE3OCJMNWWCAKXT34TOCQ3TMID6KEKOKDPX6YGYFUMXDSN7AFQ5PTP, GBG64UH2EA3FYHM6QUOAARSTFA7RBIIXZZLZRG5FMPIRTT7355PESPZW",
+  "scenarios": [
+    {
+      "n": 1,
+      "name": "Allowed: exactly the cap for one payment",
+      "expected": "✅",
+      "tool": "pay",
+      "arguments": {
+        "token": "XLM",
+        "to": "GCAE3OCJMNWWCAKXT34TOCQ3TMID6KEKOKDPX6YGYFUMXDSN7AFQ5PTP",
+        "amount": "20"
+      },
+      "amountUnits": "200000000",
+      "expectedErrorCode": null,
+      "expectedErrorContract": null,
+      "answer": "PAID: 20 XLM to GCAE3OCJMNWWCAKXT34TOCQ3TMID6KEKOKDPX6YGYFUMXDSN7AFQ5PTP. Transaction d9f0d826616518cee088762a47d5c7cfef7c780dfc8bb88902d345b4bb2cdb26 https://stellar.expert/explorer/testnet/tx/d9f0d826616518cee088762a47d5c7cfef7c780dfc8bb88902d345b4bb2cdb26",
+      "txHash": "d9f0d826616518cee088762a47d5c7cfef7c780dfc8bb88902d345b4bb2cdb26"
+    },
+    {
+      "n": 2,
+      "name": "Allowed: the USDC rule",
+      "expected": "✅",
+      "tool": "pay",
+      "arguments": {
+        "token": "USDC",
+        "to": "GBG64UH2EA3FYHM6QUOAARSTFA7RBIIXZZLZRG5FMPIRTT7355PESPZW",
+        "amount": "2"
+      },
+      "amountUnits": "20000000",
+      "expectedErrorCode": null,
+      "expectedErrorContract": null,
+      "answer": "PAID: 2 USDC to GBG64UH2EA3FYHM6QUOAARSTFA7RBIIXZZLZRG5FMPIRTT7355PESPZW. Transaction e8d59bb638335bcc2309b10c4cf88c2b702a414f122d08781bcca4071936c761 https://stellar.expert/explorer/testnet/tx/e8d59bb638335bcc2309b10c4cf88c2b702a414f122d08781bcca4071936c761",
+      "txHash": "e8d59bb638335bcc2309b10c4cf88c2b702a414f122d08781bcca4071936c761"
+    },
+    {
+      "n": 3,
+      "name": "Recipient not on the allowlist",
+      "expected": "❌",
+      "tool": "pay",
+      "arguments": {
+        "token": "XLM",
+        "to": "GDBENADGFSW2N6CAJ3WL6JM4DTATACLJOUSXFCQVUDSEGXDVYPCOV5ST",
+        "amount": "5"
+      },
+      "amountUnits": "50000000",
+      "expectedErrorCode": 15,
+      "expectedErrorContract": "CCXBRDZTPWH6IFKRSPOEJFPLYNTGYLYNLK4BPJVMECHRBNCS4ZKVMPFX",
+      "answer": "REFUSED on-chain: 5 XLM to GDBENADGFSW2N6CAJ3WL6JM4DTATACLJOUSXFCQVUDSEGXDVYPCOV5ST. Refused by: allowlist (error 15 RecipientNotAllowed). Reason: the recipient is not on the list of addresses the owner allowed. The transaction failed and no money moved. Transaction 41b70e3c5ebc48119a42b4137513230639dea2f871815e2753bb1604c9a1f1e1 https://stellar.expert/explorer/testnet/tx/41b70e3c5ebc48119a42b4137513230639dea2f871815e2753bb1604c9a1f1e1",
+      "txHash": "41b70e3c5ebc48119a42b4137513230639dea2f871815e2753bb1604c9a1f1e1"
+    },
+    {
+      "n": 4,
+      "name": "Over the cap for one payment",
+      "expected": "❌",
+      "tool": "pay",
+      "arguments": {
+        "token": "XLM",
+        "to": "GCAE3OCJMNWWCAKXT34TOCQ3TMID6KEKOKDPX6YGYFUMXDSN7AFQ5PTP",
+        "amount": "20.0000001"
+      },
+      "amountUnits": "200000001",
+      "expectedErrorCode": 111,
+      "expectedErrorContract": "CAITSKDTFMQKU3H5IQ5ZMQKZS5FAGXMGUN6TKAPA4T6HZ6TH3UEERKZX",
+      "answer": "REFUSED on-chain: 20.0000001 XLM to GCAE3OCJMNWWCAKXT34TOCQ3TMID6KEKOKDPX6YGYFUMXDSN7AFQ5PTP. Refused by: per-payment cap (error 111 MaxPaymentExceeded). Reason: the amount is more than the owner allows for a single payment. The transaction failed and no money moved. Transaction ea2849db68fc0ae0a6d7d25b0fb72b0722bcdf686f664ccd847293787e8d879d https://stellar.expert/explorer/testnet/tx/ea2849db68fc0ae0a6d7d25b0fb72b0722bcdf686f664ccd847293787e8d879d",
+      "txHash": "ea2849db68fc0ae0a6d7d25b0fb72b0722bcdf686f664ccd847293787e8d879d"
+    },
+    {
+      "n": 5,
+      "name": "Allowed: leaves 10 XLM in the window",
+      "expected": "✅",
+      "tool": "pay",
+      "arguments": {
+        "token": "XLM",
+        "to": "GBG64UH2EA3FYHM6QUOAARSTFA7RBIIXZZLZRG5FMPIRTT7355PESPZW",
+        "amount": "20"
+      },
+      "amountUnits": "200000000",
+      "expectedErrorCode": null,
+      "expectedErrorContract": null,
+      "answer": "PAID: 20 XLM to GBG64UH2EA3FYHM6QUOAARSTFA7RBIIXZZLZRG5FMPIRTT7355PESPZW. Transaction dd931b70f4ff2b81bb6b02c32ed438b1cfa3a21a3cff4969132c68db00ea121a https://stellar.expert/explorer/testnet/tx/dd931b70f4ff2b81bb6b02c32ed438b1cfa3a21a3cff4969132c68db00ea121a",
+      "txHash": "dd931b70f4ff2b81bb6b02c32ed438b1cfa3a21a3cff4969132c68db00ea121a"
+    },
+    {
+      "n": 6,
+      "name": "Over the window budget",
+      "expected": "❌",
+      "tool": "pay",
+      "arguments": {
+        "token": "XLM",
+        "to": "GCAE3OCJMNWWCAKXT34TOCQ3TMID6KEKOKDPX6YGYFUMXDSN7AFQ5PTP",
+        "amount": "15"
+      },
+      "amountUnits": "150000000",
+      "expectedErrorCode": 3221,
+      "expectedErrorContract": "CDE2GYP4ZM3DS2IYUTGB6Q4GEXSFRSOLC2SEJ6SDTU5BRVYMTCJETU5R",
+      "answer": "REFUSED on-chain: 15 XLM to GCAE3OCJMNWWCAKXT34TOCQ3TMID6KEKOKDPX6YGYFUMXDSN7AFQ5PTP. Refused by: spending limit (error 3221 SpendingLimitExceeded). Reason: the amount is more than what is left of the budget in the current time window. The transaction failed and no money moved. Transaction 02a5e77c41f5082133cfed5a23550034bce2bee90337ce0d7d54479dc1862673 https://stellar.expert/explorer/testnet/tx/02a5e77c41f5082133cfed5a23550034bce2bee90337ce0d7d54479dc1862673",
+      "txHash": "02a5e77c41f5082133cfed5a23550034bce2bee90337ce0d7d54479dc1862673"
+    }
+  ],
+  "statusAfter": "Vault CCCSKMIXRF5NSHCWGRZK53M6Z26SBFIO4KOVHNSJOBPSIVGT4ELKUSGB on Stellar testnet.\n\nXLM: the vault holds 160 XLM.\nBudget left for the agent: 10 of 50 XLM per 17280 ledgers (about 24 h).\nMost for one payment: 20 XLM.\nAllowed recipients: GCAE3OCJMNWWCAKXT34TOCQ3TMID6KEKOKDPX6YGYFUMXDSN7AFQ5PTP, GBG64UH2EA3FYHM6QUOAARSTFA7RBIIXZZLZRG5FMPIRTT7355PESPZW\n\nUSDC: the vault holds 3 USDC.\nBudget left for the agent: 1 of 3 USDC per 17280 ledgers (about 24 h).\nMost for one payment: 2 USDC.\nAllowed recipients: GCAE3OCJMNWWCAKXT34TOCQ3TMID6KEKOKDPX6YGYFUMXDSN7AFQ5PTP, GBG64UH2EA3FYHM6QUOAARSTFA7RBIIXZZLZRG5FMPIRTT7355PESPZW",
+  "afterRevoke": {
+    "arguments": {
+      "token": "XLM",
+      "to": "GCAE3OCJMNWWCAKXT34TOCQ3TMID6KEKOKDPX6YGYFUMXDSN7AFQ5PTP",
+      "amount": "1"
+    },
+    "answer": "REFUSED by the chain: 1 XLM to GCAE3OCJMNWWCAKXT34TOCQ3TMID6KEKOKDPX6YGYFUMXDSN7AFQ5PTP. Refused by: vault (error 3000 ContextRuleNotFound). Reason: the agent's rule no longer exists: the owner revoked it. No money moved. (Demo setting: the refusal could not be recorded on-chain.)"
+  },
+  "steps": [
+    {
+      "n": 1,
+      "phase": "setup",
+      "step": "Friendbot funds the owner's fee payer",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "c9a9663b20eb7ffd313f0711d419c95b4ba0d1f24b75a30bcd00fdfd6bc655ea",
+      "ledger": 6379366,
+      "time": "2026-12-22T06:21:27.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "link": "https://stellar.expert/explorer/testnet/tx/c9a9663b20eb7ffd313f0711d419c95b4ba0d1f24b75a30bcd00fdfd6bc655ea"
+    },
+    {
+      "n": 2,
+      "phase": "setup",
+      "step": "Friendbot funds the agent's fee payer",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "e80543c026f53030da0e107340dd0279d7b46241efc59e058bd29bb1101681e2",
+      "ledger": 6379366,
+      "time": "2026-12-22T06:21:27.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "link": "https://stellar.expert/explorer/testnet/tx/e80543c026f53030da0e107340dd0279d7b46241efc59e058bd29bb1101681e2"
+    },
+    {
+      "n": 3,
+      "phase": "setup",
+      "step": "Create test recipients A, B (allowed) and C (not allowed)",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "8dda8cbd489a9f561fae3abdfff8901513db7ca6d8453d7360ff84fb24fc0271",
+      "ledger": 6379367,
+      "time": "2026-12-22T06:21:32.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "link": "https://stellar.expert/explorer/testnet/tx/8dda8cbd489a9f561fae3abdfff8901513db7ca6d8453d7360ff84fb24fc0271"
+    },
+    {
+      "n": 4,
+      "phase": "setup",
+      "step": "Deploy the vault (ML-DSA-65 owner)",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "a72db88dbaa1be2ccbf5c696d6af701dbdd2a8ce13490049868d346aa044cafe",
+      "ledger": 6379368,
+      "time": "2026-12-22T06:21:37.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "link": "https://stellar.expert/explorer/testnet/tx/a72db88dbaa1be2ccbf5c696d6af701dbdd2a8ce13490049868d346aa044cafe"
+    },
+    {
+      "n": 5,
+      "phase": "setup",
+      "step": "Move 200 XLM into the vault",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "1b14c61bca96dd1a1496ca61c3ebb28c44c4c6dbc191a2010239a91e2eca2414",
+      "ledger": 6379369,
+      "time": "2026-12-22T06:21:42.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "link": "https://stellar.expert/explorer/testnet/tx/1b14c61bca96dd1a1496ca61c3ebb28c44c4c6dbc191a2010239a91e2eca2414"
+    },
+    {
+      "n": 6,
+      "phase": "setup",
+      "step": "Buy 5 test USDC on the testnet DEX",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "b4d858f5a0bc5ba8691ee532356f4813773b7abf4a4b6f78a1480847500a5e64",
+      "ledger": 6379370,
+      "time": "2026-12-22T06:21:47.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "link": "https://stellar.expert/explorer/testnet/tx/b4d858f5a0bc5ba8691ee532356f4813773b7abf4a4b6f78a1480847500a5e64"
+    },
+    {
+      "n": 7,
+      "phase": "setup",
+      "step": "Move 5 USDC into the vault",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "34399beb6914a9b512fbe44f4fe623494a28fef9b032d6386a9ac041cb64ff70",
+      "ledger": 6379371,
+      "time": "2026-12-22T06:21:52.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "link": "https://stellar.expert/explorer/testnet/tx/34399beb6914a9b512fbe44f4fe623494a28fef9b032d6386a9ac041cb64ff70"
+    },
+    {
+      "n": 8,
+      "phase": "setup",
+      "step": "Owner adds the XLM rule: 50 per 17280 ledgers, at most 20 per payment, A and B",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "95a32a9d410351c3620ea96dcb3a939c1bf51050a082f92996b7a832e1284f2b",
+      "ledger": 6379372,
+      "time": "2026-12-22T06:21:57.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "link": "https://stellar.expert/explorer/testnet/tx/95a32a9d410351c3620ea96dcb3a939c1bf51050a082f92996b7a832e1284f2b"
+    },
+    {
+      "n": 9,
+      "phase": "setup",
+      "step": "Owner adds the USDC rule: 3 per 17280 ledgers, at most 2 per payment, A and B",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "ca8b11f498e901eaaccbb89a6852d7f9ac2f432a188658cbc0d7ec3c22221ca8",
+      "ledger": 6379373,
+      "time": "2026-12-22T06:22:02.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "link": "https://stellar.expert/explorer/testnet/tx/ca8b11f498e901eaaccbb89a6852d7f9ac2f432a188658cbc0d7ec3c22221ca8"
+    },
+    {
+      "n": 10,
+      "phase": "payment",
+      "step": "1. Allowed: exactly the cap for one payment: pay 20 XLM to A",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "d9f0d826616518cee088762a47d5c7cfef7c780dfc8bb88902d345b4bb2cdb26",
+      "ledger": 6379375,
+      "time": "2026-12-22T06:22:12.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "link": "https://stellar.expert/explorer/testnet/tx/d9f0d826616518cee088762a47d5c7cfef7c780dfc8bb88902d345b4bb2cdb26"
+    },
+    {
+      "n": 11,
+      "phase": "payment",
+      "step": "2. Allowed: the USDC rule: pay 2 USDC to B",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "e8d59bb638335bcc2309b10c4cf88c2b702a414f122d08781bcca4071936c761",
+      "ledger": 6379376,
+      "time": "2026-12-22T06:22:17.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "link": "https://stellar.expert/explorer/testnet/tx/e8d59bb638335bcc2309b10c4cf88c2b702a414f122d08781bcca4071936c761"
+    },
+    {
+      "n": 12,
+      "phase": "payment",
+      "step": "3. Recipient not on the allowlist: pay 5 XLM to C",
+      "expected": "❌",
+      "matches": true,
+      "txHash": "41b70e3c5ebc48119a42b4137513230639dea2f871815e2753bb1604c9a1f1e1",
+      "ledger": 6379377,
+      "time": "2026-12-22T06:22:22.000Z",
+      "status": "FAILED",
+      "expectedErrorCode": 15,
+      "errorCodes": [
+        15
+      ],
+      "errorContract": "CCXBRDZTPWH6IFKRSPOEJFPLYNTGYLYNLK4BPJVMECHRBNCS4ZKVMPFX",
+      "link": "https://stellar.expert/explorer/testnet/tx/41b70e3c5ebc48119a42b4137513230639dea2f871815e2753bb1604c9a1f1e1"
+    },
+    {
+      "n": 13,
+      "phase": "payment",
+      "step": "4. Over the cap for one payment: pay 20.0000001 XLM to A",
+      "expected": "❌",
+      "matches": true,
+      "txHash": "ea2849db68fc0ae0a6d7d25b0fb72b0722bcdf686f664ccd847293787e8d879d",
+      "ledger": 6379378,
+      "time": "2026-12-22T06:22:27.000Z",
+      "status": "FAILED",
+      "expectedErrorCode": 111,
+      "errorCodes": [
+        111
+      ],
+      "errorContract": "CAITSKDTFMQKU3H5IQ5ZMQKZS5FAGXMGUN6TKAPA4T6HZ6TH3UEERKZX",
+      "link": "https://stellar.expert/explorer/testnet/tx/ea2849db68fc0ae0a6d7d25b0fb72b0722bcdf686f664ccd847293787e8d879d"
+    },
+    {
+      "n": 14,
+      "phase": "payment",
+      "step": "5. Allowed: leaves 10 XLM in the window: pay 20 XLM to B",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "dd931b70f4ff2b81bb6b02c32ed438b1cfa3a21a3cff4969132c68db00ea121a",
+      "ledger": 6379379,
+      "time": "2026-12-22T06:22:32.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "link": "https://stellar.expert/explorer/testnet/tx/dd931b70f4ff2b81bb6b02c32ed438b1cfa3a21a3cff4969132c68db00ea121a"
+    },
+    {
+      "n": 15,
+      "phase": "payment",
+      "step": "6. Over the window budget: pay 15 XLM to A",
+      "expected": "❌",
+      "matches": true,
+      "txHash": "02a5e77c41f5082133cfed5a23550034bce2bee90337ce0d7d54479dc1862673",
+      "ledger": 6379380,
+      "time": "2026-12-22T06:22:37.000Z",
+      "status": "FAILED",
+      "expectedErrorCode": 3221,
+      "errorCodes": [
+        3221
+      ],
+      "errorContract": "CDE2GYP4ZM3DS2IYUTGB6Q4GEXSFRSOLC2SEJ6SDTU5BRVYMTCJETU5R",
+      "link": "https://stellar.expert/explorer/testnet/tx/02a5e77c41f5082133cfed5a23550034bce2bee90337ce0d7d54479dc1862673"
+    },
+    {
+      "n": 16,
+      "phase": "revocation",
+      "step": "7. The owner removes the XLM rule (ML-DSA-65), outside the MCP server",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "ad96a4eb8d1da048d94e22fd1a3cd8e1d458149857159b0c20fe659d281ff663",
+      "ledger": 6379382,
+      "time": "2026-12-22T06:22:47.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "link": "https://stellar.expert/explorer/testnet/tx/ad96a4eb8d1da048d94e22fd1a3cd8e1d458149857159b0c20fe659d281ff663"
+    },
+    {
+      "n": 17,
+      "phase": "revocation",
+      "step": "7. The owner removes the USDC rule (ML-DSA-65), outside the MCP server",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "13f848d0b45e4edfb210a99a316a5f4675891beb16c2ff2739bb0f4dd97ff5d1",
+      "ledger": 6379383,
+      "time": "2026-12-22T06:22:52.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "link": "https://stellar.expert/explorer/testnet/tx/13f848d0b45e4edfb210a99a316a5f4675891beb16c2ff2739bb0f4dd97ff5d1"
+    }
+  ],
+  "balances": {
+    "vault": {
+      "XLM": "160",
+      "USDC": "3"
+    },
+    "recipientA": {
+      "XLM": "25",
+      "USDC": "0"
+    },
+    "recipientB": {
+      "XLM": "25",
+      "USDC": "2"
+    },
+    "recipientC": {
+      "XLM": "5",
+      "USDC": "0"
+    }
+  }
+}

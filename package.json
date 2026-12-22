@@ -14,6 +14,8 @@
     "usdc:wallet": "node --env-file-if-exists=.env scripts/usdc-wallet.ts",
     "mcp:setup": "node --env-file-if-exists=.env scripts/mcp-setup.ts setup",
     "mcp:revoke": "node --env-file-if-exists=.env scripts/mcp-setup.ts revoke",
+    "mcp:proof": "node --env-file-if-exists=.env scripts/mcp-proof.ts",
+    "mcp:injection": "node --env-file-if-exists=.env scripts/mcp-injection.ts",
     "proof:verify": "node --env-file-if-exists=.env scripts/verify-proof.ts",
     "proof:readme": "node scripts/proof-readme.ts",
     "showcase:setup": "node --env-file-if-exists=.env scripts/showcase.ts setup",
