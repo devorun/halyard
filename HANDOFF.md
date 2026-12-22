@@ -400,7 +400,8 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
     the site: keep them. All internal links and anchors checked, external ones answered 200.
   - `23a2364` SECURITY.md "ML-DSA level": a stored signer cannot be downgraded; the owner itself can still add a weaker key.
 
-- **"Try to rob this vault"** (2026-12-22, branch `feat/rob-the-vault`, open PR, **not merged**). Contracts, shared deployments, showcase
+- **"Try to rob this vault"** (2026-12-22, branch `feat/rob-the-vault`, PR https://github.com/devorun/halyard/pull/3, **merged** to `main`
+  as `1d3a332` the same day). Contracts, shared deployments, showcase
   vault, proof files and dependencies untouched. Three commits that can be reverted one by one (newest first: B builds on A):
   - A, the flow: `app/src/lib/rob-session.ts` (steps, resume after a failure, verdict), `rob-input.ts` (form checks), `handoff.ts` (gives
     the vault to the panel through memory), `app/src/rob/` (lazy chunk with the UI), `app/src/site/{RobStage,VaultDoor,RecordedRun}.tsx`.
@@ -421,9 +422,6 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
 
 ## Next steps
 
-0. **PR `feat/rob-the-vault`:** the owner looks at it and decides. Do not merge without the owner's explicit OK. If it is not in order by the
-   evening of 25 December it is not merged and `main` stays as it is. After a merge: open the live site once, press the button, and check
-   that the README's first link leads to it. The independent review below comes after this decision.
 1. **Independent review (item 3).** One fresh subagent, as a sceptical auditor who sees the code for the first time:
    `contracts/max-payment-policy`, the USDC changes in `packages/client` (`tokens.ts`, `halyard.ts`), `packages/mcp`, the owner key encryption
    (`scripts/owner-file.ts`, `scripts/mcp-setup.ts`), the claims in README, `docs/` and the site, and also this round's fee changes and x402
