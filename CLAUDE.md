@@ -35,3 +35,4 @@ These rules apply to every session in this repository.
 - One task per session. Before saying "done", run the tests and show the output.
 - When context or usage reaches about 50%, do not start new work. Bring the current task to a working, tested state and commit it. Then write HANDOFF.md (done, next steps, commands to run, open issues), commit it without secrets and tell the owner to open a new session.
 - Do not deviate from the plan on your own (for example switching to approach B). Ask the owner.
+- Run the tests for what you changed, once. Run the full suite once at the end. Do what was asked; list other ideas at the end instead of doing them. Changes to contracts, keys or signing get as much checking as they need.

@@ -9,6 +9,7 @@ import {
   formatXlm,
   fromHex,
   mldsaKeyFromSeed,
+  explainRefusal,
   ownerSigner,
   randomBytes,
   toBase64,
@@ -465,7 +466,7 @@ export async function agentPay(v: Vault, who: "agent" | "attacker", label: strin
     hash: o.hash || null,
     status: o.status,
     codes,
-    reason: ok ? null : describeRejection(codes, ctx),
+    reason: ok ? null : describeRejection(codes, ctx, explainRefusal(o.contractErrors, v.client.contracts).source),
     trapped: o.opResult === "invokeHostFunctionTrapped",
     remainingBefore: r.remainingBefore,
   };

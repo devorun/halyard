@@ -1,4 +1,5 @@
 // Contract error codes → plain language, and friendly messages for network / Friendbot / balance errors.
+import type { RefusalSource } from "../../../packages/client/src/refusals.ts";
 import { BackupError } from "./backup.ts";
 
 export interface CodeInfo {
@@ -16,6 +17,12 @@ export const CONTRACT_ERRORS: Record<number, CodeInfo> = {
   3000: { code: 3000, title: "No such rule: agent revoked", detail: "The agent's rule no longer exists on the account (OpenZeppelin smart account)." },
   3223: { code: 3223, title: "Not allowed by the spending limit policy", detail: "The spending limit policy refused this call." },
   3002: { code: 3002, title: "Unvalidated context", detail: "No rule of the account authorizes this call." },
+};
+
+/** The token contract's own codes. They overlap with the policies' numbers (13 is also the allowlist's). */
+const TOKEN_ERRORS: Record<number, CodeInfo> = {
+  10: { code: 10, title: "The vault's balance is too low", detail: "The vault does not hold enough of this token for the payment (error of the token contract, not of a policy)." },
+  13: { code: 13, title: "The recipient has no trustline", detail: "The recipient must add a trustline for this token first (error of the token contract, not of a policy)." },
 };
 
 export interface PaymentContext {
@@ -39,9 +46,13 @@ export const RULE_EXPIRED: CodeInfo = {
 
 /**
  * Human-readable reason for a rejected agent payment. When more than one policy would refuse the payment,
- * which one reports first depends on policy order, so the message names all of them.
+ * which one reports first depends on policy order, so the message names all of them. `source` is the contract that
+ * raised the first code (`explainRefusal`): a token error is described as the token's.
  */
-export function describeRejection(codes: readonly number[], ctx?: PaymentContext): CodeInfo {
+export function describeRejection(codes: readonly number[], ctx?: PaymentContext, source?: RefusalSource): CodeInfo {
+  if (source === "token" && codes.length) {
+    return TOKEN_ERRORS[codes[0]] ?? { code: codes[0], title: `Token error ${codes[0]}`, detail: "The token contract refused the transfer." };
+  }
   const policyCode = codes.find((c) => c === 3221 || c === 15 || c === 111);
   const refusing = [ctx?.overLimit && 3221, ctx?.notListed && 15, ctx?.overMax && 111].filter((c): c is number => typeof c === "number");
   if (policyCode !== undefined && refusing.length > 1) {

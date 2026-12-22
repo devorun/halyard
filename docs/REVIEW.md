@@ -292,7 +292,7 @@ one-line faults put into a copy of the contract to see whether its own tests not
 | ID | Title | Severity | Finding | Status |
 |---|---|---|---|---|
 | MP-01 | `limit` and transfer amounts accept a JS number and can lose precision above 2^53 | Low | Verified (PoC) | Fixed (same day, with the token choice in the client) |
-| MP-02 | Token errors are described as policy or account refusals (codes 10 and 13 overlap) | Low | Verified (PoC) | Open (13 needs a non-native token, so the XLM panel cannot reach it) |
+| MP-02 | Token errors are described as policy or account refusals (codes 10 and 13 overlap) | Low | Verified (PoC) | Fixed (same day: the contract that raised the code decides the text) |
 | MP-03 | `maxPayment()` returns "no cap" if the rule uses another max-payment contract than the configured one | Info | Verified (PoC) | Open (only with a changed `VITE_MAX_PAYMENT_POLICY`) |
 | MP-04 | The cap is per transfer and can be split | Info | Verified (test) | Documented (README: Security model and Limits) |
 | MP-05 | A cap equal to the budget never refuses anything either, but the panel warns only above it | Info | Verified (code) | Accepted (harmless) |
@@ -334,7 +334,8 @@ that has the policy, or change or remove the cap.
 - **MP-02** `app/src/lib/errors.ts` (`describeRejection`). The codes are looked up without the contract that raised them.
   The token's 13 (no trustline) is the allowlist's 13 (muxed recipient), and its 10 (balance too low) reads "The account
   rejected the call". Reachable in the panel today: a payment within the budget but above the vault's balance. The wrong
-  text changes no decision. Fix: use the contract ID, which `ContractError` already carries.
+  text changes no decision. **Fixed:** `agentPay` passes the contract that raised the error (`explainRefusal`), and the token's
+  codes get their own text.
 - **MP-03** `HalyardClient.maxPayment`. "Not installed" in the configured contract is read as "no cap". The chain still
   enforces the real cap; only the display is wrong.
 - **MP-04** Test `split_payments_pass_the_cap_and_stop_at_the_limit` in `contracts/account/tests/usdc.rs`.
@@ -362,4 +363,4 @@ what was looked at:
 - The purchase accepts only quotes that end in Circle's testnet issuer and lets the network enforce the maximum price
   (`sendMax`). Whoever sells on the testnet DEX sets the price up to that maximum. Only test XLM is spent.
 - MP-02 matters more with USDC (the token's own codes 10 and 13). `demo:usdc` and `proof:verify` compare the contract that
-  raised the error as well as the code; the panel, which is XLM only, still does not.
+  raised the error as well as the code; the panel did not at that time and does since the MP-02 fix.

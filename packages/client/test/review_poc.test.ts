@@ -14,6 +14,7 @@ import {
   agentPolicyMap,
   TESTNET_PASSPHRASE,
   expectedInvocation,
+  explainRefusal,
   ruleExpired,
   toHex,
   transferOp,
@@ -248,7 +249,7 @@ test("REVIEW I-03 (fixed): ruleExpired follows OZ (valid_until < current ledger)
   assert.equal(ruleExpired({ validUntil: 100 }, 101), true);
 });
 
-// ---- docs/REVIEW.md, "Max-payment policy and client changes (2026-12-22)": MP-02 and MP-03 assert the current behaviour
+// ---- docs/REVIEW.md, "Max-payment policy and client changes (2026-12-22)": MP-03 asserts the current behaviour
 
 const RULE = { periodLedgers: 120, recipients: [legit] };
 
@@ -264,10 +265,14 @@ test("REVIEW MP-01 (fixed): limit, cap and transfer amounts must be a positive b
   assert.equal(signer.digests.length, 0);
 });
 
-test("REVIEW MP-02: a token error is described as if a Halyard policy or the account had refused", () => {
+test("REVIEW MP-02 (fixed): a token error is described as the token's, and the allowlist's 13 stays the allowlist's", () => {
   // Stellar Asset Contract codes: 13 = no trustline, 10 = balance too low. The allowlist also uses 13.
-  assert.equal(describeRejection([13]).title, "Muxed or invalid recipient");
-  assert.equal(describeRejection([10]).detail, "The account rejected the call.");
+  const describe = (contract: string, code: number) => describeRejection([code], undefined, explainRefusal([{ contract, code }], contracts).source);
+  assert.equal(describe(contracts.token, 13).title, "The recipient has no trustline");
+  assert.equal(describe(contracts.token, 10).title, "The vault's balance is too low");
+  assert.equal(describe(contracts.token, 9).title, "Token error 9");
+  assert.equal(describe(contracts.allowlistPolicy, 13).title, "Muxed or invalid recipient");
+  assert.equal(describe(contracts.spendingLimitPolicy, 3221).title, "Spending limit exceeded");
 });
 
 test("REVIEW MP-03: maxPayment() says 'no cap' when the rule's cap sits in another max-payment contract", async () => {
