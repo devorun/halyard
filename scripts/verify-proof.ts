@@ -12,13 +12,16 @@
 // vault to payTo and was sent and paid by the facilitator, and the two refused scenarios settled nothing.
 // The max-payment demo (docs/proof/max-payment-<date>.json) uses the generic step checks (❌ = FAILED with code 111 or
 // 15 via the RPC), plus: the policy contract still runs the recorded wasm hash, and the scenarios match the steps.
+// The USDC demo (docs/proof/usdc-<date>.json) also gets: the asset is Circle's testnet USDC, Horizon shows the purchase
+// and exactly the recorded payment in that asset, and each ❌ code was raised by the expected contract (RPC).
 //
-//   npm run proof:verify                         # latest.json, the newest showcase-, x402- and max-payment-<date>.json
+//   npm run proof:verify                         # latest.json, the newest showcase-, x402-, max-payment- and usdc-<date>.json
 //   npm run proof:verify -- docs/proof/<file>.json
 import { readFileSync, readdirSync } from "node:fs";
 import { Address, rpc, xdr } from "@stellar/stellar-sdk";
 import { testnetConfig } from "../packages/client/src/network.ts";
-import { errorsFromEvents } from "../packages/client/src/tx.ts";
+import { USDC_TESTNET_ISSUER, tokenInfo } from "../packages/client/src/tokens.ts";
+import { errorsFromEvents, type ContractError } from "../packages/client/src/tx.ts";
 import { budgetAt, spendingData, stroopsToXlm } from "../app/src/lib/live.ts";
 
 interface Step {
@@ -61,7 +64,7 @@ interface X402Proof extends ProofFile {
 
 const newest = (kind: string) =>
   readdirSync("docs/proof").filter((f) => new RegExp(`^${kind}-\\d{4}-\\d{2}-\\d{2}\\.json$`).test(f)).sort().slice(-1).map((f) => `docs/proof/${f}`);
-const files = process.argv[2] ? [process.argv[2]] : ["docs/proof/latest.json", ...newest("showcase"), ...newest("x402"), ...newest("max-payment")];
+const files = process.argv[2] ? [process.argv[2]] : ["docs/proof/latest.json", ...newest("showcase"), ...newest("x402"), ...newest("max-payment"), ...newest("usdc")];
 const cfg = testnetConfig();
 const server = new rpc.Server(cfg.rpcUrl);
 
@@ -172,9 +175,104 @@ async function verifyMaxPayment(p: MaxPaymentProof): Promise<number> {
 
 /** First contract error code in the tx's diagnostic events; "n/a" when the RPC no longer has the tx. */
 async function rpcCode(hash: string): Promise<number | null | "n/a"> {
+  const e = await rpcError(hash);
+  return e === "n/a" ? e : (e?.code ?? null);
+}
+
+/** The same with the contract that raised the error. */
+async function rpcError(hash: string): Promise<ContractError | null | "n/a"> {
   const got = await server.getTransaction(hash);
   if (got.status !== "SUCCESS" && got.status !== "FAILED") return "n/a";
-  return errorsFromEvents(got.diagnosticEventsXdr).contractErrors[0]?.code ?? null;
+  return errorsFromEvents(got.diagnosticEventsXdr).contractErrors[0] ?? null;
+}
+
+/** docs/proof/usdc-<date>.json, the part checked here. */
+interface UsdcProof extends ProofFile {
+  vault: string;
+  asset: { issuer: string; contract: string };
+  purchase: { txHash: string; buyer: string; amountUsdc: string; sendMaxXlm: string } | null;
+  agentRule: { token: string };
+  scenarios: {
+    n: number;
+    expected: "✅" | "❌";
+    token?: string;
+    to?: string;
+    amountUnits?: string;
+    expectedErrorCode?: number | null;
+    expectedErrorContract?: string | null;
+    txHash: string;
+  }[];
+}
+
+interface HorizonOp {
+  type: string;
+  from?: string;
+  to?: string;
+  amount?: string;
+  asset_code?: string;
+  asset_issuer?: string;
+  source_asset_type?: string;
+  source_amount?: string;
+  asset_balance_changes?: { type: string; asset_code?: string; asset_issuer?: string; from: string; to: string; amount: string }[];
+}
+
+/** Checks a USDC demo record beyond the generic step checks; returns the number of failed checks. */
+async function verifyUsdc(p: UsdcProof): Promise<number> {
+  let bad = 0;
+  const check = (what: string, ok: boolean) => {
+    if (!ok) bad++;
+    console.log(`usdc: ${what}: ${ok ? "yes" : "NO"}`);
+  };
+  const usdc = tokenInfo("USDC", cfg.passphrase);
+  const opsOf = async (hash: string) => (await horizon<{ _embedded: { records: HorizonOp[] } }>(`transactions/${hash}/operations`))?._embedded.records ?? [];
+  const circle = (o: { asset_code?: string; asset_issuer?: string }) => o.asset_code === "USDC" && o.asset_issuer === USDC_TESTNET_ISSUER;
+
+  check(
+    `the asset is Circle's testnet USDC (issuer ${USDC_TESTNET_ISSUER}) and the rule is bound to its contract`,
+    p.asset.issuer === USDC_TESTNET_ISSUER && p.asset.contract === usdc.contract && p.agentRule.token === usdc.contract,
+  );
+  if (p.purchase) {
+    const b = p.purchase;
+    const [op, ...more] = await opsOf(b.txHash);
+    check(
+      `Horizon: ${b.amountUsdc} USDC bought with ${op?.source_amount ?? "?"} XLM on the DEX`,
+      more.length === 0 &&
+        op?.type === "path_payment_strict_receive" &&
+        circle(op) &&
+        op.source_asset_type === "native" &&
+        op.from === b.buyer &&
+        op.to === b.buyer &&
+        usdc.parse(op.amount!) === usdc.parse(b.amountUsdc) &&
+        usdc.parse(op.source_amount!) <= usdc.parse(b.sendMaxXlm),
+    );
+  }
+  const s = p.scenarios;
+  check(
+    "scenarios: within ✅, over the cap ❌ 111, over the limit ❌ 3221, unlisted ❌ 15, XLM ❌ 3002, revoke ✅, after it ❌ 3000",
+    s.map((x) => `${x.expected}${x.expectedErrorCode ?? ""}`).join(" ") === "✅ ❌111 ❌3221 ❌15 ❌3002 ✅ ❌3000" && s[4].token === "XLM",
+  );
+  check("every scenario is a recorded step with the same expectation", s.every((x) => p.steps.some((st) => st.txHash === x.txHash && st.expected === x.expected)));
+  const paid = (await opsOf(s[0].txHash)).flatMap((o) => o.asset_balance_changes ?? []);
+  check(
+    `Horizon: scenario 1 moved exactly ${usdc.format(BigInt(s[0].amountUnits ?? 0))} USDC from the vault to A`,
+    paid.length === 1 &&
+      paid[0].type === "transfer" &&
+      circle(paid[0]) &&
+      paid[0].from === p.vault &&
+      paid[0].to === s[0].to &&
+      usdc.parse(paid[0].amount).toString() === s[0].amountUnits,
+  );
+  let raisedBy = 0;
+  let unknown = 0;
+  let wrong = 0;
+  for (const x of s.filter((y) => y.expected === "❌")) {
+    const got = await rpcError(x.txHash);
+    if (got === "n/a") unknown++;
+    else if (got?.code === x.expectedErrorCode && got?.contract === x.expectedErrorContract) raisedBy++;
+    else wrong++;
+  }
+  check(`each error came from the expected contract (${raisedBy} checked${unknown ? `, ${unknown} outside RPC retention` : ""})`, wrong === 0);
+  return bad;
 }
 
 async function verify(file: string): Promise<number> {
@@ -228,6 +326,7 @@ async function verify(file: string): Promise<number> {
   }
   if (proof.kind?.startsWith("x402 demo")) bad += await verifyX402(proof as X402Proof);
   if (proof.kind?.startsWith("max-payment demo")) bad += await verifyMaxPayment(proof as MaxPaymentProof);
+  if (proof.kind?.startsWith("usdc demo")) bad += await verifyUsdc(proof as UsdcProof);
   return bad;
 }
 

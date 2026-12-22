@@ -1,0 +1,415 @@
+{
+  "runId": "usdc-2026-12-22T05-46-39Z",
+  "kind": "usdc demo: npm run demo:usdc",
+  "network": "testnet",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "startedAt": "2026-12-22T05:46:39.833Z",
+  "finishedAt": "2026-12-22T05:47:53.453Z",
+  "description": "A new vault on the shared contracts, with an agent rule bound to USDC of Circle's testnet issuer. The USDC was bought with test XLM on the testnet DEX. Rejected payments were signed by the agent and submitted anyway, so the chain refused them (FAILED).",
+  "vault": "CCSPFJEBFDW2V3XD4EPLSQKQMW66JKBAND5X5UVNO26OIPHWKDYF34T4",
+  "ruleId": 1,
+  "asset": {
+    "code": "USDC",
+    "issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "decimals": 7
+  },
+  "purchase": {
+    "txHash": "b37599167b9786b31d4529ffad02822bede138a508d15c1d4789babd92c034ba",
+    "buyer": "GDI6VHRZZFAZJQKUL264HHHCO2MEGLFX3RMJHUB3AMIUF2HGUZVGIKWI",
+    "amountUsdc": "5",
+    "quotedXlm": "2.3213393",
+    "sendMaxXlm": "100"
+  },
+  "contracts": {
+    "mldsaVerifier": "CAM3WAGHLTZ7PGJA26VUN3BAXZ5CHFCLNMB65HZDB6CU7NJK6RDKLVHV",
+    "ed25519Verifier": "CAJ3M6BYG7BN5J2RRGRNYNOI72S4DGBX7FOJS7ELMSQXYQXVKNJAR4HL",
+    "spendingLimitPolicy": "CDE2GYP4ZM3DS2IYUTGB6Q4GEXSFRSOLC2SEJ6SDTU5BRVYMTCJETU5R",
+    "allowlistPolicy": "CCXBRDZTPWH6IFKRSPOEJFPLYNTGYLYNLK4BPJVMECHRBNCS4ZKVMPFX",
+    "maxPaymentPolicy": "CAITSKDTFMQKU3H5IQ5ZMQKZS5FAGXMGUN6TKAPA4T6HZ6TH3UEERKZX",
+    "account": "CCSPFJEBFDW2V3XD4EPLSQKQMW66JKBAND5X5UVNO26OIPHWKDYF34T4",
+    "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "usdcSac": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+  },
+  "addresses": {
+    "ownerFeePayer": "GDI6VHRZZFAZJQKUL264HHHCO2MEGLFX3RMJHUB3AMIUF2HGUZVGIKWI",
+    "agentFeePayer": "GCQ5BLNSQ2KZURYUD7BNF4GTPA7EAOCUHC75TY7MW72YQB7CIILXCJYO",
+    "agentPublicKey": "GCV3Y4JR3Z453ZJFO2YNEBW53KQ5LMUUWKNYOG7XB7QBYCBMTEHSPACM",
+    "recipientA": "GB6IWUN3AG4GUJXUCOLVRIQIHVNJYBMFMCE4DRNCYTGR67KTCV6K2M2G",
+    "recipientB": "GDFQXH5UEESCQ52RXISPWB6ZRVAHTSDBZ5Z53HPFWYL5T65LCGTOTARS",
+    "recipientC": "GCMLDIQVGUCOLWL7RCOCSWITJP6T3IQEISF5VRCMIH7CXIF2E3UMQARY"
+  },
+  "agentRule": {
+    "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "limitUsdc": "3",
+    "periodLedgers": 17280,
+    "maxPerPaymentUsdc": "2",
+    "recipients": [
+      "GB6IWUN3AG4GUJXUCOLVRIQIHVNJYBMFMCE4DRNCYTGR67KTCV6K2M2G",
+      "GDFQXH5UEESCQ52RXISPWB6ZRVAHTSDBZ5Z53HPFWYL5T65LCGTOTARS"
+    ],
+    "policies": [
+      "CAITSKDTFMQKU3H5IQ5ZMQKZS5FAGXMGUN6TKAPA4T6HZ6TH3UEERKZX",
+      "CCXBRDZTPWH6IFKRSPOEJFPLYNTGYLYNLK4BPJVMECHRBNCS4ZKVMPFX",
+      "CDE2GYP4ZM3DS2IYUTGB6Q4GEXSFRSOLC2SEJ6SDTU5BRVYMTCJETU5R"
+    ]
+  },
+  "beforeSending": {
+    "check": "payment to a G account without a USDC trustline, stopped by the client",
+    "error": "nothing was sent: GCQ5BLNSQ2KZURYUD7BNF4GTPA7EAOCUHC75TY7MW72YQB7CIILXCJYO has no USDC trustline (issuer GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5); its owner must add one first"
+  },
+  "scenarios": [
+    {
+      "n": 1,
+      "name": "Within the limit: A 2 USDC",
+      "expected": "✅",
+      "token": "USDC",
+      "to": "GB6IWUN3AG4GUJXUCOLVRIQIHVNJYBMFMCE4DRNCYTGR67KTCV6K2M2G",
+      "amountUnits": "20000000",
+      "expectedErrorCode": null,
+      "expectedErrorContract": null,
+      "txHash": "294738f8687fb01429c673bf5b91605ce7b6ee111722cfbfb30036a27b922e23"
+    },
+    {
+      "n": 2,
+      "name": "Over the cap per payment: A 2.0000001 USDC",
+      "expected": "❌",
+      "token": "USDC",
+      "to": "GB6IWUN3AG4GUJXUCOLVRIQIHVNJYBMFMCE4DRNCYTGR67KTCV6K2M2G",
+      "amountUnits": "20000001",
+      "expectedErrorCode": 111,
+      "expectedErrorContract": "CAITSKDTFMQKU3H5IQ5ZMQKZS5FAGXMGUN6TKAPA4T6HZ6TH3UEERKZX",
+      "txHash": "05a95adf33fd029606ef40dde7d096dedbf84d041dd1aa984b7910516a785b32"
+    },
+    {
+      "n": 3,
+      "name": "Over the window limit: B 1.5 USDC with 1 USDC left",
+      "expected": "❌",
+      "token": "USDC",
+      "to": "GDFQXH5UEESCQ52RXISPWB6ZRVAHTSDBZ5Z53HPFWYL5T65LCGTOTARS",
+      "amountUnits": "15000000",
+      "expectedErrorCode": 3221,
+      "expectedErrorContract": "CDE2GYP4ZM3DS2IYUTGB6Q4GEXSFRSOLC2SEJ6SDTU5BRVYMTCJETU5R",
+      "txHash": "8bb0598e7335cf62007c06856567be43a58895d109bb77d98dcb69122e1bcc97"
+    },
+    {
+      "n": 4,
+      "name": "Recipient not on the allowlist: C 0.5 USDC",
+      "expected": "❌",
+      "token": "USDC",
+      "to": "GCMLDIQVGUCOLWL7RCOCSWITJP6T3IQEISF5VRCMIH7CXIF2E3UMQARY",
+      "amountUnits": "5000000",
+      "expectedErrorCode": 15,
+      "expectedErrorContract": "CCXBRDZTPWH6IFKRSPOEJFPLYNTGYLYNLK4BPJVMECHRBNCS4ZKVMPFX",
+      "txHash": "470b0e0366c866b19f1217270e40fc64ab292fafbd331d06c028462f6f543d84"
+    },
+    {
+      "n": 5,
+      "name": "XLM with the USDC rule: A 1 XLM",
+      "expected": "❌",
+      "token": "XLM",
+      "to": "GB6IWUN3AG4GUJXUCOLVRIQIHVNJYBMFMCE4DRNCYTGR67KTCV6K2M2G",
+      "amountUnits": "10000000",
+      "expectedErrorCode": 3002,
+      "expectedErrorContract": "CCSPFJEBFDW2V3XD4EPLSQKQMW66JKBAND5X5UVNO26OIPHWKDYF34T4",
+      "txHash": "77395e9b5d821d83e0d26c978762925d047a1eef47117e4f2ab2117be963d103"
+    },
+    {
+      "n": 6,
+      "name": "Revoke",
+      "expected": "✅",
+      "txHash": "96e3e03143e38f7f6da46badff979a005d2270ff3b63ee8caa41da1a16084f2d"
+    },
+    {
+      "n": 7,
+      "name": "After the revoke: A 0.5 USDC",
+      "expected": "❌",
+      "token": "USDC",
+      "to": "GB6IWUN3AG4GUJXUCOLVRIQIHVNJYBMFMCE4DRNCYTGR67KTCV6K2M2G",
+      "amountUnits": "5000000",
+      "expectedErrorCode": 3000,
+      "expectedErrorContract": "CCSPFJEBFDW2V3XD4EPLSQKQMW66JKBAND5X5UVNO26OIPHWKDYF34T4",
+      "txHash": "e27d91a8487749e0c6f83bcdd1f938d97b7a37827687a61e961ace1100a049cd"
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "phase": "setup",
+      "step": "Friendbot funds the owner's fee payer",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "3e3458ad4376369c8b95243883bbd0008310a2b18b9bbc7508ed1c9807657981",
+      "ledger": 6378949,
+      "time": "2026-12-22T05:46:42.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "feeChargedStroops": "100",
+      "link": "https://stellar.expert/explorer/testnet/tx/3e3458ad4376369c8b95243883bbd0008310a2b18b9bbc7508ed1c9807657981"
+    },
+    {
+      "n": 2,
+      "phase": "setup",
+      "step": "Friendbot funds the agent's fee payer",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "afba195bd96afec16b522feadd6b9a873d35e001b1e40a4ee098052e3a9e2513",
+      "ledger": 6378949,
+      "time": "2026-12-22T05:46:42.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "feeChargedStroops": "100",
+      "link": "https://stellar.expert/explorer/testnet/tx/afba195bd96afec16b522feadd6b9a873d35e001b1e40a4ee098052e3a9e2513"
+    },
+    {
+      "n": 3,
+      "phase": "setup",
+      "step": "Create recipients A, B (allowlisted) and C (not allowlisted), each with a USDC trustline",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "842a2074c768917f3ddff2f61c05a1ba1b9db6167f990856adc5616b4c848d92",
+      "ledger": 6378950,
+      "time": "2026-12-22T05:46:47.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "feeChargedStroops": "600",
+      "link": "https://stellar.expert/explorer/testnet/tx/842a2074c768917f3ddff2f61c05a1ba1b9db6167f990856adc5616b4c848d92"
+    },
+    {
+      "n": 4,
+      "phase": "setup",
+      "step": "The owner's fee payer adds a USDC trustline",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "024083c6fad286a9da313961f5eb6e3f1bda60cb4c4e5b6490610c70c8d0b8a8",
+      "ledger": 6378951,
+      "time": "2026-12-22T05:46:52.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "feeChargedStroops": "100",
+      "link": "https://stellar.expert/explorer/testnet/tx/024083c6fad286a9da313961f5eb6e3f1bda60cb4c4e5b6490610c70c8d0b8a8"
+    },
+    {
+      "n": 5,
+      "phase": "setup",
+      "step": "Buy 5 USDC with test XLM on the testnet DEX (pathPaymentStrictReceive)",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "b37599167b9786b31d4529ffad02822bede138a508d15c1d4789babd92c034ba",
+      "ledger": 6378952,
+      "time": "2026-12-22T05:46:57.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "feeChargedStroops": "100",
+      "link": "https://stellar.expert/explorer/testnet/tx/b37599167b9786b31d4529ffad02822bede138a508d15c1d4789babd92c034ba"
+    },
+    {
+      "n": 6,
+      "phase": "setup",
+      "step": "Deploy the demo vault (shared account wasm, ML-DSA-65 owner)",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "10058a91045ab72ee9e8010a2173dee8c231006c4e8407123eccbf0193fd1689",
+      "ledger": 6378953,
+      "time": "2026-12-22T05:47:02.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "feeChargedStroops": "863636",
+      "link": "https://stellar.expert/explorer/testnet/tx/10058a91045ab72ee9e8010a2173dee8c231006c4e8407123eccbf0193fd1689"
+    },
+    {
+      "n": 7,
+      "phase": "setup",
+      "step": "Move 5 USDC into the vault",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "c9bee830cce9462083fd659542b5654ebc940dedaafef87e72f8793fdaf9ced8",
+      "ledger": 6378954,
+      "time": "2026-12-22T05:47:07.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "feeChargedStroops": "917588",
+      "link": "https://stellar.expert/explorer/testnet/tx/c9bee830cce9462083fd659542b5654ebc940dedaafef87e72f8793fdaf9ced8"
+    },
+    {
+      "n": 8,
+      "phase": "setup",
+      "step": "Move 5 XLM into the vault (for scenario 5)",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "6712d7ffea95a75e143e815071d8ada24ae53fad20180cea71631ea577f0fc6b",
+      "ledger": 6378955,
+      "time": "2026-12-22T05:47:12.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "feeChargedStroops": "916457",
+      "link": "https://stellar.expert/explorer/testnet/tx/6712d7ffea95a75e143e815071d8ada24ae53fad20180cea71631ea577f0fc6b"
+    },
+    {
+      "n": 9,
+      "phase": "setup",
+      "step": "Owner adds the USDC agent rule (ML-DSA-65): 3 USDC per 17280 ledgers, at most 2 USDC per payment, recipients A and B",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "2e69c2cdac5cd6b4aaa9fe765a7847bdeb325235325fca947c509365c5ced8c4",
+      "ledger": 6378956,
+      "time": "2026-12-22T05:47:17.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "feeChargedStroops": "5656283",
+      "link": "https://stellar.expert/explorer/testnet/tx/2e69c2cdac5cd6b4aaa9fe765a7847bdeb325235325fca947c509365c5ced8c4"
+    },
+    {
+      "n": 10,
+      "phase": "payment",
+      "step": "1. Within the limit: A 2 USDC",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "294738f8687fb01429c673bf5b91605ce7b6ee111722cfbfb30036a27b922e23",
+      "ledger": 6378957,
+      "time": "2026-12-22T05:47:22.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "feeChargedStroops": "4978445",
+      "link": "https://stellar.expert/explorer/testnet/tx/294738f8687fb01429c673bf5b91605ce7b6ee111722cfbfb30036a27b922e23"
+    },
+    {
+      "n": 11,
+      "phase": "payment",
+      "step": "2. Over the cap per payment: A 2.0000001 USDC",
+      "expected": "❌",
+      "matches": true,
+      "txHash": "05a95adf33fd029606ef40dde7d096dedbf84d041dd1aa984b7910516a785b32",
+      "ledger": 6378958,
+      "time": "2026-12-22T05:47:27.000Z",
+      "status": "FAILED",
+      "expectedErrorCode": 111,
+      "errorCodes": [
+        111
+      ],
+      "errorContract": "CAITSKDTFMQKU3H5IQ5ZMQKZS5FAGXMGUN6TKAPA4T6HZ6TH3UEERKZX",
+      "feeChargedStroops": "16914",
+      "link": "https://stellar.expert/explorer/testnet/tx/05a95adf33fd029606ef40dde7d096dedbf84d041dd1aa984b7910516a785b32"
+    },
+    {
+      "n": 12,
+      "phase": "payment",
+      "step": "3. Over the window limit: B 1.5 USDC with 1 USDC left",
+      "expected": "❌",
+      "matches": true,
+      "txHash": "8bb0598e7335cf62007c06856567be43a58895d109bb77d98dcb69122e1bcc97",
+      "ledger": 6378959,
+      "time": "2026-12-22T05:47:32.000Z",
+      "status": "FAILED",
+      "expectedErrorCode": 3221,
+      "errorCodes": [
+        3221
+      ],
+      "errorContract": "CDE2GYP4ZM3DS2IYUTGB6Q4GEXSFRSOLC2SEJ6SDTU5BRVYMTCJETU5R",
+      "feeChargedStroops": "19128",
+      "link": "https://stellar.expert/explorer/testnet/tx/8bb0598e7335cf62007c06856567be43a58895d109bb77d98dcb69122e1bcc97"
+    },
+    {
+      "n": 13,
+      "phase": "payment",
+      "step": "4. Recipient not on the allowlist: C 0.5 USDC",
+      "expected": "❌",
+      "matches": true,
+      "txHash": "470b0e0366c866b19f1217270e40fc64ab292fafbd331d06c028462f6f543d84",
+      "ledger": 6378960,
+      "time": "2026-12-22T05:47:37.000Z",
+      "status": "FAILED",
+      "expectedErrorCode": 15,
+      "errorCodes": [
+        15
+      ],
+      "errorContract": "CCXBRDZTPWH6IFKRSPOEJFPLYNTGYLYNLK4BPJVMECHRBNCS4ZKVMPFX",
+      "feeChargedStroops": "19128",
+      "link": "https://stellar.expert/explorer/testnet/tx/470b0e0366c866b19f1217270e40fc64ab292fafbd331d06c028462f6f543d84"
+    },
+    {
+      "n": 14,
+      "phase": "payment",
+      "step": "5. XLM with the USDC rule: A 1 XLM",
+      "expected": "❌",
+      "matches": true,
+      "txHash": "77395e9b5d821d83e0d26c978762925d047a1eef47117e4f2ab2117be963d103",
+      "ledger": 6378961,
+      "time": "2026-12-22T05:47:42.000Z",
+      "status": "FAILED",
+      "expectedErrorCode": 3002,
+      "errorCodes": [
+        3002
+      ],
+      "errorContract": "CCSPFJEBFDW2V3XD4EPLSQKQMW66JKBAND5X5UVNO26OIPHWKDYF34T4",
+      "feeChargedStroops": "20645",
+      "link": "https://stellar.expert/explorer/testnet/tx/77395e9b5d821d83e0d26c978762925d047a1eef47117e4f2ab2117be963d103"
+    },
+    {
+      "n": 15,
+      "phase": "revocation",
+      "step": "6. The owner removes the agent rule (ML-DSA-65)",
+      "expected": "✅",
+      "matches": true,
+      "txHash": "96e3e03143e38f7f6da46badff979a005d2270ff3b63ee8caa41da1a16084f2d",
+      "ledger": 6378962,
+      "time": "2026-12-22T05:47:47.000Z",
+      "status": "SUCCESS",
+      "expectedErrorCode": null,
+      "errorCodes": [],
+      "errorContract": null,
+      "feeChargedStroops": "41710",
+      "link": "https://stellar.expert/explorer/testnet/tx/96e3e03143e38f7f6da46badff979a005d2270ff3b63ee8caa41da1a16084f2d"
+    },
+    {
+      "n": 16,
+      "phase": "revocation",
+      "step": "7. After the revoke: A 0.5 USDC",
+      "expected": "❌",
+      "matches": true,
+      "txHash": "e27d91a8487749e0c6f83bcdd1f938d97b7a37827687a61e961ace1100a049cd",
+      "ledger": 6378963,
+      "time": "2026-12-22T05:47:52.000Z",
+      "status": "FAILED",
+      "expectedErrorCode": 3000,
+      "errorCodes": [
+        3000
+      ],
+      "errorContract": "CCSPFJEBFDW2V3XD4EPLSQKQMW66JKBAND5X5UVNO26OIPHWKDYF34T4",
+      "feeChargedStroops": "16914",
+      "link": "https://stellar.expert/explorer/testnet/tx/e27d91a8487749e0c6f83bcdd1f938d97b7a37827687a61e961ace1100a049cd"
+    }
+  ],
+  "budgetBeforeRevoke": {
+    "spentUsdc": "2",
+    "remainingUsdc": "1",
+    "atLedger": 6378961
+  },
+  "balances": {
+    "vaultUsdc": "3",
+    "recipientAUsdc": "2",
+    "recipientBUsdc": "0",
+    "recipientCUsdc": "0",
+    "vaultXlm": "5"
+  }
+}

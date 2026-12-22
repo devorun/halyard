@@ -25,3 +25,6 @@ docs/proof/failed-run.json
 
 # Patched copy of the x402 verifier (built from node_modules and patches/)
 .x402/
+
+# Extra local runs of npm run demo:usdc on a day that already has a record
+docs/proof/repeat-usdc-*.json

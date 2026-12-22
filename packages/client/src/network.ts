@@ -41,14 +41,19 @@ const XLM_AMOUNT = /^(\d+)(?:\.(\d+))?$/;
  * empty string and zero are refused with a RangeError.
  */
 export function xlm(amount: string | number): bigint {
-  if (typeof amount === "number" && !Number.isSafeInteger(amount)) throw new RangeError("XLM amount: pass decimals as a string");
+  return tokenAmount(amount, "XLM");
+}
+
+/** xlm() for any Stellar asset (they all have 7 decimals); `code` is only used in the error texts. */
+export function tokenAmount(amount: string | number, code: string): bigint {
+  if (typeof amount === "number" && !Number.isSafeInteger(amount)) throw new RangeError(`${code} amount: pass decimals as a string`);
   const m = XLM_AMOUNT.exec(String(amount));
-  if (!m) throw new RangeError("XLM amount must be a positive decimal number such as 12.5");
+  if (!m) throw new RangeError(`${code} amount must be a positive decimal number such as 12.5`);
   const [, whole, frac = ""] = m;
-  if (frac.length > 7) throw new RangeError("XLM has at most 7 decimals");
-  const stroops = BigInt(whole) * STROOPS_PER_XLM + BigInt(frac.padEnd(7, "0"));
-  if (stroops <= 0n) throw new RangeError("XLM amount must be more than 0");
-  return stroops;
+  if (frac.length > 7) throw new RangeError(`${code} has at most 7 decimals`);
+  const units = BigInt(whole) * STROOPS_PER_XLM + BigInt(frac.padEnd(7, "0"));
+  if (units <= 0n) throw new RangeError(`${code} amount must be more than 0`);
+  return units;
 }
 
 /** Stroops to an XLM string with up to 7 decimals. */

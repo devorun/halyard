@@ -2,6 +2,7 @@
 export * from "./bytes.ts";
 export * from "./network.ts";
 export * from "./tx.ts";
+export * from "./tokens.ts";
 export * from "./auth.ts";
 export * from "./mldsa.ts";
 export * from "./signers.ts";

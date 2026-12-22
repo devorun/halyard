@@ -291,7 +291,7 @@ one-line faults put into a copy of the contract to see whether its own tests not
 
 | ID | Title | Severity | Finding | Status |
 |---|---|---|---|---|
-| MP-01 | `limit` and transfer amounts accept a JS number and can lose precision above 2^53 | Low | Verified (PoC) | Open (planned with the token choice in the client) |
+| MP-01 | `limit` and transfer amounts accept a JS number and can lose precision above 2^53 | Low | Verified (PoC) | Fixed (same day, with the token choice in the client) |
 | MP-02 | Token errors are described as policy or account refusals (codes 10 and 13 overlap) | Low | Verified (PoC) | Open (13 needs a non-native token, so the XLM panel cannot reach it) |
 | MP-03 | `maxPayment()` returns "no cap" if the rule uses another max-payment contract than the configured one | Info | Verified (PoC) | Open (only with a changed `VITE_MAX_PAYMENT_POLICY`) |
 | MP-04 | The cap is per transfer and can be split | Info | Verified (test) | Documented (README: Security model and Limits) |
@@ -329,7 +329,8 @@ that has the policy, or change or remove the cap.
 - **MP-01** `packages/client/src/halyard.ts` (`agentPolicyMap`, `transferOp` in `tx.ts`). The types say `bigint`, but only
   `maxPerPayment` is checked at run time. A plain JavaScript caller passing `9007199254740993` gets a limit of
   `9007199254740992`; zero and negative limits are refused only on-chain (OpenZeppelin 3222). The panel and the scripts
-  always pass `bigint` from `xlm()`. Fix: the same check as for the cap.
+  always pass `bigint` from `xlm()`. **Fixed:** limit, cap and transfer amounts must be a `bigint` from 1 to `i128::MAX`,
+  checked before anything is built or signed.
 - **MP-02** `app/src/lib/errors.ts` (`describeRejection`). The codes are looked up without the contract that raised them.
   The token's 13 (no trustline) is the allowlist's 13 (muxed recipient), and its 10 (balance too low) reads "The account
   rejected the call". Reachable in the panel today: a payment within the budget but above the vault's balance. The wrong
@@ -343,4 +344,5 @@ that has the policy, or change or remove the cap.
 Limits of this review: the policy's Rust tests use a mock ML-DSA verifier for the owner, as elsewhere, and the testnet
 record covers codes 111 and 15 only; the other refusals are covered by tests.
 
-PoCs: the "REVIEW MP" tests in `packages/client/test/review_poc.test.ts`. They assert the behaviour described here.
+PoCs: the "REVIEW MP" tests in `packages/client/test/review_poc.test.ts`. "(fixed)" tests assert the fixed
+behaviour, the others the behaviour described here.

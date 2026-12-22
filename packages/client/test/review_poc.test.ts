@@ -248,19 +248,20 @@ test("REVIEW I-03 (fixed): ruleExpired follows OZ (valid_until < current ledger)
   assert.equal(ruleExpired({ validUntil: 100 }, 101), true);
 });
 
-// ---- docs/REVIEW.md, "Max-payment policy and client changes (2026-12-22)": current behaviour, not fixed yet
+// ---- docs/REVIEW.md, "Max-payment policy and client changes (2026-12-22)": MP-02 and MP-03 assert the current behaviour
 
 const RULE = { periodLedgers: 120, recipients: [legit] };
 
-test("REVIEW MP-01: a spending limit passed as a JS number is accepted and can lose precision; the cap refuses numbers", () => {
-  const big = 2 ** 53 + 2; // even, so exact as a number; the literal 2^53 + 1 below is not
-  const asNumber = (n: number) => agentPolicyMap(contracts, { ...RULE, limit: n as unknown as bigint }).toXDR("base64");
-  assert.equal(asNumber(big), agentPolicyMap(contracts, { ...RULE, limit: BigInt(big) }).toXDR("base64"));
-  assert.equal(asNumber(Number("9007199254740993")), agentPolicyMap(contracts, { ...RULE, limit: 9007199254740992n }).toXDR("base64"));
-  // Zero and negative limits reach the chain, where OZ refuses them (3222); fractions throw here.
-  assert.ok(agentPolicyMap(contracts, { ...RULE, limit: 0n }));
-  assert.throws(() => asNumber(1.5), RangeError);
-  assert.throws(() => agentPolicyMap({ ...contracts, maxPaymentPolicy: cid(7) }, { ...RULE, limit: 1n, maxPerPayment: 5 as unknown as bigint }), RangeError);
+test("REVIEW MP-01 (fixed): limit, cap and transfer amounts must be a positive bigint, checked before anything is signed", async () => {
+  const signer = recordingSigner();
+  const client = new HalyardClient(fakeChain({ auth: () => [] }) as unknown as Chain, contracts, payer.publicKey());
+  for (const bad of [5, 1.5, 2 ** 53 + 2, "5", 0n, -1n, 1n << 127n] as unknown as bigint[]) {
+    assert.throws(() => agentPolicyMap(contracts, { ...RULE, limit: bad }), RangeError, `limit ${String(bad)}`);
+    assert.throws(() => agentPolicyMap({ ...contracts, maxPaymentPolicy: cid(7) }, { ...RULE, limit: 1n, maxPerPayment: bad }), RangeError, `cap ${String(bad)}`);
+    await assert.rejects(client.agentTransfer(signer, payer, 1, legit, bad), RangeError, `amount ${String(bad)}`);
+    await assert.rejects(client.ownerTransfer(signer, payer, legit, bad), RangeError, `amount ${String(bad)}`);
+  }
+  assert.equal(signer.digests.length, 0);
 });
 
 test("REVIEW MP-02: a token error is described as if a Halyard policy or the account had refused", () => {

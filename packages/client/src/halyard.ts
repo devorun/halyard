@@ -32,6 +32,7 @@ import { compareBytes, toHex } from "./bytes.ts";
 import { authDigest, authDigestPreimage, authPayload, externalSigner } from "./auth.ts";
 import type { DigestSigner } from "./signers.ts";
 import { Chain, SimulationError, sorobanData, transferOp, unionFootprint, type TxOutcome } from "./tx.ts";
+import { assertCanReceive, tokenInfo } from "./tokens.ts";
 
 export const OWNER_RULE_ID = 0;
 
@@ -48,14 +49,19 @@ export interface HalyardContracts {
   readonly maxPaymentPolicy?: string;
   /** The Halyard smart account. */
   readonly account: string;
-  /** Token the agent may move (native XLM SAC). */
+  /** Default token of agent rules, transfers and balances (the native XLM SAC). */
   readonly token: string;
 }
 
 export interface AgentRuleParams {
   /** 32-byte Ed25519 public key of the agent. */
   readonly agentPublicKey: Uint8Array;
-  /** Budget per window, in token units (stroops for XLM). */
+  /**
+   * Token contract the rule is bound to (a TokenInfo's `contract`). Omitted = HalyardContracts.token (XLM). A rule
+   * covers one token, so the budget and the cap are per token: add one rule for each token.
+   */
+  readonly token?: string;
+  /** Budget per window, in the token's smallest unit (stroops for XLM). */
   readonly limit: bigint;
   /** Rolling window length in ledgers (120 ≈ 10 minutes on testnet). */
   readonly periodLedgers: number;
@@ -142,6 +148,11 @@ const field = (k: string, v: xdr.ScVal) => new xdr.ScMapEntry({ key: sym(k), val
 const hex = toHex;
 const AUTH_VALIDITY_LEDGERS = 100;
 const I128_MAX = (1n << 127n) - 1n;
+
+/** Amounts are whole numbers of the token's smallest unit: a bigint from 1 to i128::MAX, never a JS number. */
+function assertUnits(value: bigint, what: string): void {
+  if (typeof value !== "bigint" || value <= 0n || value > I128_MAX) throw new RangeError(`${what} must be a whole number (bigint) of the token's smallest unit, greater than 0`);
+}
 /** MaxPaymentError::NotInstalled (max-payment policy). */
 export const MAX_PAYMENT_NOT_INSTALLED = 101;
 
@@ -150,14 +161,15 @@ export const MAX_PAYMENT_NOT_INSTALLED = 101;
  * `p.maxPerPayment` is set, the max-payment policy. Keys sorted the way Soroban maps require. Without
  * `maxPerPayment` the map is exactly the two-policy map of earlier versions.
  */
-export function agentPolicyMap(contracts: HalyardContracts, p: Pick<AgentRuleParams, "limit" | "periodLedgers" | "recipients" | "maxPerPayment">): xdr.ScVal {
+export function agentPolicyMap(contracts: HalyardContracts, p: Pick<AgentRuleParams, "limit" | "periodLedgers" | "recipients" | "maxPerPayment" | "token">): xdr.ScVal {
+  assertUnits(p.limit, "limit");
   const spending = xdr.ScVal.scvMap([
     field("period_ledgers", xdr.ScVal.scvU32(p.periodLedgers)),
     field("spending_limit", nativeToScVal(p.limit, { type: "i128" })),
   ]);
   const allowlist = xdr.ScVal.scvMap([
     field("recipients", xdr.ScVal.scvVec(p.recipients.map((r) => Address.fromString(r).toScVal()))),
-    field("token", Address.fromString(contracts.token).toScVal()),
+    field("token", Address.fromString(p.token ?? contracts.token).toScVal()),
   ]);
   const entries: [string, xdr.ScVal][] = [
     [contracts.spendingLimitPolicy, spending],
@@ -165,7 +177,7 @@ export function agentPolicyMap(contracts: HalyardContracts, p: Pick<AgentRulePar
   ];
   const max = p.maxPerPayment ?? null;
   if (max !== null) {
-    if (typeof max !== "bigint" || max <= 0n || max > I128_MAX) throw new RangeError("maxPerPayment must be a whole number of stroops, greater than 0");
+    assertUnits(max, "maxPerPayment");
     if (!contracts.maxPaymentPolicy) throw new Error("maxPerPayment needs the max-payment policy contract (HalyardContracts.maxPaymentPolicy)");
     entries.push([contracts.maxPaymentPolicy, xdr.ScVal.scvMap([field("max_payment", nativeToScVal(max, { type: "i128" }))])]);
   }
@@ -199,12 +211,12 @@ export class HalyardClient {
   async addAgentRule(owner: DigestSigner, payer: Keypair, p: AgentRuleParams): Promise<{ outcome: TxOutcome; ruleId: number | null }> {
     if (p.agentPublicKey.length !== 32) throw new TypeError("agent public key must be 32 bytes");
     const validUntil = p.validUntil ?? null;
-    const policies = agentPolicyMap(this.contracts, p); // validates maxPerPayment before anything is signed
+    const policies = agentPolicyMap(this.contracts, p); // validates limit and maxPerPayment before anything is signed
     if (validUntil !== null && (!Number.isInteger(validUntil) || validUntil < 1 || validUntil > 0xffff_ffff)) {
       throw new RangeError("validUntil must be a ledger sequence (u32)");
     }
     const args = [
-      xdr.ScVal.scvVec([sym("CallContract"), Address.fromString(this.contracts.token).toScVal()]),
+      xdr.ScVal.scvVec([sym("CallContract"), Address.fromString(p.token ?? this.contracts.token).toScVal()]),
       xdr.ScVal.scvString(p.name ?? "agent"),
       validUntil === null ? xdr.ScVal.scvVoid() : xdr.ScVal.scvU32(validUntil),
       xdr.ScVal.scvVec([externalSigner(this.contracts.ed25519Verifier, p.agentPublicKey)]),
@@ -224,15 +236,20 @@ export class HalyardClient {
   }
 
   /** Owner moves tokens out of the account without agent limits. */
-  async ownerTransfer(owner: DigestSigner, payer: Keypair, to: string, amount: bigint): Promise<TxOutcome> {
-    return this.submit(payer, (auth) => transferOp(this.contracts.token, this.account, to, amount, auth), this.ownerAuth(owner));
+  async ownerTransfer(owner: DigestSigner, payer: Keypair, to: string, amount: bigint, token = this.contracts.token): Promise<TxOutcome> {
+    await this.checkTransfer(token, to, amount);
+    return this.submit(payer, this.agentTransferOp(to, amount, token), this.ownerAuth(owner));
   }
 
   // ------------------------------------------------------------ agent (Ed25519)
 
-  /** Agent transfer that is expected to pass (enforcing simulation must succeed). */
-  async agentTransfer(agent: DigestSigner, payer: Keypair, ruleId: number, to: string, amount: bigint): Promise<TxOutcome> {
-    return this.submit(payer, this.agentTransferOp(to, amount), this.agentAuth(agent, ruleId));
+  /**
+   * Agent transfer that is expected to pass (enforcing simulation must succeed). Throws RecipientCannotReceiveError,
+   * before anything is signed, if a G recipient has no trustline for an issued token such as USDC.
+   */
+  async agentTransfer(agent: DigestSigner, payer: Keypair, ruleId: number, to: string, amount: bigint, token = this.contracts.token): Promise<TxOutcome> {
+    await this.checkTransfer(token, to, amount);
+    return this.submit(payer, this.agentTransferOp(to, amount, token), this.agentAuth(agent, ruleId));
   }
 
   /**
@@ -246,8 +263,10 @@ export class HalyardClient {
     to: string,
     amount: bigint,
     probe: xdr.SorobanTransactionData,
+    token = this.contracts.token,
   ): Promise<ForcedOutcome> {
-    return this.submitForced(payer, this.agentTransferOp(to, amount), this.agentAuth(agent, ruleId), probe);
+    await this.checkTransfer(token, to, amount);
+    return this.submitForced(payer, this.agentTransferOp(to, amount, token), this.agentAuth(agent, ruleId), probe);
   }
 
   /**
@@ -255,8 +274,8 @@ export class HalyardClient {
    * Its footprint and resources cover the account's rule, verifier and policy entries, which
    * a rejected call reads too.
    */
-  async probeAgentTransfer(agent: DigestSigner, payerPublicKey: string, ruleId: number, to: string, amount: bigint): Promise<xdr.SorobanTransactionData> {
-    const op = this.agentTransferOp(to, amount);
+  async probeAgentTransfer(agent: DigestSigner, payerPublicKey: string, ruleId: number, to: string, amount: bigint, token = this.contracts.token): Promise<xdr.SorobanTransactionData> {
+    const op = this.agentTransferOp(to, amount, token);
     const { entry } = await this.recordAndSign(payerPublicKey, op, this.agentAuth(agent, ruleId));
     const sim = await this.chain.simulate(await this.chain.buildTx(payerPublicKey, [op([entry])]), "enforce");
     return sim.transactionData.build();
@@ -264,8 +283,8 @@ export class HalyardClient {
 
   // ------------------------------------------------------------ reads
 
-  async balance(who: string): Promise<bigint> {
-    const v = await this.chain.view(this.viewSource, this.contracts.token, "balance", [Address.fromString(who).toScVal()]);
+  async balance(who: string, token = this.contracts.token): Promise<bigint> {
+    const v = await this.chain.view(this.viewSource, token, "balance", [Address.fromString(who).toScVal()]);
     return BigInt(scValToNative(v) as bigint);
   }
 
@@ -369,8 +388,15 @@ export class HalyardClient {
     return { signer: agent, verifier: this.contracts.ed25519Verifier, ruleIds: [ruleId] };
   }
 
-  agentTransferOp(to: string, amount: bigint): OpFactory {
-    return (auth) => transferOp(this.contracts.token, this.account, to, amount, auth);
+  agentTransferOp(to: string, amount: bigint, token = this.contracts.token): OpFactory {
+    return (auth) => transferOp(token, this.account, to, amount, auth);
+  }
+
+  /** Before signing: the amount is a whole number and, for a known issued token, the recipient can receive it. */
+  private async checkTransfer(token: string, to: string, amount: bigint): Promise<void> {
+    assertUnits(amount, "amount");
+    const usdc = tokenInfo("USDC", this.chain.config.passphrase);
+    if (token === usdc.contract) await assertCanReceive(this.chain, usdc.asset, to, amount);
   }
 
   private accountCall(fn: string, args: xdr.ScVal[]): OpFactory {
