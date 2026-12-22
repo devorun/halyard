@@ -20,6 +20,7 @@ import {
   type HalyardContracts,
   type RuleInfo,
   type OwnerKey,
+  type RefusalSource,
   type TxOutcome,
 } from "../../../packages/client/src/index.ts";
 import type { VaultSecrets } from "./backup.ts";
@@ -341,7 +342,7 @@ export async function prepareDemo(v: Vault, onSteps: StepsListener): Promise<Dem
 }
 
 /** Creates the agent and the "thief" for a rule and lets both prepare their resource probes. */
-async function attachAgents(v: Vault, ruleId: number, log: (m: string) => void): Promise<void> {
+export async function attachAgents(v: Vault, ruleId: number, log: (m: string) => void): Promise<void> {
   if (!v.demo) throw new Error("create the demo agent first");
   v.ruleId = ruleId;
   v.allowlist = (await v.client.allowlist(ruleId)).recipients;
@@ -427,8 +428,12 @@ export interface PayAttempt {
   /** For ❌: on-chain contract error codes and their meaning. */
   readonly codes: number[];
   readonly reason: CodeInfo | null;
+  /** For ❌: the contract that raised the first code. Error numbers overlap between contracts. */
+  readonly source: RefusalSource | null;
   /** True when a ❌ failed inside the contract (invokeHostFunctionTrapped), not for a resource or fee reason. */
   readonly trapped: boolean;
+  /** The network's result for the transaction, e.g. "txInsufficientFee". */
+  readonly txResult: string;
   readonly remainingBefore: bigint | null;
 }
 
@@ -461,6 +466,7 @@ export async function agentPay(v: Vault, who: "agent" | "attacker", label: strin
   if (!o) throw new Error("nothing was submitted");
   const codes = [...new Set(o.contractErrors.map((e) => e.code))];
   const ok = o.status === "SUCCESS";
+  const source = ok ? null : explainRefusal(o.contractErrors, v.client.contracts).source;
   return {
     id: ++attempts,
     label,
@@ -471,8 +477,10 @@ export async function agentPay(v: Vault, who: "agent" | "attacker", label: strin
     hash: o.hash || null,
     status: o.status,
     codes,
-    reason: ok ? null : describeRejection(codes, ctx, explainRefusal(o.contractErrors, v.client.contracts).source),
+    reason: ok ? null : describeRejection(codes, ctx, source ?? undefined),
+    source,
     trapped: o.opResult === "invokeHostFunctionTrapped",
+    txResult: o.txResult,
     remainingBefore: r.remainingBefore,
   };
 }

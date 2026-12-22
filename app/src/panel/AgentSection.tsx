@@ -163,6 +163,8 @@ function RuleCard({ vault, ledger, log, onChange }: { vault: Vault; ledger: numb
   const capWarning = maxPerPaymentWarning(limitStroops, maxPerStroops ?? null);
   const capAvailable = config.maxPaymentPolicy !== null;
   const active = vault.ruleId !== null;
+  // A vault that came with its rule (a backup, or the vault of the landing page): this form does not know its values.
+  const [given] = useState(vault.ruleId);
   const invalid =
     parsed.errors.length > 0 || ledgers === null || limitStroops === null || limitStroops <= 0n || expiryLedgers === undefined || maxPerStroops === undefined;
 
@@ -190,6 +192,9 @@ function RuleCard({ vault, ledger, log, onChange }: { vault: Vault; ledger: numb
   return (
     <section className="card" id={PROGRESS_TARGET.grant} tabIndex={-1}>
       <h2 className="row"><Gauge size={18} aria-hidden /> Give the agent a limited right</h2>
+      {active && vault.ruleId === given ? (
+        <p>Rule {given} is active. It came with this vault: its budget and window are in the status card.</p>
+      ) : (
       <form onSubmit={submit}>
         <div className="fields-2">
           <div>
@@ -253,6 +258,7 @@ function RuleCard({ vault, ledger, log, onChange }: { vault: Vault; ledger: numb
           </button>
         </div>
       </form>
+      )}
       <StepList steps={steps} />
       <ErrorText error={error} />
     </section>

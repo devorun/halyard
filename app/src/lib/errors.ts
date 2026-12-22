@@ -74,6 +74,9 @@ export function describeRejection(codes: readonly number[], ctx?: PaymentContext
   return { code: 0, title: "Rejected", detail: "The transaction failed without a contract error code." };
 }
 
+/** The network did not take the transaction because of its fee or load. */
+export const NETWORK_BUSY = "The test network is busy and did not take the transaction at this fee. Try again in a minute.";
+
 /** Turns any thrown error into a sentence a user can act on. */
 export function humanError(e: unknown): string {
   if (e instanceof BackupError) return e.message;
@@ -85,6 +88,8 @@ export function humanError(e: unknown): string {
   if (/failed to fetch|networkerror|network error|load failed|ECONNREFUSED|ENOTFOUND|timeout|fetch failed/i.test(msg)) {
     return "The Stellar testnet RPC cannot be reached. Check your connection; the testnet may also be down or being reset.";
   }
+  if (/txInsufficientFee|TRY_AGAIN_LATER/.test(msg)) return NETWORK_BUSY;
+  if (/\bNOT_FOUND\b/.test(msg)) return "The test network did not confirm this step in time. It may be busy; try again in a minute.";
   if (/txInsufficientBalance|insufficient|underfunded|Contract, #10\)/i.test(msg)) {
     return "Not enough XLM for this transaction and its fee (an account keeps a 1 XLM minimum reserve).";
   }

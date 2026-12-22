@@ -396,3 +396,58 @@
   .proof-table { display: none; }
   .proof-cards { display: grid; }
 }
+
+/* ---------- vault door (hero picture and the rob flow's status) ---------- */
+.door { width: 100%; height: auto; overflow: visible; }
+.door .d-frame { fill: var(--surface); stroke: var(--border-strong); }
+.door .d-frame-in { fill: var(--bg); stroke: var(--border); }
+.door .d-plate { fill: var(--surface-2); }
+.door .d-ring { fill: none; stroke: rgba(255,255,255,0.2); stroke-width: 2; transition: stroke 400ms var(--ease); }
+.door .d-tick { stroke: rgba(255,255,255,0.18); stroke-width: 1; }
+.door .d-tick.big { stroke: rgba(255,255,255,0.42); stroke-width: 1.5; }
+.door .d-bolt { fill: rgba(255,255,255,0.1); transform: translateY(16px); transition: transform 450ms var(--ease), fill 450ms var(--ease); }
+.door .d-bolt.shut { fill: var(--accent); transform: none; }
+.door .d-wheel { transform-origin: 120px 120px; transition: transform 700ms var(--ease); }
+.door .d-spoke { stroke: rgba(255,255,255,0.4); stroke-width: 5; stroke-linecap: round; }
+.door .d-knob { fill: var(--text-soft); }
+.door .d-hub { fill: var(--bg); stroke: rgba(255,255,255,0.2); }
+.door .d-symbol { fill: var(--accent); }
+.door[data-state="building"] .d-wheel { animation: wheel-turn 6s linear infinite; }
+.door[data-state="attacking"] .d-wheel { animation: wheel-rattle 900ms var(--ease) infinite; }
+.door[data-state="attacking"] .d-ring { stroke: var(--warn); }
+.door[data-state="blocked"] { animation: door-hold 420ms var(--ease); }
+.door[data-state="blocked"] .d-ring { stroke: var(--bad); }
+.door[data-state="paid"] .d-ring { stroke: var(--ok); }
+.door[data-state="paid"] .d-wheel { transform: rotate(120deg); }
+.door[data-state="paid"] .d-bolt { fill: var(--ok); transform: translateY(16px); }
+.door[data-state="stopped"] .d-bolt.shut { fill: var(--text-2); }
+@keyframes wheel-turn { to { transform: rotate(360deg); } }
+@keyframes wheel-rattle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(14deg); } 50% { transform: rotate(-9deg); } 75% { transform: rotate(6deg); } }
+@keyframes door-hold { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
+@media (prefers-reduced-motion: reduce) {
+  .door, .door .d-wheel { animation: none !important; }
+}
+
+/* ---------- hero, right side: the target before the click, the flow after it (rob/rob.css) ---------- */
+.target { display: grid; justify-items: center; gap: var(--s-7); }
+.target-door { width: min(100%, 340px); filter: drop-shadow(0 30px 60px rgba(0,0,0,0.55)); }
+.target-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); width: min(100%, 380px); color: var(--text-soft); }
+.target-facts li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--s-3); align-items: start; }
+.target-facts li svg { margin-top: 4px; color: var(--text-2); }
+.target-facts strong { color: var(--text); font-weight: 600; }
+.target-facts .you svg { color: var(--accent); }
+.hero-grid:has(.rob) { align-items: start; }
+.rob { display: grid; gap: var(--s-5); scroll-margin-top: 80px; border-color: var(--border-strong); border-radius: var(--r-lg); box-shadow: 0 30px 80px -40px rgba(0,0,0,0.8); }
+.rob-title { font-size: 22px; line-height: 1.25; letter-spacing: -0.02em; }
+.rob-title.is-blocked { font-size: 32px; }
+.rob-wait { min-height: 320px; place-content: center; }
+.recorded { padding: var(--s-4); border: 1px dashed var(--border-strong); border-radius: var(--r-md); }
+.recorded p { margin: 0; }
+.recorded p + p { margin-top: var(--s-2); }
+.recorded-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+@media (max-width: 960px) { .target-door { width: 220px; } }
+
+/* ---------- recorded run (the transaction feed) ---------- */
+.replay { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-10); align-items: center; }
+.replay .section-head { margin-bottom: 0; }
+@media (max-width: 960px) { .replay { grid-template-columns: minmax(0, 1fr); gap: var(--s-8); } }

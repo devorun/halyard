@@ -196,10 +196,11 @@ export class Chain {
     const envelopeBytes = tx.toEnvelope().toXDR().length;
     const sent = await this.server.sendTransaction(tx);
     const hash = sent.hash;
-    if (sent.status === "ERROR") {
+    // TRY_AGAIN_LATER: the RPC did not queue the transaction, so there is nothing to wait for either.
+    if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") {
       return {
         hash, status: "REJECTED_BY_RPC", ledger: null, closedAt: null, feeCharged: 0n,
-        txResult: sent.errorResult?.result.type ?? "?", opResult: null, returnValue: null,
+        txResult: sent.errorResult?.result.type ?? (sent.status === "ERROR" ? "?" : sent.status), opResult: null, returnValue: null,
         contractErrors: [], hostErrors: [], metrics: {}, envelopeBytes,
       };
     }

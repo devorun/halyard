@@ -7,6 +7,7 @@ import summary from "virtual:proof-summary";
 import { ConnectAgent } from "../site/ConnectAgent.tsx";
 import { HowItWorks } from "../site/HowItWorks.tsx";
 import { LiveStatus } from "../site/LiveStatus.tsx";
+import { recordedTheft, RobStage, useRob } from "../site/RobStage.tsx";
 import { TxFeed } from "../site/TxFeed.tsx";
 import { AddressId, Ext, REPO, repoFile, SectionHead, useReveal } from "../site/ui.tsx";
 
@@ -18,6 +19,7 @@ const VIDEO_ID = "NS012IEV6Xk";
 const VIDEO_URL = `https://youtu.be/${VIDEO_ID}`;
 
 function Hero() {
+  const { view, start } = useRob();
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-bg" aria-hidden />
@@ -34,9 +36,10 @@ function Hero() {
             spending limit and a recipient list, enforced on-chain and revocable with one signature.
           </p>
           <div className="hero-cta">
-            <Link to="/app" className="btn btn-primary btn-lg">
-              Try the live demo <ArrowRight size={16} aria-hidden />
-            </Link>
+            <button type="button" className="btn btn-primary btn-lg" onClick={start} disabled={view.kind !== "idle" && view.kind !== "load-failed"}>
+              Try to rob this vault
+            </button>
+            <Link to="/app" className="btn btn-lg">Open the panel</Link>
             <Link to="/proof" className="btn btn-lg">See on-chain proof</Link>
           </div>
           <p className="hero-fine">
@@ -45,6 +48,25 @@ function Hero() {
           </p>
         </div>
         <div className="hero-product">
+          <RobStage view={view} start={start} recorded={recordedTheft(summary.feed)} recordedAt={summary.finishedAt} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Replay() {
+  return (
+    <section className="section" aria-labelledby="replay-title">
+      <div className="container replay">
+        <SectionHead
+          id="replay-title"
+          eyebrow="Recorded run"
+          title="Paid, refused, revoked."
+          tone="Every step is a transaction."
+          lede={<>One recorded testnet run, step by step. The refused payments were sent on purpose, so the refusals are on-chain too.</>}
+        />
+        <div className="reveal">
           <TxFeed items={summary.feed} runId={summary.runId} finishedAt={summary.finishedAt} limit={summary.limitStroops} />
         </div>
       </div>
@@ -331,6 +353,7 @@ export function Landing() {
       <TrustLine />
       <Problem />
       <How />
+      <Replay />
       <Video />
       <Numbers />
       <Live />

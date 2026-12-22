@@ -5,6 +5,7 @@ import { formatXlm } from "../../../packages/client/src/index.ts";
 import type { VaultSecrets } from "../lib/backup.ts";
 import { config } from "../lib/config.ts";
 import { humanError } from "../lib/errors.ts";
+import { clearHandoff, waitingForPanel } from "../lib/handoff.ts";
 import { panelProgress, PROGRESS_TARGET } from "../lib/progress.ts";
 import { checkTestnet, payerBalance, type Health, type Step, type Vault } from "../lib/vault.ts";
 import { AddressLink, Banner, StepList, TxLink } from "./ui.tsx";
@@ -21,7 +22,7 @@ interface LogEntry {
 
 export default function Panel() {
   const [health, setHealth] = useState<Health | null>(null);
-  const [vault, setVault] = useState<Vault | null>(null);
+  const [vault, setVault] = useState<Vault | null>(waitingForPanel); // null, or the vault built on the landing page
   const [backedUp, setBackedUp] = useState(false);
   const [setupSteps, setSetupSteps] = useState<Step[]>([]);
   const [vaultXlm, setVaultXlm] = useState<bigint | null>(null);
@@ -30,7 +31,7 @@ export default function Panel() {
   const [entries, setEntries] = useState<LogEntry[]>([]);
   // Progress indicator only: the vault object is mutated in place, so a tick re-renders the indicator.
   const [funded, setFunded] = useState(false);
-  const [ran, setRan] = useState(false);
+  const [ran, setRan] = useState(vault !== null);
   const [, setTick] = useState(0);
 
   const log = useCallback((text: string, tx?: string) => {
@@ -44,6 +45,8 @@ export default function Panel() {
       live = false;
     };
   }, []);
+
+  useEffect(clearHandoff, []);
 
   // Keys are in memory only: warn before the tab forgets them.
   useEffect(() => {

@@ -150,6 +150,8 @@ describe("contract error mapping", () => {
     expect(humanError(new Error("friendbot failed: Request failed with status code 429"))).toMatch(/rate-limiting/);
     expect(humanError(new Error("friendbot failed: bad request"))).toMatch(/did not fund/);
     expect(humanError(new Error("migration failed: FAILED txInsufficientBalance"))).toMatch(/Not enough XLM/);
+    expect(humanError(new Error("migration failed: REJECTED_BY_RPC txInsufficientFee"))).toMatch(/network is busy/);
+    expect(humanError(new Error("migration failed: NOT_FOUND ?"))).toMatch(/did not confirm this step in time/);
     expect(humanError(new BackupError("wrong-password", "wrong password, or the backup file was modified"))).toMatch(/wrong password/);
   });
 });
