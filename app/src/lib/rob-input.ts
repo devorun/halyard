@@ -55,7 +55,7 @@ export function checkAmount(text: string, inVault?: bigint): Checked<bigint> {
   if (/^0+(\.0*)?$/.test(s)) return no("The amount must be more than zero.");
   let value: bigint;
   try {
-    value = xlm(s);
+    value = xlm(s.replace(/\.$/, "")); // "12." while "12.5" is being typed
   } catch {
     return no("Use at most 7 digits after the dot, such as 12.5.");
   }

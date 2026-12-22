@@ -85,7 +85,7 @@ export function RobCard({ s, session, recorded, recordedAt, rootRef }: { s: RobS
           <Stages stages={s.stages} />
         </details>
       )}
-      <p className="rob-fine">Testnet only. Not audited. Not for real funds. The keys stay in this tab and are gone when you close it.</p>
+      <p className="rob-fine">Testnet only. Not audited. Not for real funds. The keys stay in this tab and are gone when you close it or leave this page.</p>
     </section>
   );
 }
@@ -356,7 +356,7 @@ function Result({ r, s, session }: { r: RobResult; s: RobState; session: RobSess
           {v.kind === "blocked" ? "See the refused transaction" : "See the transaction"} <span className="mono">{shortId(r.hash, 8, 6)}</span> <ExternalLink size={14} aria-hidden />
         </a>
       )}
-      <p className="rob-note">A stolen agent key can still pay the approved addresses, up to the budget that is left. Nothing else.</p>
+      <p className="rob-note">A stolen agent key can still pay the approved addresses, up to the budget of every day, until the owner takes its rights away.</p>
       <div className="rob-actions">
         <button type="button" className="btn btn-primary" onClick={() => session.again()}><RotateCcw size={14} aria-hidden /> Try again on this vault</button>
         {v.kind === "other" && <button type="button" className="btn" onClick={() => void session.startOver()}>Start with a new vault</button>}

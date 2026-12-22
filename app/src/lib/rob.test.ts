@@ -36,6 +36,7 @@ describe("input", () => {
   test("amounts", () => {
     expect(checkAmount("12.5")).toEqual({ ok: true, value: 125_000_000n });
     expect(checkAmount("1")).toEqual({ ok: true, value: 10_000_000n });
+    expect(checkAmount("12.")).toEqual({ ok: true, value: 120_000_000n }); // while "12.5" is being typed
     const msg = (t: string) => (checkAmount(t) as { message: string }).message;
     expect(msg("")).toMatch(/Enter an amount/);
     expect(msg("0")).toMatch(/more than zero/);
@@ -227,7 +228,7 @@ describe("session", () => {
     expect(page).toContain("This address is not on the list. The money is still in the vault.");
     expect(page).toContain(HASH);
     expect(page.match(/1,000 XLM/g)?.length).toBe(2);
-    expect(page).toContain("A stolen agent key can still pay the approved addresses, up to the budget that is left. Nothing else.");
+    expect(page).toContain("A stolen agent key can still pay the approved addresses, up to the budget of every day, until the owner takes its rights away.");
     expect(page).toContain("Not for real funds");
     s.again();
     expect(s.getState().phase).toBe("ready");
