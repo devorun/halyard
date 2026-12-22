@@ -364,3 +364,49 @@ what was looked at:
   (`sendMax`). Whoever sells on the testnet DEX sets the price up to that maximum. Only test XLM is spent.
 - MP-02 matters more with USDC (the token's own codes 10 and 13). `demo:usdc` and `proof:verify` compare the contract that
   raised the error as well as the code; the panel did not at that time and does since the MP-02 fix.
+
+## Independent review before submission (2026-12-22)
+
+Scope: `main` at `1d3a332`. The max-payment policy, `packages/client` (USDC, fees, submit), `packages/mcp`, the owner key
+encryption, the x402 patch, "Try to rob this vault" (`rob-session.ts`, `rob-input.ts`, `handoff.ts`, `app/src/rob/`), the panel
+(`vault.ts`, `errors.ts`), and the claims in README, `docs/` and on the site against the code, the proof files and the
+compared projects' repositories. Not audited: the reviewer was a fresh AI agent that had not written the code, working in
+its own clean clone. The session that made the fixes checked every finding again before changing anything. Two rounds; the
+second one tried to break the fixes, live on testnet.
+
+**No Critical and no High finding. None needs a contract change, and no contract changed.** All findings below are verified.
+
+| ID | Title | Severity | Status |
+|---|---|---|---|
+| R-01 | Panel: if the answer to "add rule" got lost, a second click made a second rule, and "Revoke agent" removed only that one | Medium | Fixed in b4ba229 |
+| R-02 | After the README's `demo:max-payment`, `app:test` and `config:check` failed, and `proof:verify` checked the visitor's record instead of ours | Low | Fixed in 701dfc7, 1906f13 |
+| R-03 | Panel: a payment not confirmed within 60 s was shown as ❌ although it could still go through | Low | Fixed in b4ba229, 1906f13 |
+| R-04 | The texts about keys named reload and close, not a click to another page of the site, which drops them too | Low | Fixed in b4ba229, 09649df (texts; the keys still go) |
+| R-05 | "The budget that is left. Nothing else.": the budget comes back every window until the owner revokes | Low | Fixed in 09649df |
+| R-06 | COMPARISON.md: later payments of the showcase vault are not in `docs/proof/` | Low | Fixed in 3c321df |
+| R-07 | The demo printed hashes instead of the promised links, and a stack trace on a second run the same day | Info | Fixed in 701dfc7 |
+| R-08 | MCP `pay` answered "RESULT UNKNOWN" for an amount above i128 although nothing was sent | Info | Fixed in 704980f |
+| R-09 | `mcp:setup --password-stdin` refused a short password only after deploying a vault | Info | Fixed in 704980f |
+| R-10 | COMPARISON.md left out Agent Card's freeze and in-place limits, and its commit | Info | Fixed in 3c321df |
+| R-11 | Amount field: "12." got the message about 7 digits | Info | Fixed in 09649df |
+| N-01 | Round 2: "Revoked" stayed on the card after a new rule was added | Low | Fixed in 1906f13 |
+| N-02 | Round 2: an RPC error such as 504 while paying did not say that the payment may still land | Info | Fixed in 1906f13 |
+| N-03 | Round 2: a local build after the demo showed the visitor's max-payment run on /proof | Info | Fixed in 1906f13 |
+| N-04 | Round 2: after a lost "add rule" answer, "Revoke agent" stayed disabled for up to 15 s | Info | Fixed in 1906f13 |
+
+- **R-01** `app/src/lib/vault.ts`. Shown on testnet with the panel's own functions and one faked RPC answer: after a successful
+  revoke the agent key still paid 50 XLM (`bb6667095d298de0237f8cdd49296b2e2e7d12844029b16062f5e8a10bef78d8`). The chain did what its
+  rules said; the panel lost track of a rule. **Fixed:** revoking removes every rule except the owner's and reads the chain
+  again before it says so, as `mcp:revoke` does; adding first looks for a rule of the same agent key; a backup made before the
+  rule finds it too. Checked on testnet in round 2: one rule after the retry, and 3000 for the agent key after a revoke of
+  two rules. An owner rule added to a panel vault by other means would be removed as well (rule 0 never is).
+- **Found sound:** no bypass of the cap, limit or allowlist; the client signs only the call it built; the MCP server's queue
+  never pays twice by itself; encryption of the owner key and its files; the robbery flow, whose verdict matched the chain in
+  10 live attempts; the patched x402 verifier; the served security headers; the links and numbers in the documents.
+- **Clean clone, README only:** every step worked (`npm ci` 9 s, `demo:max-payment` 48 s, `proof:verify` 8 s, `mcp:setup` 41 s,
+  `mcp:revoke` 12 s). What got in the way is R-02, R-07 and R-09.
+- **Not covered:** wallet migration with a real extension, phones and screen readers, other browsers, the ML-DSA verifier's
+  internals, a rebuild of the wasm, and a full run of `demo`, `demo:usdc` and `x402:demo`.
+
+Tests: `app/src/lib/vault.test.ts` and the "REVIEW R-" tests in `packages/mcp/test` and `scripts/owner-file.test.ts`, each seen
+failing before the fix.
