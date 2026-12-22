@@ -72,7 +72,7 @@ first sentence in `--text`, the second in `--text-2`.
 - Transitions: 150 ms (colour, border), 200 ms (background), 250 ms (transform). Easing `cubic-bezier(.2,.7,.2,1)`.
 - Reveal on scroll: `.reveal` starts at `opacity 0; translateY(12px)` and becomes visible in 500 ms ease-out when
   an IntersectionObserver sees it (threshold 0.15, once). No scroll-jacking, no parallax.
-- Hero transaction feed (5.5): "Replay of a real testnet run" + run date. The cards follow the run's story: A 20 ✅ →
+- Transaction feed (5.5; since 2026-12-22 in its own section "Recorded run" after How it works, not in the hero): "Replay of a real testnet run" + run date. The cards follow the run's story: A 20 ✅ →
   B 25 ✅ → A 10 more ❌ (limit) → C 5 ❌ (allowlist) → stolen key ❌ ❌ → owner revokes ✅ → payment after revoke ❌,
   then the replay starts again (the grant and the muxed checks are on `/proof`). One new card every 2.4 s (the last
   one stays 4.8 s); it grows in at the top in 450 ms, at most 3 cards are fully visible and the oldest fades out
@@ -81,6 +81,8 @@ first sentence in `--text`, the second in `--text-2`.
   new card at 55 % opacity until they slide out, so the box never stands half empty. A budget bar above the cards starts at the rule's limit (50 XLM) and follows the accepted
   payments (30 → 5); every ❌ gives it a 420 ms red shake; after the revoke it shows "Revoked". All values come from
   `docs/proof/latest.json` at build time. It pauses on hover and focus, and when the tab is hidden.
+- Vault door: bolts slide in 450 ms as setup stages finish; the wheel turns slowly while building, rattles while the payment is
+  sent, and the door gives one 420 ms shake on a refusal. None of it under reduced motion.
 - `prefers-reduced-motion: reduce`: no reveal (content visible), no feed animation (static summary: the final
   budget bar and every story step as one line), no smooth scroll, spinner stays.
 - No animation library.
@@ -98,7 +100,8 @@ first sentence in `--text`, the second in `--text-2`.
 | `SectionHead` | each section | eyebrow + two-tone H2 + optional lede |
 | `Card` | everywhere | surface card; `.card-hover` lifts border on hover |
 | `FeatureCard` | problem section | lucide icon in a 36 px tinted square, title, text, optional source link |
-| `TxCard` | hero feed, live status | ✅/❌ mark, action, amount, short recipient, reason code, mono hash → stellar.expert |
+| `VaultDoor` | hero, rob flow | SVG safe door with six bolts (one per setup stage) and the symbol on the hub; states idle, building, ready, attacking, blocked, paid, stopped; always next to the same state in words |
+| `TxCard` | recorded run, live status | ✅/❌ mark, action, amount, short recipient, reason code, mono hash → stellar.expert |
 | `Hash` | proof, technical, panel | mono, shortened `abcd1234…wxyz`, full value in `title` and copy button |
 | `CopyButton` | hashes, contract IDs | `navigator.clipboard`, "Copied" state for 1.5 s, `aria-live` |
 | `Stat` | number band | big number + mono label + source link |
@@ -116,19 +119,18 @@ Focus: every interactive element gets `outline: 2px solid var(--accent); outline
 ## 6. Sections of `/` (ASCII sketches)
 
 ```
-1 HERO
+1 HERO         (one main button; everything technical is further down the page)
 ┌──────────────────────────────────────────────────────────────────────┐
 │ [◢ Halyard]   Overview  Panel  Proof  GitHub            ● TESTNET    │
-│ · · · · · · · faint grid, radial fade from top-right · · · · · · · · │
-│ Stellar Protocol 30                      ┌─ Live from the proof run ┐│
-│ Give your AI agent                       │ ✅ Agent pays A   20 XLM ││
-│ a budget, not your keys.                 │    GAON…H5TV  6253301 ↗  ││
-│ (“budget” in teal)                       │ ❌ Pays C 5 XLM          ││
-│ sub: a vault owned by an ML-DSA-65 key…  │    15 RecipientNotAllowed││
-│ ( Try the live demo )  ( See proof → )   │ ❌ Stolen key: 955 XLM   ││
-│                                          │    3221 SpendingLimit…   ││
-│                                          └──────────────────────────┘│
+│ Give your AI                                  ┌───────────────┐      │
+│ agent a budget,                               │  vault door   │      │
+│ not your keys.                                │ (VaultDoor)   │      │
+│ sub: two plain sentences                      └───────────────┘      │
+│ ( Try to rob this vault )  what happens       Inside: 1,000 test XLM │
+│ Open the panel → · On-chain proof → · Video   Rule: 2 addresses, 50  │
+│ Testnet only. Not audited. Not for real funds You hold: agent's key  │
 └──────────────────────────────────────────────────────────────────────┘
+   After the click the right side becomes the flow of section 6a.
 2 TRUST LINE   Protocol 30 · OpenZeppelin smart accounts · ML-DSA-65 (FIPS 204)
 
 3 PROBLEM      EYEBROW  /  two-tone H2
@@ -172,12 +174,36 @@ Focus: every interactive element gets `outline: 2px solid var(--accent); outline
 10 FOOTER      symbol · GitHub · MIT · Built for Stellar Hacks: Full Orbit · attributions
 ```
 
-Demo video (final polish, after How it works, `id="video"`, linked from the hero's fine print): eyebrow + two-tone
+Recorded run (after How it works): section head on the left, the transaction feed on the right (stacked at ≤ 960 px).
+
+Demo video (final polish, after the recorded run, `id="video"`, linked from the hero): eyebrow + two-tone
 H2 + lede (real testnet run with shortened waits, local patched facilitator, AI voice-over), then a 16:9 poster (grid
 background, teal play button, chapter line). Nothing is requested from YouTube until the click; then the poster becomes
 a `youtube-nocookie.com` iframe (`referrerpolicy="strict-origin-when-cross-origin"`, because the site sends no referrer
 and the player needs the origin). CSP: `frame-src https://www.youtube-nocookie.com` only. "Or watch it on YouTube" link
 below.
+
+## 6a. The robbery flow on `/`
+
+Starts only when the main button is pressed; before that the page makes no key, no faucet call and no transaction. Code:
+`app/src/lib/rob-session.ts` (steps, no React), `app/src/lib/rob-input.ts` (form checks), `app/src/rob/` (the lazy chunk
+with the UI), `app/src/site/RobStage.tsx` (the frame on the landing page).
+
+| State | What the visitor sees |
+|---|---|
+| building | Six steps with ticks, "about N seconds left", and the form, which can be filled in already |
+| ready | The form: address (or "Generate a random address for me") and amount, at least 1 XLM |
+| attacking | The amount and address, signed with the agent key and sent |
+| result | Refused / paid / another reason, the balance read before and after, the transaction link, try again, open in the panel |
+| failed | What went wrong in plain words, "Try again" (goes on from the step that failed, or from the start if there is no vault yet) and a recorded theft from `docs/proof/`, with its date and the label "Recorded run, not yours" |
+
+Typical step times, measured on testnet on 2026-12-22: faucet 3.0 s, vault 5.2 s, deposit 5.1 s, demo accounts 5.0 s, rule
+5 to 8.5 s; 27 s for the whole setup in the browser. A step that takes longer than expected says so instead of
+counting on. The refused payment takes about 10 s.
+
+The amount is between 1 XLM and what the vault holds. Asking for more than it holds fails in the token, before the vault's rules. The
+minimum is 1 XLM because a smaller payment to an address that does not exist yet is refused by the token (it cannot open the
+account), not by the vault. Keys live in the tab's memory only; the panel gets the same vault through memory, not storage.
 
 ## 7. `/proof`
 

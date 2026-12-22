@@ -25,27 +25,25 @@ function Hero() {
       <div className="hero-bg" aria-hidden />
       <div className="container hero-grid">
         <div className="hero-copy">
-          <p className="hero-badges">
-            <span className="badge">Stellar Protocol {summary.protocol}</span>
-          </p>
           <h1 id="hero-title">
             Give your AI agent a <span className="accent">budget</span>, not your keys.
           </h1>
           <p className="hero-sub">
-            Halyard is a Stellar smart account owned by a post-quantum ML-DSA-65 key. Your agent gets its own key with a
-            spending limit and a recipient list, enforced on-chain and revocable with one signature.
+            Halyard is a vault for your agent's money. The agent gets its own key, and the vault refuses any payment above
+            the budget you set or to an address you have not approved.
           </p>
           <div className="hero-cta">
             <button type="button" className="btn btn-primary btn-lg" onClick={start} disabled={view.kind !== "idle" && view.kind !== "load-failed"}>
               Try to rob this vault
             </button>
-            <Link to="/app" className="btn btn-lg">Open the panel</Link>
-            <Link to="/proof" className="btn btn-lg">See on-chain proof</Link>
+            <p className="hero-cta-note">You get the agent's key. Setup takes about half a minute, with test money and no wallet.</p>
           </div>
-          <p className="hero-fine">
-            Stellar testnet only. Not audited. Not for real funds.{" "}
-            <a href="#video" className="hero-video-link"><Play size={12} aria-hidden /> Watch the demo (2:10)</a>
-          </p>
+          <ul className="hero-links">
+            <li><Link to="/app">Open the panel <ArrowRight size={14} aria-hidden /></Link></li>
+            <li><Link to="/proof">See on-chain proof <ArrowRight size={14} aria-hidden /></Link></li>
+            <li><a href="#video"><Play size={12} aria-hidden /> Watch the video (2:10)</a></li>
+          </ul>
+          <p className="hero-fine">Testnet only. Not audited. Not for real funds.</p>
         </div>
         <div className="hero-product">
           <RobStage view={view} start={start} recorded={recordedTheft(summary.feed)} recordedAt={summary.finishedAt} />
@@ -78,7 +76,7 @@ function TrustLine() {
   return (
     <div className="trust" role="note" aria-label="Built on">
       <div className="container">
-        <span>Protocol 30</span>
+        <span>Stellar Protocol {summary.protocol}</span>
         <span aria-hidden>·</span>
         <span>OpenZeppelin smart accounts</span>
         <span aria-hidden>·</span>
@@ -125,7 +123,13 @@ function How() {
   return (
     <section className="section section-how" aria-labelledby="how-title">
       <div className="container">
-        <SectionHead id="how-title" eyebrow="How it works" title="Limits live on-chain." tone="The agent cannot change them." />
+        <SectionHead
+          id="how-title"
+          eyebrow="How it works"
+          title="Limits live on-chain."
+          tone="The agent cannot change them."
+          lede="The vault is a Stellar smart account owned by a post-quantum ML-DSA-65 key. The agent's own Ed25519 key has a spending limit and a recipient list, both enforced on-chain. One owner signature revokes it."
+        />
         <HowItWorks />
       </div>
     </section>

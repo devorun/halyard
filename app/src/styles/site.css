@@ -21,10 +21,15 @@
   background: radial-gradient(ellipse 50% 45% at 75% 20%, rgba(45,212,191,0.08), transparent 70%);
 }
 .hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: var(--s-10); align-items: center; }
-.hero-badges { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-7); }
-.hero h1 { max-width: 13ch; }
-.hero-sub { color: var(--text-2); font-size: var(--fs-lead); line-height: 1.55; max-width: 540px; margin: var(--s-6) 0 0; }
-.hero-cta { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-8); }
+.hero h1 { max-width: 13ch; text-wrap: balance; }
+.hero-sub { color: var(--text-2); font-size: var(--fs-lead); line-height: 1.55; max-width: 540px; margin: var(--s-6) 0 0; text-wrap: pretty; }
+.hero-cta { display: flex; align-items: center; gap: var(--s-5); margin-top: var(--s-8); }
+.hero-cta .btn { flex: none; height: 54px; padding: 0 var(--s-7); font-size: 17px; font-weight: 600; }
+.hero-cta-note { margin: 0; max-width: 280px; color: var(--text-2); font-size: 14px; line-height: 1.45; }
+.hero-links { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); margin: var(--s-7) 0 0; padding: 0; font-size: 15px; }
+.hero-links a { display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; color: var(--text); }
+.hero-links a svg { color: var(--accent); }
+.hero-links a:hover { color: var(--accent); }
 .hero-fine { margin: var(--s-5) 0 0; color: var(--text-2); font-size: var(--fs-small); }
 @media (max-width: 960px) {
   .hero-grid { grid-template-columns: 1fr; gap: var(--s-9); }
@@ -32,7 +37,10 @@
 }
 @media (max-width: 640px) {
   .hero { padding-top: calc(64px + var(--s-8)); padding-bottom: var(--s-9); }
-  .hero-cta .btn { flex: 1 1 auto; }
+  .hero-cta { flex-direction: column; align-items: stretch; gap: var(--s-3); margin-top: var(--s-7); }
+  .hero-cta-note { max-width: none; }
+  .hero-links { gap: 0 var(--s-6); margin-top: var(--s-5); }
+  .hero-links a { padding: 8px 0; }
 }
 
 /* ---------- hero product: transaction feed ---------- */
@@ -243,7 +251,6 @@
 
 /* ---------- demo video ---------- */
 /* A plain poster until the click (no third-party request before it); then the youtube-nocookie iframe. */
-.hero-video-link { display: inline-flex; align-items: center; gap: 4px; margin-left: var(--s-2); white-space: nowrap; }
 .video { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r-lg); border: 1px solid var(--border-strong); overflow: hidden; background: var(--surface); }
 .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .video-poster {
@@ -429,10 +436,15 @@
 }
 
 /* ---------- hero, right side: the target before the click, the flow after it (rob/rob.css) ---------- */
-.target { display: grid; justify-items: center; gap: var(--s-7); }
+.target { position: relative; display: grid; justify-items: center; gap: var(--s-7); }
+.target::before { content: ""; position: absolute; inset: -12% -8% 20%; background: radial-gradient(closest-side, rgba(45,212,191,0.08), transparent); pointer-events: none; }
+.target > * { position: relative; }
+/* The wheel turns a little while the visitor aims at the button. */
+.hero:has(.hero-cta .btn:is(:hover, :focus-visible)) .target-door .d-wheel { transform: rotate(48deg); }
 .target-door { width: min(100%, 340px); filter: drop-shadow(0 30px 60px rgba(0,0,0,0.55)); }
-.target-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); width: min(100%, 380px); color: var(--text-soft); }
-.target-facts li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--s-3); align-items: start; }
+.target-facts { list-style: none; margin: 0; padding: 0; display: grid; width: min(100%, 380px); color: var(--text-soft); }
+.target-facts li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--s-3); align-items: start; padding: 10px 0; }
+.target-facts li + li { border-top: 1px solid var(--border); }
 .target-facts li svg { margin-top: 4px; color: var(--text-2); }
 .target-facts strong { color: var(--text); font-weight: 600; }
 .target-facts .you svg { color: var(--accent); }
