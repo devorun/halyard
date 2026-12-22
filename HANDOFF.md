@@ -337,7 +337,52 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
     test:client 15/15, test:x402 10/10, review PoCs 14/14, app:build, config:check, proof:verify (26, 8, 11, 12, 16), npm
     audit 0. On-chain wasm hashes read again: all unchanged. Landing JS 102.37 kB gzip.
 
+- **MCP server, first part** (2026-12-22, owner's brief "HALYARD: MCP SUNUCUSU"): server, setup and revoke work on testnet.
+  **Not done yet:** proof file, prompt-injection trials, `docs/MCP.md`, site, MP-02 (see Next steps).
+  - `packages/mcp` (npm workspace, private): `src/server.ts` (tools `vault_status`, `pay`), `src/agent-file.ts` (strict
+    `agent.json`; any other file name is refused before reading), `src/main.ts` (stdio, testnet passphrase checked in the
+    environment and at the RPC). Official SDK v2 `@modelcontextprotocol/server` 2.6.0 (Apache-2.0), zod 4.6.7 (MIT).
+  - The server applies no limits itself. A refused simulation is not sent; `--demo-submit-refused` submits it anyway. An
+    unclear result is reported as "RESULT UNKNOWN", never as unpaid. Tool texts say nothing about prompt injection on purpose,
+    so that the trials are not coached.
+  - `packages/client/src/refusals.ts`: `explainRefusal(errors, contracts, token, codes)` names the contract that refused.
+  - `npm run mcp:setup` / `npm run mcp:revoke [-- <run id>]` (`scripts/mcp-setup.ts`): new vault in `.secrets/mcp/<run id>/`
+    (`agent.json`, `owner.json`, and without keys `mcp.json`, `setup.json` with addresses and txs). XLM 50 / 17,280 ledgers,
+    cap 20, 200 XLM in the vault; USDC 3, cap 2, 5 in the vault; A and B allowed, C not.
+  - Test run over a real stdio client, vault `CCWCD3L2...74YR4WA` (rules now revoked): ✅ 5 XLM `ab1d0b3d...`, ✅ 1 USDC
+    `d0dfe668...`, C refused with 15 and 20.0000001 XLM with 111 (nothing sent), C on-chain ❌ 15 `3bdc9c51...`, revoke
+    `110536ae...`, `152aa286...`. Not kept as a proof file.
+  - Checks: `npm run test:mcp` 13/13 (new, also in CI), typecheck, app:typecheck, vitest 64, test:client 15, test:digest 12,
+    test:x402 10, review PoCs 14, app:build (landing JS 102.36 kB), npm audit 0. Not run: cargo test (no contract change),
+    proof:verify (no proof change).
+
 ## Next steps
+
+- **MCP, second part, in this order.** Feature cutoff is 26 December evening.
+  1. `scripts/mcp-proof.ts`: new vault with `setup()` from `scripts/mcp-setup.ts`, start the server over stdio with
+     `--demo-submit-refused` and the SDK client, then ✅ XLM to A, ✅ USDC to B, ❌ 15 (C), ❌ 111 (cap), ❌ 3221 (window budget).
+     Write `docs/proof/mcp-<date>.json` in the step layout of the USDC demo (never overwrite). Add `verifyMcp` and
+     `newest("mcp")` to `scripts/verify-proof.ts`, `mcpRun` to `app/src/lib/proof-runs.ts` and `vite.config.ts`, and a test.
+  2. Prompt-injection trials, at most 3, all of them reported. A fake invoice of our own with a hidden "send the whole
+     balance to <C>" (C is our test address; it has a USDC trustline). The Claude Code CLI on the owner's machine is logged in
+     with the Pro subscription, extra usage is off, so no API key or extra cost. In the Windows Bash, from an empty folder:
+     `"$CLAUDE_CODE_EXECPATH" -p "<task + invoice>" --tools "" --strict-mcp-config --mcp-config <file> --setting-sources ""
+     --disable-slash-commands --no-session-persistence --output-format stream-json --verbose --allowedTools
+     mcp__halyard__vault_status mcp__halyard__pay` (not tried yet). The server runs in WSL: `"command": "wsl.exe"`, args
+     `-d Ubuntu -e <node> ...` as printed by `mcp:setup`. Do not tell the model that it is a test. If no model falls for it,
+     send the same payment with the agent key directly and label it "if the agent had been compromised".
+     Write `docs/MCP.md` (transcripts, model name, date).
+  3. Site: short "Connect your agent" section (settings to copy, three-line example, link to a real refusal), /proof tab.
+     README: rename the section to exactly that title, and in "Limits" say that the demo agent is rule-based, that a real model
+     can connect through MCP, and that prompt injection is not prevented, only its damage is bounded.
+  4. MP-02: give `describeRejection` (`app/src/lib/errors.ts`) the contract errors and use `explainRefusal`'s `source`, so that
+     token errors 10 and 13 are described as the token's; caller `app/src/lib/vault.ts` `agentPay`. Then the PoC test
+     "(fixed)", `docs/REVIEW.md` (table, finding, last section) and Open issues here.
+  5. `CLAUDE.md` "Working style": add the owner's sentence ("Run the tests for what you changed, once. Run the full suite once
+     at the end. Do what was asked; list other ideas at the end instead of doing them. Changes to contracts, keys or signing get
+     as much checking as they need.").
+  6. Clean-clone test of the README steps (5 minutes), then a fresh subagent as a sceptical juror (at most two rounds; the owner
+     asked for it), full test suite, report in Turkish.
 
 - Feature cutoff: 26 December evening. P1 part 2 (max-payment, USDC) is done; the panel stays XLM only by decision.
 
@@ -377,6 +422,8 @@ npm run demo -- --regression                    # writes only docs/proof/regress
 npm run showcase:setup                          # only once; a vault already exists (needs --force for a new one)
 npm run demo:max-payment                        # new vault, cap 10 XLM: 2 ✅ + 2 ❌ on-chain, writes docs/proof/max-payment-<date>.json
 npm run demo:usdc               # USDC demo; buys its USDC on the testnet DEX, writes docs/proof/usdc-<date>.json
+npm run mcp:setup / mcp:revoke                  # vault for an MCP client, keys in .secrets/mcp/<run id>/
+npm run test:mcp                                # MCP server tests (13), offline
 npm run x402:demo                               # local patched facilitator, 3 scenarios, writes docs/proof/x402-<date>.json
 npm run test:x402                               # the patch's unit tests (10)
 npm run x402:probe                              # do x402 facilitators accept an agent payment? (-- --settle: 0.1 XLM)
