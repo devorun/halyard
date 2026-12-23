@@ -32,6 +32,7 @@ and drain the vault with a stolen key ❌, and revoke it. The ❌ are the point:
 
 ```sh
 git clone https://github.com/devorun/halyard && cd halyard && npm ci
+npm test && npm run build    # no network: the JavaScript tests, then the site (Rust tests: docs/RUNNING.md)
 npm run demo:max-payment    # new vault, agent rule, 2 payments ✅ and 2 refusals ❌, with transaction links
 npm run proof:verify        # read-only: checks our recorded transactions, and your run, against Horizon and the RPC
 ```

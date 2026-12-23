@@ -27,6 +27,8 @@
     "config:check": "node scripts/config-gen.ts --check",
     "brand:gen": "node scripts/brand-gen.ts",
     "spike": "node scripts/spike/spike.ts",
+    "test": "npm run test:digest && npm run test:client && npm run test:mcp && npm run test:x402 && npm run app:test",
+    "build": "npm run app:build",
     "test:digest": "node --test packages/client/test/digest.test.ts",
     "test:client": "node --test packages/client/test/client.test.ts packages/client/test/tokens.test.ts",
     "test:mcp": "node --test packages/mcp/test/server.test.ts scripts/owner-file.test.ts",
