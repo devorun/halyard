@@ -1,0 +1,188 @@
+{
+ "site": "https://halyard-stellar.vercel.app",
+ "startedAt": "2026-12-23T12:32:54.429Z",
+ "width": 1440,
+ "height": 810,
+ "shots": {
+  "home": {
+   "frames": 48
+  },
+  "setup": {
+   "frames": 270,
+   "realSeconds": 28.2
+  },
+  "ready": {
+   "frames": 1
+  },
+  "filled": {
+   "frames": 1
+  },
+  "attack": {
+   "frames": 127,
+   "realSeconds": 9
+  },
+  "result": {
+   "frames": 60
+  }
+ },
+ "marks": {
+  "start": {
+   "x": 120,
+   "y": 561,
+   "w": 225,
+   "h": 54
+  },
+  "door": {
+   "x": 894,
+   "y": 181,
+   "w": 340,
+   "h": 340
+  },
+  "card": {
+   "x": 809,
+   "y": 145,
+   "w": 511,
+   "h": 663
+  },
+  "title": {
+   "x": 958,
+   "y": 180,
+   "w": 337,
+   "h": 28
+  },
+  "now": {
+   "x": 958,
+   "y": 216,
+   "w": 337,
+   "h": 48
+  },
+  "random": {
+   "x": 834,
+   "y": 401,
+   "w": 264,
+   "h": 34
+  },
+  "to": {
+   "x": 834,
+   "y": 322,
+   "w": 461,
+   "h": 44
+  },
+  "amount": {
+   "x": 834,
+   "y": 480,
+   "w": 461,
+   "h": 44
+  },
+  "go": {
+   "x": 834,
+   "y": 616,
+   "w": 461,
+   "h": 46
+  },
+  "go2": {
+   "x": 834,
+   "y": 616,
+   "w": 461,
+   "h": 46
+  },
+  "to2": {
+   "x": 834,
+   "y": 322,
+   "w": 461,
+   "h": 44
+  },
+  "amount2": {
+   "x": 834,
+   "y": 480,
+   "w": 461,
+   "h": 44
+  },
+  "refused": {
+   "x": 958,
+   "y": 174,
+   "w": 337,
+   "h": 40
+  },
+  "sentence": {
+   "x": 958,
+   "y": 222,
+   "w": 337,
+   "h": 48
+  },
+  "balance": {
+   "x": 834,
+   "y": 294,
+   "w": 461,
+   "h": 97
+  },
+  "before": {
+   "x": 851,
+   "y": 336,
+   "w": 198,
+   "h": 38
+  },
+  "after": {
+   "x": 1081,
+   "y": 336,
+   "w": 197,
+   "h": 38
+  },
+  "link": {
+   "x": 834,
+   "y": 486,
+   "w": 340,
+   "h": 24
+  },
+  "resultCard": {
+   "x": 809,
+   "y": 145,
+   "w": 511,
+   "h": 628
+  }
+ },
+ "tx": [
+  {
+   "step": "Get free test money from the Stellar faucet",
+   "ok": true,
+   "hash": "ed12aa1eba6fedec17c47282f7cc91d840ede33740be9c9b7194a57db08569a0"
+  },
+  {
+   "step": "Build your vault on the test network",
+   "ok": true,
+   "hash": "f94164de9c3eb967925127792e3c1076e9809fe67081320c231e463800bf73bc"
+  },
+  {
+   "step": "Put 1,000 test XLM inside",
+   "ok": true,
+   "hash": "4f9bfe975614c3e5a202b508a2f009b60715a44f2c29016609edd00c6b0ba483"
+  },
+  {
+   "step": "Create the agent and two addresses it may pay",
+   "ok": true,
+   "hash": "4c6574b2d17023cad32e8309d96b548a97a63e7e49551fc11b3c44d8d99eb06f"
+  },
+  {
+   "step": "Limit the agent to those two addresses and 50 XLM a day",
+   "ok": true,
+   "hash": "a0035a7fe9888c095eca6ef6e9711d33d2a39e575bdedc951755202669ee1f70"
+  },
+  {
+   "step": "rob",
+   "ok": false,
+   "hash": "4884f6cba219ebb5b1be8b147e150004780a0daf7e7755a4bb144fe0a4028c20"
+  }
+ ],
+ "readyText": "You have the agent’s key.\n\nThe vault holds 1,000 test XLM. Try to send it to yourself.",
+ "to": "GDP7SLQW3OPGDE7A7KLNNWDSRSJIVHSLUHWMUNIAI3DOWJDAOILYHNPS",
+ "amount": "1000",
+ "result": {
+  "title": "Refused.",
+  "text": "Refused. This address is not on the list. The money is still in the vault.",
+  "detail": "In the vault before 1,000 XLM In the vault after 1,000 XLM Both numbers are read from the chain. You asked for 1,000 XLM to GDP7…HNPS. The amount was also more than the agent's budget. Error 15, RecipientNotAllowed, from the list of approved addresses. See the refused transaction 4884f6cb…028c20 A stolen agent key can still pay the approved addresses, up to the budget of every day, until the owner takes its rights away. Try again on this vault Open this vault in the panel",
+  "before": "1,000 XLM",
+  "after": "1,000 XLM"
+ },
+ "finishedAt": "2026-12-23T12:33:36.547Z",
+ "consoleErrors": []
+}

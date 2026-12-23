@@ -1,6 +1,10 @@
 // Checks what the video shows against its sources: node scripts/check-numbers.mjs
+// The robbery (opening scene): every hash on Horizon, the transfers decoded from the transactions, the error code and
+// the balance from the RPC (error codes only within its retention window of about a week).
 // The panel run: every hash on Horizon (accepted or failed as recorded). The proof figures: docs/proof/.
 import { readFileSync } from "node:fs";
+import { Asset, Networks, TransactionBuilder, rpc } from "@stellar/stellar-sdk"; // the repository root's copy
+import { errorsFromEvents } from "../../packages/client/src/tx.ts";
 
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 const panel = read("../src/panel-run.json"), page = read("../src/proof-page.json");
@@ -11,6 +15,24 @@ const check = (name, ok, detail = "") => { if (!ok) bad++; console.log(`${ok ? "
 const horizon = async (h) => (await fetch(`https://horizon-testnet.stellar.org/transactions/${h}`)).json();
 
 await Promise.all(panel.tx.map(async (t) => { const r = await horizon(t.hash); check(`panel ${t.step} ${t.hash.slice(0, 10)}`, r.successful === t.ok, `successful=${r.successful}, ledger ${r.ledger}`); }));
+
+const rob = read("../src/rob-run.json"), server = new rpc.Server("https://soroban-testnet.stellar.org");
+const [fill, theft] = await Promise.all(["Put 1,000 test XLM inside", "rob"].map(async (step) => {
+  const { envelope_xdr } = await horizon(rob.tx.find((t) => t.step === step).hash);
+  const tx = TransactionBuilder.fromXDR(envelope_xdr, Networks.TESTNET);
+  const call = JSON.parse(JSON.stringify((tx.innerTransaction ?? tx).operations[0].func, (_, v) => (typeof v === "bigint" ? String(v) : v))).invoke_contract;
+  return { token: call.contract_address, fn: call.function_name, from: call.args[0].address, to: call.args[1].address, stroops: call.args[2].i128 };
+}));
+await Promise.all(rob.tx.map(async (t) => { const r = await horizon(t.hash); check(`robbery: ${t.step} ${t.hash.slice(0, 10)}`, r.successful === t.ok, `successful=${r.successful}, ledger ${r.ledger}`); }));
+const native = Asset.native().contractId(Networks.TESTNET), XLM_1000 = "10000000000";
+check("robbery: 1,000 XLM went into the vault", fill.fn === "transfer" && fill.token === native && fill.stroops === XLM_1000, fill.to);
+check("robbery: the refused transaction asked for 1,000 XLM from that vault to the address on screen", theft.fn === "transfer" && theft.token === native && theft.from === fill.to && theft.to === rob.to && theft.stroops === XLM_1000 && rob.amount === "1000", theft.to);
+const sac = await server.getSACBalance(fill.to, Asset.native(), Networks.TESTNET);
+check("robbery: the vault still holds 1,000 XLM", sac.balanceEntry?.amount === XLM_1000 && rob.result.before === "1,000 XLM" && rob.result.after === "1,000 XLM", `${sac.balanceEntry?.amount} stroops`);
+const got = await server.getTransaction(rob.tx.at(-1).hash);
+if (got.status === "NOT_FOUND") console.log("--   robbery: error code not checked, the RPC no longer has the transaction");
+else { const [e] = errorsFromEvents(got.diagnosticEventsXdr).contractErrors; check("robbery: refused with error 15 by a policy of the vault", e?.code === 15 && rob.result.detail.includes("Error 15, RecipientNotAllowed"), JSON.stringify(e)); }
+check("robbery: the page says", rob.result.text === "Refused. This address is not on the list. The money is still in the vault.");
 const has = (step, text) => check(`panel ${step} shows`, panel.tx.find((t) => t.step === step).text.includes(text), text);
 check("rule 50 XLM / 10 min, two recipients", panel.rule.limit === "50" && panel.rule.minutes === "10" && panel.rule.recipients.length === 2);
 has("pay-a", "budget before: 50 XLM"); has("limit", "budget before: 40 XLM"); has("limit", "3221"); has("unknown", "15 ·"); has("drain", "990 XLM"); has("drain", "15 ·"); has("after", "3000");

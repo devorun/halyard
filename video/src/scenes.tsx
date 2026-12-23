@@ -5,6 +5,7 @@ import x402 from "../../docs/proof/x402-2026-12-21.json";
 import { SYMBOL_PATHS } from "../../app/src/brand/symbol";
 import panelRun from "./panel-run.json";
 import proofPage from "./proof-page.json";
+import robRun from "./rob-run.json";
 import { OVERLAP_S, chapters, said, scene } from "./timeline";
 import { C, Focus, Glow, Kinetic, MONO, Note, OUT, PanelShot, Press, SANS, SMOOTH, Stage, camAt, ramp, shotOf, span, useT, type Cam } from "./kit";
 
@@ -15,6 +16,56 @@ const Mark = ({ ok, size = 40 }: { ok: boolean; size?: number }) => (
   </svg>
 );
 const tx = (step: string) => panelRun.tx.find((x) => x.step === step)!;
+
+// 0 ── the visitor robs the vault: one real run on the live site (capture/rob.mjs)
+export const S0 = () => {
+  const t = useT();
+  const { shots, marks: m } = robRun;
+  const press = said("s0", 6) + 0.15; // "… test XLM."
+  const ready = said("s0", 7) - 0.15; // "You have the agent's stolen key."
+  const random = said("s0", 11); // "stolen"
+  const rob = said("s0", 15); // "rob it."
+  const refused = said("s0", 17) - 0.05; // "Refused.": the picture changes with the first sound of the word
+  const setup = press + 0.2, attack = rob + 0.2;
+  const src = (name: keyof typeof shots, i: number) => `rec/rob/${name}/${String(Math.max(0, Math.min(shots[name].frames - 1, Math.floor(i)))).padStart(4, "0")}.jpg`;
+  const lapse = (name: "setup" | "attack", a: number, b: number) => src(name, (shots[name].frames * (t - a)) / (b - a));
+  const image =
+    t < setup ? src("home", (t - (press - 0.85)) * 60)
+    : t < ready ? lapse("setup", setup, ready)
+    : t < random + 0.12 ? src("ready", 0)
+    : t < attack ? src("filled", 0)
+    : t < refused ? lapse("attack", attack, refused)
+    : src("result", (t - refused) * 60);
+  const cams: Cam[] = [
+    { t: 0, x: 1064, y: 351, s: 2.35 }, { t: 1.75, x: 690, y: 398, s: 1.17 }, { t: press + 0.1, x: 690, y: 398, s: 1.19 },
+    { t: press + 1.0, x: 1064, y: 252, s: 2.3 }, { t: ready + 0.5, x: 1064, y: 252, s: 2.34 }, // the door, the step, the bar
+    { t: random - 0.2, x: 1064, y: 372, s: 1.82 }, { t: random + 0.45, x: 1064, y: 372, s: 1.82 }, // the form
+    { t: rob - 0.35, x: 1064, y: 502, s: 1.66 }, { t: attack + 0.15, x: 1064, y: 502, s: 1.66 },
+    { t: refused - 0.05, x: 1064, y: 290, s: 2.4 }, { t: refused + 1.0, x: 1064, y: 290, s: 2.4 },
+    { t: refused + 2.35, x: 1064, y: 294, s: 2.34 }, { t: refused + 3.0, x: 1064, y: 430, s: 2.36 },
+  ];
+  const cam = camAt(cams, t);
+  const hit = t < refused ? 0 : Math.exp(-(t - refused) * 5);
+  cam.s *= (1 + 0.003 * t) * (1 + 0.06 * hit);
+  return (
+    <AbsoluteFill style={{ backgroundColor: C.bg }}>
+      <Stage src={image} width={robRun.width} height={robRun.height} cam={cam} shade={1 - ramp(t, refused + 2.5, refused + 3.0)}>
+        {/* the rest of the page steps back once the card is there */}
+        <div style={{ position: "absolute", left: m.card.x, top: m.card.y, width: m.card.w, height: 900, borderRadius: 16, boxShadow: "0 0 0 1500px rgba(10,11,13,0.86)", opacity: ramp(t, press + 0.45, press + 1.0) }} />
+        <Focus r={{ x: 874, y: 558, w: 200, h: 34 }} from={said("s0", 3) - 0.1} to={press - 0.3} pad={5} />
+        <Press at={press} r={m.start} />
+        <Press at={random} r={m.random} />
+        <Press at={rob} r={m.go2} />
+        <Focus r={m.balance} from={refused + 1.1} to={refused + 2.7} color={C.ok} pad={5} radius={16} />
+        <Focus r={m.link} from={refused + 2.75} to={99} pad={6} />
+      </Stage>
+      <AbsoluteFill style={{ background: `linear-gradient(to top, ${C.bg} 60px, transparent 150px)`, opacity: 1 - ramp(t, press + 0.6, press + 1.0) }} />
+      {/* the refusal lands: a red light around the frame that fades to a trace */}
+      <AbsoluteFill style={{ background: "radial-gradient(1250px 760px at 50% 45%, transparent 58%, rgba(251,113,133,0.6))", opacity: t < refused ? 0 : 0.13 + 0.87 * hit }} />
+      <Note from={press}>{WAITS}</Note>
+    </AbsoluteFill>
+  );
+};
 
 // 1 ── the agent gets a key
 export const S1 = () => {
@@ -27,7 +78,7 @@ export const S1 = () => {
       <Glow y="50%" color={red > 0.01 ? "251,113,133" : "45,212,191"} o={0.05 + 0.08 * red} />
       <AbsoluteFill style={{ ...center, transform: `translateY(-40px) scale(${1 + 0.012 * t})` }}>
         <AbsoluteFill style={center}>
-          <Kinetic text="Your agent needs to pay." at={0.35} out={turn - 0.4} size={132} hot={{ "pay.": C.accent }} />
+          <Kinetic text="Your agent needs to pay." at={0.12} out={turn - 0.4} size={132} hot={{ "pay.": C.accent }} />
         </AbsoluteFill>
         <AbsoluteFill style={center}>
           <Kinetic text="So you hand it a key." at={turn} size={132} hot={{ "key.": C.bad }} />
@@ -120,8 +171,8 @@ const Logo = ({ at, size, word = true }: { at: number; size: number; word?: bool
 export const S3 = () => {
   const t = useT();
   const open = ramp(t, 2.25, 3.2, SMOOTH);
-  const i = Math.min(479, Math.max(0, Math.round((t - 1.9) * 60)));
-  const cams: Cam[] = [{ t: 2.4, x: 960, y: 540, s: 1.0 }, { t: 7.4, x: 670, y: 355, s: 1.8 }];
+  const i = Math.min(419, Math.max(0, Math.round((t - 1.9) * 60)));
+  const cams: Cam[] = [{ t: 2.4, x: 960, y: 360, s: 1.5 }, { t: 7.4, x: 700, y: 290, s: 1.9 }];
   return (
     <AbsoluteFill style={{ backgroundColor: C.bg }}>
       <Glow o={0.12} y="50%" />

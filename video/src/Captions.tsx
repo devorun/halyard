@@ -2,7 +2,7 @@ import { AbsoluteFill } from "remotion";
 import { C, SANS, ramp, useT } from "./kit";
 import { cues } from "./timeline";
 
-const HOT = /^(budget|keys?|leaks|quantum-vulnerable|post-quantum|ml-dsa|limit|recipients?|on-chain|rejected|drain|revokes|x402|real|yourself|2030|halyard|no)$/;
+const HOT = /^(budget|keys?|leaks|quantum-vulnerable|post-quantum|ml-dsa|limit|recipients?|on-chain|rejected|drain|revokes|x402|real|yourself|2030|halyard|no|rob)$/;
 const bare = (w: string) => w.toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/-$/, "");
 
 /** Word-synchronised captions: a short phrase at a time; words light up as they are spoken. */

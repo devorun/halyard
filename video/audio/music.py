@@ -1,6 +1,8 @@
 """The video's music: our own piece, synthesised from scratch with numpy (no samples, no third-party material).
 
-  python music.py out.wav [seconds]
+  python music.py out.wav [seconds] [logo] [hit]
+
+`logo`: when the logo scene starts (the pulse enters there). `hit`: when the vault refuses (one low, soft drum).
 
 Calm electronic, 92 bpm, D minor (Dm9 / Bbmaj7 / Fmaj7 / C6): warm pad, sub bass, soft plucked arpeggio, a light
 pulse. Sections follow the edit: sparse opening, the pulse enters with the logo, thins out at the end.
@@ -85,7 +87,8 @@ def main():
     bars = int(seconds / BAR) + 1
     pads, arp, low, drums = (np.zeros((2, n)) for _ in range(4))
     k, h = kick(), tick()
-    intro, outro = int(28 / BAR), int((seconds - 14) / BAR)
+    logo = float(sys.argv[3]) if len(sys.argv) > 3 else 23.1
+    intro, outro = int((logo + 4.9) / BAR), int((seconds - 14) / BAR)
     for b in range(bars):
         t0 = b * BAR
         bass, voicing, notes = CHORDS[(b // 2) % 4]
@@ -107,6 +110,10 @@ def main():
             for s in range(4):
                 add(drums, t0 + s * BEAT, k, 0, 0.26 if s % 2 == 0 else 0.17)
                 add(drums, t0 + (s + 0.5) * BEAT, h, 0.25, 0.05)
+    if len(sys.argv) > 4:
+        t = np.arange(int(1.6 * SR)) / SR
+        boom = np.sin(2 * np.pi * (41 * t + 3.2 * (1 - np.exp(-t * 14)))) * np.exp(-t * 3.2) * np.clip(t / 0.004, 0, 1)
+        add(drums, float(sys.argv[4]), boom, 0, 0.55)
     # dotted-eighth echo and a soft diffuse tail on the pluck
     wet = np.zeros_like(arp)
     for i in range(1, 6):

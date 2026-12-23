@@ -2,10 +2,10 @@ import { Audio } from "@remotion/media";
 import { AbsoluteFill, Sequence, staticFile } from "remotion";
 import { Captions } from "./Captions";
 import { SceneBox } from "./kit";
-import { Chapter, S1, S2, S3, S4, S5, S6, S7, S7b, S8, S9 } from "./scenes";
+import { Chapter, S0, S1, S2, S3, S4, S5, S6, S7, S7b, S8, S9 } from "./scenes";
 import { FPS, scenes, segments, speaking } from "./timeline";
 
-const VIEW: Record<string, () => React.JSX.Element> = { s1: S1, s2: S2, s3: S3, s4: S4, s5: S5, s6: S6, s7: S7, s7b: S7b, s8: S8, s9: S9 };
+const VIEW: Record<string, () => React.JSX.Element> = { s0: S0, s1: S1, s2: S2, s3: S3, s4: S4, s5: S5, s6: S6, s7: S7, s7b: S7b, s8: S8, s9: S9 };
 const f = (s: number) => Math.round(s * FPS);
 
 export const Demo = () => (

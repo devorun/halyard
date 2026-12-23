@@ -1,5 +1,6 @@
 // Checks the edit without a full render: NODE_OPTIONS=--require=... node scripts/stills.mjs <out dir> <n> [scene ids…]
-// Writes n evenly spaced frames of every scene (or of the given ones) and prints the scene times.
+// Writes n evenly spaced frames of every scene (or of the given ones) and prints the length. "s0@10.6" = one frame,
+// 10.6 s into scene s0.
 import { mkdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { bundle } from "@remotion/bundler";
@@ -16,6 +17,7 @@ const composition = await selectComposition({ serveUrl, id: "Demo", puppeteerIns
 const { scenes } = JSON.parse(readFileSync("out/timeline.json", "utf8"));
 const jobs = [];
 for (const s of scenes) {
+  for (const o of only.filter((x) => x.startsWith(`${s.id}@`))) jobs.push({ name: o.replace(/@(\d+)\.?/, (_, n) => `-${n.padStart(2, "0")}.`), t: s.start + Number(o.split("@")[1]) });
   if (only.length && !only.includes(s.id)) continue;
   for (let i = 0; i < Number(count); i++) jobs.push({ name: `${s.id}-${String(i).padStart(2, "0")}`, t: s.start + 0.7 + ((s.length - 1.4) * i) / (Number(count) - 1) });
 }

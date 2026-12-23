@@ -1,4 +1,5 @@
 [
+  { "id": "s0", "text": "This vault holds a thousand test XLM. You have the agent's stolen key. Go ahead, rob it. Refused. The money is still in the vault.", "say": "This vault holds a thousand test X L M. You have the agent's stolen key. Go ahead, rob it. Refused. The money is still in the vault." },
   { "id": "s1", "text": "AI agents need to pay for things. Today, that means handing them a key — and a key controls everything." },
   { "id": "s2", "text": "If that key leaks, the whole balance goes with it. And the signature behind it, Ed25519, is quantum-vulnerable: NIST deprecates it after 2030.", "say": "If that key leaks, the whole balance goes with it. And the signature behind it, E D two five five one nine, is quantum-vulnerable: Nist deprecates it after twenty thirty." },
   { "id": "s3", "text": "Halyard gives your agent a budget, not your keys." },

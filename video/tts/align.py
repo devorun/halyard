@@ -1,4 +1,5 @@
 """Picks the best take of every line, times every word, writes public/audio/vo/<id>.wav and src/voice.json.
+Lines without a take in <takes dir> keep their voice and their times.
 
   python align.py src/script.json <takes dir> [id=take ...]
 
@@ -26,7 +27,7 @@ flat = lambda s: norm(s)
 
 def heard(path):
     raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(path), "-ac", "1", "-ar", "16000", "-f", "f32le", "-"], capture_output=True, check=True).stdout
-    segments, _ = model.transcribe(np.frombuffer(raw, np.float32), beam_size=5, word_timestamps=True, initial_prompt="Halyard, Stellar, Ed25519, NIST, ML-DSA, Protocol 30, x402, APIs.")
+    segments, _ = model.transcribe(np.frombuffer(raw, np.float32), beam_size=5, word_timestamps=True, initial_prompt="Halyard, Stellar, Ed25519, NIST, ML-DSA, Protocol 30, x402, APIs, XLM.")
     return [w for s in segments for w in s.words]
 
 
@@ -41,6 +42,7 @@ def words_of(text):
     return out
 
 
+old = {o["id"]: o for o in json.load(open("src/voice.json", encoding="utf-8"))} if pathlib.Path("src/voice.json").exists() else {}
 out, vo = [], pathlib.Path("public/audio/vo")
 vo.mkdir(parents=True, exist_ok=True)
 for line in script:
@@ -54,6 +56,8 @@ for line in script:
         if chosen:
             best = (score, p, w)
     if best is None:
+        if line["id"] in old:
+            out.append(old[line["id"]])
         continue
     _, path, w = best
     x, sr = sf.read(path)

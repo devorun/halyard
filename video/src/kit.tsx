@@ -54,7 +54,7 @@ export const camAt = (keys: Cam[], t: number): Omit<Cam, "t"> => {
 };
 
 /** A page (width × height CSS px) under the camera; children sit on the page in page coordinates. */
-export const Stage = ({ src, width, height, cam, children, style }: { src: string; width: number; height: number; cam: Omit<Cam, "t">; children?: ReactNode; style?: CSSProperties }) => {
+export const Stage = ({ src, width, height, cam, children, style, shade = 1 }: { src: string; width: number; height: number; cam: Omit<Cam, "t">; shade?: number; children?: ReactNode; style?: CSSProperties }) => {
   const k = (1920 / width) * cam.s;
   const clamp = (v: number, size: number, page: number) => Math.min(0, Math.max(size - page * k, size / 2 - v * k));
   return (
@@ -64,7 +64,7 @@ export const Stage = ({ src, width, height, cam, children, style }: { src: strin
         {children}
       </div>
       {/* keeps the captions readable over the page */}
-      <AbsoluteFill style={{ background: "linear-gradient(to top, rgba(10,11,13,0.88) 0, rgba(10,11,13,0.62) 130px, transparent 300px)" }} />
+      <AbsoluteFill style={{ opacity: shade, background: "linear-gradient(to top, rgba(10,11,13,0.88) 0, rgba(10,11,13,0.62) 130px, transparent 300px)" }} />
     </AbsoluteFill>
   );
 };

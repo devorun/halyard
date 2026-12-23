@@ -37,11 +37,29 @@ with Whisper that every word is read correctly, and measures the pitch, so that 
 **Chosen by the owner on 2026-12-21: Aiden** (`01-qwen-aiden.wav`). Qwen reads a line a little differently each time, and one
 take said "Halyard" wrong, so every line of the video is checked with Whisper before it is used.
 
+In version 2 the opening line is one take, except "Go ahead, rob it.": Whisper heard "Robert" there, so that sentence comes
+from a second reading by the same voice, set into the pause between the sentences.
+
+## Versions
+
+- **v1** (2026-12-21, 2:10): the video on the site until version 2 is uploaded.
+- **v2** (2026-12-23, 2:25): opens with the robbery of a vault on the live site; the landing page in scene 3 is the new one.
+  The other scenes, their text and their voice are those of v1. On 2026-12-23 the panel's first screen and `/proof` were compared
+  with the live site by image, the rest of the panel by its code changes: what the video shows is still true. Newer additions to the site (an optional "max per
+  payment" field in the rule form, more tabs on `/proof`) are not in the video.
+  The vault of the opening scene: `CA3G5SXI5Z64Q5IIMFSXQJ5NJODFT4XDQT37HNRFPBHRHV53NCX7V32M`; the refused transaction:
+  [`4884f6cb…028c20`](https://stellar.expert/explorer/testnet/tx/4884f6cba219ebb5b1be8b147e150004780a0daf7e7755a4bb144fe0a4028c20)
+  (error 15, `RecipientNotAllowed`).
+
 ## Recording
 
 `video/capture/` records the live site as 3840 × 2160 images, so a zoom up to about 2× stays sharp. No cursor is drawn;
 a ring marks each press.
 
+- `rob.mjs`: the opening scene. One real "Try to rob this vault" run on the live site, with a **new vault** made in the
+  browser: main button, setup, random address, 1,000 XLM, "Rob the vault", the refusal. The two waits are time-lapses
+  (28 s and 9 s of testnet; the video says "waits shortened"); the turn of the vault door and the moment of the refusal are
+  stepped by hand, 60 images a second. Hashes, texts and element positions go to `src/rob-run.json`.
 - `hero.mjs`: 60 fps, frame by frame. The page's clock and CSS animations are stepped by hand, so no frame is dropped.
 - `panel.mjs`: one real run on testnet with a **new vault** made in the browser: create, migrate 1,000 XLM, agent rule,
   one payment, three attacks, revoke, one more payment. The waits are time-lapsed; the video says "waits shortened".
@@ -51,29 +69,32 @@ a ring marks each press.
 ## Editing
 
 `src/timeline.ts` derives everything from the voice: scene lengths, captions and the moment a result appears. The words
-are timed with Whisper (`tts/align.py`). Three silent chapter titles sit between the scenes: "Protect ownership",
-"Constrain autonomy", "Verify everything". The voice-over text in `src/script.json` is the owner's and is not changed;
+are timed with Whisper (`tts/align.py`). In the opening scene the picture changes to the refusal with
+the first sound of "Refused.". Three silent chapter titles sit between the scenes: "Protect ownership", "Constrain
+autonomy", "Verify everything". The voice-over text in `src/script.json` is the owner's and is not changed;
 `say` only spells out abbreviations and numbers for the voice.
 
 ## Music
 
 Our own piece, synthesised from scratch by `audio/music.py` (numpy; no samples, no third-party material), MIT like the
-rest of the repository. It is turned down while the voice speaks.
+rest of the repository. It is turned down while the voice speaks. The pulse enters with the logo; one low, soft
+drum marks the refusal in the opening scene.
 
 ## Rebuild the video
 
 ```sh
 npm run showcase:pay                                   # in the repository root: refreshes the live budget
 cd video && npm install --ignore-scripts
-node capture/hero.mjs 8 && node capture/panel.mjs && node capture/proof.mjs    # Playwright's Chromium, or CHROME=...
-# voice (see "Rebuild the voice tools"): takes, then choose and time them; s9=6 forces take 6 of the last line
+node capture/rob.mjs && node capture/hero.mjs 7 && node capture/panel.mjs && node capture/proof.mjs    # Playwright's Chromium, or CHROME=...
+# voice (see "Rebuild the voice tools"): takes, then choose and time them; s9=6 forces take 6 of the last line;
+# lines without a take in the folder keep the voice they have
 $T/venv-qwen/bin/python tts/narrate.py src/script.json $T/vo 1
 python tts/align.py src/script.json $T/vo              # environment with faster-whisper
 node scripts/timeline-json.ts                          # prints the length
-python audio/music.py public/audio/music.wav <length in seconds>
-scripts/remotion.sh render Demo out/demo-raw.mp4 --concurrency=7
-scripts/finish.sh                                      # loudness, out/halyard-demo.mp4, out/contact-sheet.png
-node scripts/check-numbers.mjs                         # every figure against docs/proof/ and Horizon
+python audio/music.py public/audio/music.wav <length> <start of s3> <time of "Refused.">   # seconds, from timeline-json.ts
+scripts/remotion.sh render Demo out/halyard-demo-v2-raw.mp4 --concurrency=7
+scripts/finish.sh halyard-demo-v2                      # loudness, out/halyard-demo-v2.mp4 and its contact sheet
+node scripts/check-numbers.mjs                         # every figure against docs/proof/, Horizon and the RPC
 ```
 
 A new panel run or new takes change the hashes and timings. Always start Remotion through `scripts/remotion.sh`: it keeps
@@ -106,5 +127,5 @@ Kokoro and faster-whisper need their own environment (`pip install kokoro==0.9.4
   it, and so does `THIRD_PARTY_NOTICES.md`. The same goes for the music.
 - The x402 scene carries the label **"local, patched facilitator · testnet"**: official and hosted facilitators refuse
   these payments today (docs/X402.md).
-- Panel scenes: "Live testnet run · waits shortened". The balance counter in scene 2: "Illustration".
+- Opening scene and panel scenes: "Live testnet run · waits shortened". The balance counter in scene 2: "Illustration".
 - The last scene says "Testnet only. Not audited."

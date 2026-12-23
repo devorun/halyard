@@ -17,6 +17,7 @@ type Plan = {
   title?: string;
 };
 const PLAN: Plan[] = [
+  { id: "s0", min: 14, lead: 0.4, tail: 2.9, pause: { 7: 0.9, 17: 1.1 } },
   { id: "s1", min: 9.5, lead: 0.9, tail: 1.1 },
   { id: "s2", min: 14, lead: 0.7, tail: 2.2, pause: { 10: 0.9 } },
   { id: "s3", min: 8.6, lead: 3.1, tail: 1.6 },
