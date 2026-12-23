@@ -7,6 +7,8 @@ The full list. The [README](../README.md#limits-what-is-mocked-or-not-done-yet) 
 - **Not audited.** Testnet only. We reviewed it ourselves, with AI agents ([REVIEW.md](REVIEW.md)); that is not an audit.
 - **A stolen owner key controls everything.** The owner rule matches every call and has no limits. In the panel, keys live in the browser
   tab's memory; a compromised browser can read them.
+- **A lost owner key without a backup is a lost vault.** There is no recovery: without that key nobody can change the rules or move the rest
+  of the money.
 - **Testnet can be reset**, and contract entries on it expire (ours are extended until about 2027-03-22).
 - **Testnet fees move.** On 2026-12-22 testnet's contract state outgrew the network's target of 7.0 GB and its rent price rose several
   hundred times: a rule's first payment cost 131, three hours later 192 test XLM instead of 0.4, a later one about 10 instead of 0.03. The
