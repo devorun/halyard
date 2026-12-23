@@ -9,7 +9,7 @@ import { HowItWorks } from "../site/HowItWorks.tsx";
 import { LiveStatus } from "../site/LiveStatus.tsx";
 import { recordedTheft, RobStage, useRob } from "../site/RobStage.tsx";
 import { TxFeed } from "../site/TxFeed.tsx";
-import { AddressId, Ext, REPO, repoFile, SectionHead, useReveal } from "../site/ui.tsx";
+import { AddressId, Ext, repoFile, SectionHead, useReveal } from "../site/ui.tsx";
 
 const NIST_IR_8547 = "https://csrc.nist.gov/pubs/ir/8547/final";
 const CAP_87 = "https://github.com/stellar/stellar-protocol/blob/master/core/cap-0087.md";
@@ -332,8 +332,8 @@ function Honesty() {
               <p className="eyebrow">Read this first</p>
               <h2 id="honest-title">Testnet only. Not audited. Not for real funds.</h2>
             </div>
-            <Ext href={`${REPO}#limits-what-is-mocked-or-not-done-yet`} className="honest-more">
-              Full list in the README <ExternalLink size={12} aria-hidden />
+            <Ext href={repoFile("docs/LIMITS.md")} className="honest-more">
+              Full list of limits <ExternalLink size={12} aria-hidden />
             </Ext>
           </div>
           <ul>
