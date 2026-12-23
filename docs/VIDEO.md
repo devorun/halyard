@@ -42,8 +42,8 @@ from a second reading by the same voice, set into the pause between the sentence
 
 ## Versions
 
-- **v1** (2026-12-21, 2:10): the video on the site until version 2 is uploaded.
-- **v2** (2026-12-23, 2:25): opens with the robbery of a vault on the live site; the landing page in scene 3 is the new one.
+- **v1** (2026-12-21, 2:10): the first video, on the site until 2026-12-23.
+- **v2** (2026-12-23, 2:25, [on YouTube](https://youtu.be/Pty7i3OD2rg)), on the site now: opens with the robbery of a vault on the live site; the landing page in scene 3 is the new one.
   The other scenes, their text and their voice are those of v1. On 2026-12-23 the panel's first screen and `/proof` were compared
   with the live site by image, the rest of the panel by its code changes: what the video shows is still true. Newer additions to the site (an optional "max per
   payment" field in the rule form, more tabs on `/proof`) are not in the video.

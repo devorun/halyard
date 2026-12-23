@@ -14,7 +14,7 @@ owner key, an agent budget and a list of approved recipients on a standard OpenZ
 **Who it is for:** developers and teams whose AI agents or bots have to pay (today that usually means handing over a key to the
 whole balance), and Stellar users who want a post-quantum owner key.
 
-| [**Try to rob a vault**](https://halyard-stellar.vercel.app/) | [**Video, 2:10**](https://youtu.be/NS012IEV6Xk) | [**On-chain proof**](https://halyard-stellar.vercel.app/proof) | [**Connect your agent**](#connect-your-agent) |
+| [**Try to rob a vault**](https://halyard-stellar.vercel.app/) | [**Video, 2:25**](https://youtu.be/Pty7i3OD2rg) | [**On-chain proof**](https://halyard-stellar.vercel.app/proof) | [**Connect your agent**](#connect-your-agent) |
 |---|---|---|---|
 | one button, real testnet transactions, no wallet | the whole idea on real transactions | every ✅ and ❌ is a testnet transaction | an MCP server for Claude Code, Cursor, ... |
 

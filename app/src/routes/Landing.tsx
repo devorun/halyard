@@ -15,7 +15,7 @@ const NIST_IR_8547 = "https://csrc.nist.gov/pubs/ir/8547/final";
 const CAP_87 = "https://github.com/stellar/stellar-protocol/blob/master/core/cap-0087.md";
 const CAP_84 = "https://github.com/stellar/stellar-protocol/blob/master/core/cap-0084.md";
 const SPIKE = "docs/SPIKE.md";
-const VIDEO_ID = "NS012IEV6Xk";
+const VIDEO_ID = "Pty7i3OD2rg";
 const VIDEO_URL = `https://youtu.be/${VIDEO_ID}`;
 
 function Hero() {
@@ -41,7 +41,7 @@ function Hero() {
           <ul className="hero-links">
             <li><Link to="/app">Open the panel <ArrowRight size={14} aria-hidden /></Link></li>
             <li><Link to="/proof">See on-chain proof <ArrowRight size={14} aria-hidden /></Link></li>
-            <li><a href="#video"><Play size={12} aria-hidden /> Watch the video (2:10)</a></li>
+            <li><a href="#video"><Play size={12} aria-hidden /> Watch the video (2:25)</a></li>
           </ul>
           <p className="hero-fine">Testnet only. Not audited. Not for real funds.</p>
         </div>
@@ -147,7 +147,7 @@ function Video() {
           id="video-title"
           eyebrow="Demo video"
           title="See it run."
-          tone="Two minutes, ten seconds."
+          tone="Two minutes, twenty-five seconds."
           lede={
             <>
               The panel scenes are one real testnet run, with the waits shortened. The x402 scene uses our local, patched
@@ -167,7 +167,7 @@ function Video() {
           ) : (
             <button type="button" className="video-poster" onClick={() => setPlaying(true)}>
               <span className="video-play" aria-hidden><Play size={28} /></span>
-              <span className="video-title">Play the demo video <span className="muted">· 2:10</span></span>
+              <span className="video-title">Play the demo video <span className="muted">· 2:25</span></span>
               <span className="video-chapters" aria-hidden>Protect ownership · Constrain autonomy · Verify everything</span>
               <span className="video-note">Loads the YouTube player (youtube-nocookie.com) only after you click.</span>
             </button>
