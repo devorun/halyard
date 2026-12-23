@@ -396,8 +396,8 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
     test first. Default fee ceiling 400,000 -> 500,000,000 stroops. `x402:demo` run again, `docs/proof/x402-2026-12-22.json` 11/11.
     #3764, #4788 and PR #4796 all open on 2026-12-22; nothing was posted upstream.
   - `06fd94a` README 730 -> 137 lines; the long parts are in `docs/` (RUNNING, PANEL, X402, SECURITY, COMPARISON, LIMITS, REFERENCE_RUN).
-    `proof:readme` writes `docs/REFERENCE_RUN.md`. The anchors `#connect-your-agent` and `#limits-what-is-mocked-or-not-done-yet` are used by
-    the site: keep them. All internal links and anchors checked, external ones answered 200.
+    `proof:readme` writes `docs/REFERENCE_RUN.md`. The anchor `#connect-your-agent` is used by
+    the site and `#limits-what-is-mocked-or-not-done-yet` by `docs/LIMITS.md`: keep them. All internal links and anchors checked, external ones answered 200.
   - `23a2364` SECURITY.md "ML-DSA level": a stored signer cannot be downgraded; the owner itself can still add a weaker key.
 
 - **"Try to rob this vault"** (2026-12-22, branch `feat/rob-the-vault`, PR https://github.com/devorun/halyard/pull/3, **merged** to `main`
@@ -435,6 +435,18 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
   - `video/scripts/check-numbers.mjs` now also checks the robbery: six hashes, both transfers, the error code, the vault's balance today.
   - `VIDEO_ID` and the lengths in `app/src/routes/Landing.tsx`, the link in `README.md` and `docs/VIDEO.md` point to v2. Checked on the live site:
     the player loads and plays v2, no console errors. A new video changes the same places (the length is also written out in words there).
+
+- **README visuals** (2026-12-23, PR https://github.com/devorun/halyard/pull/4, merged to `main` as `c4209bc`, merge commit, no squash): **done**.
+  - `docs/images/`: cover, three link buttons, GIF of the robbery (8.4 s, 1.8 MB, from the frames in `video/public/rec/rob`), three screenshots.
+    The panel and robbery pictures are crops of the video recordings (runs of 2026-12-21 and 2026-12-23), the `/proof` one is from the live site. The
+    scripts that made them are not in the repository.
+  - README order: cover, warning, one sentence, links, GIF, problem and answer, diagram (Mermaid), quickstart, testnet records, screenshots, MCP,
+    difference, seven limits, docs. The other limits are in `docs/LIMITS.md`, which also gained: own review is no audit, stolen and lost owner key, testnet
+    resets, `mcp:setup` rules without expiry.
+  - Site: the limits link on the landing page is now "Full list of limits" and opens `docs/LIMITS.md` on `main` (`d4c9ac9`). Nothing else changed there.
+  - GitHub page: description, website and eight topics are set.
+  - Checked: 152 tests, CI green on the PR and on `main`, production deploy, the link on the live site (no console errors), all README images and the
+    diagram on the repository's home page; desktop and phone width, light and dark. A video with a new length also changes `docs/images/button-video.png`.
 
 ## Next steps
 
