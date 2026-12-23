@@ -5,10 +5,12 @@
 The full list. The [README](../README.md#limits-what-is-mocked-or-not-done-yet) has the same points in short.
 
 - **Not audited.** Testnet only.
-- **Testnet fees move.** On 2026-12-22 testnet's contract state outgrew the network's target and its rent price rose about
-  300 times: a rule's first payment cost 131, three hours later 192 test XLM instead of 0.4 (a transaction can pay at most about 429), a later one about 10 instead of 0.03. The panel and
-  the scripts leave room for that; if the price rises much further, a step can stop for lack of test XLM. Vaults made in the panel before
-  that day have too little on the agent's fee payer. Numbers: [docs/SPIKE.md](SPIKE.md), section 13.5.
+- **Testnet fees move.** On 2026-12-22 testnet's contract state outgrew the network's target of 7.0 GB and its rent price rose several
+  hundred times: a rule's first payment cost 131, three hours later 192 test XLM instead of 0.4, a later one about 10 instead of 0.03. The
+  target was then raised to 11.0 GB: on 2026-12-23 the state was 7.33 GB and a rule's first payment cost 0.047 XLM. **It can happen again**
+  when the state passes the new target. The panel and the scripts leave room for prices like those of 2026-12-22, but a transaction can pay at most about
+  429 XLM: above that, new vaults cannot be set up until the price falls, and the site says so. Vaults made in the panel before 2026-12-22 have
+  little on the agent's fee payer. Numbers: [docs/SPIKE.md](SPIKE.md), section 13.5.
 - **Web panel.** Nothing on-chain is mocked; every button sends a real testnet transaction. What is simplified:
   by default the "old account" that migrates into the vault is the panel's temporary Friendbot-funded fee payer
   (a wallet is optional, see "Wallet migration"); the demo agent is rule-based (no AI model) and runs in the same tab, with its own fee

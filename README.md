@@ -119,9 +119,9 @@ Every point in full: [docs/LIMITS.md](docs/LIMITS.md).
   verifier's own tests and every testnet run. Test tokens are test assets, and `W…` addresses are tested on testnet only.
 - **Refused payments are normally never sent.** The demos send them on purpose, with hand-built resources, so that the refusal is on-chain. If
   two policies refuse, the one that runs first gives the error code.
-- **Testnet moves.** It can be reset, its entries expire (extended until about 2027-03-22), and its rent price rose about 300 times on
-  2026-12-22 and was still rising: a rule's first payment cost 131, then 192 test XLM in fees that day. The panel and scripts allow for that
-  only up to a transaction's fee limit, about 429 XLM; above it a new vault cannot be set up until the price falls.
+- **Testnet moves.** It can be reset, its entries expire (extended until about 2027-03-22), and its rent price can jump: on
+  2026-12-22 it rose several hundred times and a rule's first payment cost up to 192 test XLM in fees. The network's size target was then raised; on
+  2026-12-23 the same step cost 0.047 XLM. It can happen again. Above a transaction's fee limit, about 429 XLM, no new vault can be set up.
 
 ## Documentation
 

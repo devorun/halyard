@@ -426,19 +426,15 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
     app:build, `proof:verify` 26/8/11/12/16/17/16, npm audit 0 (root and video), TTL dry run 89.5 days. CI green on `04baad5`, production Ready.
   - Live site: robbery refused with 15 (`3a97ee59...`), then in the panel revoke, new rule, A paid, C refused with 15, revoke.
   - `showcase:pay`: 1 XLM to A, `d53ce22b...`, fee 0.0106 XLM, budget 49 / 50.
-  - Folders to delete if the owner agrees (throwaway testnet keys in their `.secrets/`): `~/halyard-clean-*`, `~/halyard-r2-*`.
+  - The review's two temporary clones were deleted on 2026-12-23 with the owner's approval.
 
 ## Next steps
 
-1. **DECISION FOR THE OWNER, urgent: the rent price can stop new vaults before the deadline.** Measured 2026-12-22 about 18:30 UTC: the fee is
-   linear in how far testnet's average state size (7.223 GB) is above the 7.0 GB target, and the state grew about 25 MB an hour. A transaction can pay
-   at most a u32, about 429 XLM, and the SDK adds 15 %. At that rate a new rule's FIRST PAYMENT (192 XLM now) hits the limit at 7.43 GB, about 8 hours
-   later, and ADDING A RULE (129 XLM now) at 7.64 GB, about 17 hours later. Then "Try to rob this vault", the panel, `demo:max-payment` and `mcp:setup`
-   stop with a clear message, and the landing page shows the recorded run. The growth may stop or reverse; it is a projection, not a fact. Not affected: the
-   recorded proofs, /proof, the video, `showcase:pay` (0.0106 XLM). To measure again: `configSettingLiveSorobanStateSizeWindow` through `getLedgerEntries`.
-   Options: (a) leave it and watch it daily; (b) a fee-bump transaction, whose fee is 64 bits: UNTESTED, the SDK's builder refuses it and
-   a hand-built XDR test was not finished (`xdr.TransactionExt.sorobanData(data)` is probably the missing factory). It changes `packages/client/src/tx.ts`,
-   so it needs the owner's OK. No contract change in either.
+1. **Rent price: closed, no decision open** (2026-12-23). It was an event of 2026-12-22: the state passed the 7.0 GB target and a rule's first payment
+   went up to 192 XLM. The network's target is now 11.0 GB; on 2026-12-23 00:40 UTC the average state was 7.334 GB and a first payment cost 0.047 XLM
+   (`f07cf653...`), read from the chain, numbers in SPIKE 13.5. The owner decided: no fee-bump, no client change. It can happen again if the
+   state passes the new target: look at both numbers before the deadline (`configSettingContractLedgerCostV0` and
+   `configSettingLiveSorobanStateSizeWindow` through `getLedgerEntries`).
 2. The other steps are done (see "Independent review" above). Before the deadline: look at the site once, `proof:verify`, `showcase:pay`.
 - Ideas not done: a record of a real model running into a chain refusal; rule expiry in `mcp:setup`; an owner key file outside the repository.
 
@@ -509,9 +505,8 @@ reused inside WSL, and `wsl --shutdown` plus compacting the disk gives it back t
 
 ## Open issues
 
-- **Rent price.** If testnet's state keeps growing, fees rise further. Check before the deadline: go through the panel once, and
-  look at the fee of `showcase:pay`. `ttl:extend` would now cost far more than the amounts recorded above; the entries live until about
-  2027-03-22, so do not run it without need. Panel vaults from before `fa0aac7` have only 30 XLM on the agent's fee payer.
+- **Rent price.** Normal again since 2026-12-23 (target 11.0 GB, see Next steps 1), but it can jump again. Before the deadline go through the panel
+  once. The entries live until about 2027-03-22, so `ttl:extend` is not needed. Panel vaults from before `fa0aac7` have only 30 XLM on the agent's fee payer.
 - **Unencrypted owner keys from before `ad231f0`: deleted.** The five folders in `.secrets/mcp/` (`2026-12-22T06-07-42Z`, `06-19-26Z`,
   `06-21-22Z`, `06-21-26Z`, `06-34-43Z`) were removed on 2026-12-22 with the owner's approval. No agent rule was left on those vaults, and
   nobody can change them any more. The keys of `06-34-43Z` had been printed once in a local session output: never use that vault again. The

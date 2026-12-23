@@ -614,6 +614,16 @@ above the target the rent price rises steeply (growth factor 5,000). Test XLM is
 With this and the failed-sub-call fix the demo ran again on 2026-12-22 (`docs/proof/x402-2026-12-22.json`): the same three
 results, settlement `2d9ff9625087e706cdc3771c1a6e646df41f8ac0fd489f0e95b3e2460a33018e`, charged 98,504,791 stroops.
 
+The price kept rising that day: at 18:20 UTC, with an average state of about 7.22 GB, a new rule's first payment cost 192.2 XLM
+(`32bd5f3a41fa8bc93ee2cc0ca619728eb1949b9d7ae79c224c4a61e1964862a6`). A transaction's fee is a u32, at most about 429 XLM.
+
+**Back to normal on 2026-12-23.** Read with `getLedgerEntries` at 00:40 UTC (ledger 6,392,558): `sorobanStateTargetSizeBytes` is now
+11,000,000,000 (that settings entry last changed in ledger 6,391,398) and the average of `liveSorobanStateSizeWindow` is 7.334 GB, so the
+state is below the target again. A new rule's first payment, 00:38 UTC, cost 0.0469901 XLM
+(`f07cf6537097d7416e7ac96b2b2e9ba31771492e156bc984c7a02c40ccec6888`; its rule was added four ledgers earlier). This can happen again: the
+steep price returns whenever the average passes the target, and the network can change its settings at any time. We kept the larger fee
+reserves for that reason.
+
 ### 13.6 Until hosted facilitators work
 
 - Needed upstream: the event check (#3764, #4788, open PR #4796) and, at x402.org, a higher fee ceiling. Rerun `npm run x402:probe` after a
