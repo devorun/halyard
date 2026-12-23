@@ -192,7 +192,7 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
   - Fee: 340,043 stroops simulated, ceiling 400,000 (`X402_MAX_FEE_STROOPS`). First payment on a rule: 3,738,672.
   - No site or panel integration, by decision. Contracts, `latest.json` and the showcase vault untouched.
 
-- **Demo video** (2026-12-21): **done**, `docs/VIDEO.md`. `video/out/halyard-demo.mp4` (2:10, 1080p60, H.264 + AAC,
+- **Demo video** (2026-12-21): **done**, `docs/VIDEO.md`. `video/out/halyard-demo.mp4` (v1, 2:10, 1080p60, H.264 + AAC,
   -15 LUFS) and `video/out/contact-sheet.png` exist on the owner's machine only (`video/out/` is not in git).
   - `video/` is a separate npm project (Remotion 4.0.550, Playwright), not a root workspace; site and app untouched.
   - Voice: Qwen3-TTS, Aiden (owner's choice). Music: our own (`video/audio/music.py`). Chapter titles "Protect ownership",
@@ -428,16 +428,15 @@ Read `CLAUDE.md`, `docs/2026-12-14-halyard-design.md`, `docs/WEB_PLAN.md`, `docs
   - `showcase:pay`: 1 XLM to A, `d53ce22b...`, fee 0.0106 XLM, budget 49 / 50.
   - The review's two temporary clones were deleted on 2026-12-23 with the owner's approval.
 
-- **Demo video v2** (2026-12-23): **made, not on the site yet**. `docs/VIDEO.md`, section "Versions". `video/out/halyard-demo-v2.mp4` (2:25) and its
+- **Demo video v2** (2026-12-23): **done, on the site** (`2214a7d`): https://youtu.be/Pty7i3OD2rg, 2:25. `docs/VIDEO.md`, section "Versions". `video/out/halyard-demo-v2.mp4` (2:25) and its
   contact sheet exist on the owner's machine only, next to v1, which stays.
   - New opening scene `s0`: a real robbery of a new vault on the live site (`video/capture/rob.mjs`, `video/src/rob-run.json`, vault `CA3G5SXI…NCX7V32M`,
     refused transaction `4884f6cb...`, error 15). Scene 3 shows the new landing page. The other scenes and their voice are those of v1.
   - `video/scripts/check-numbers.mjs` now also checks the robbery: six hashes, both transfers, the error code, the vault's balance today.
+  - `VIDEO_ID` and the lengths in `app/src/routes/Landing.tsx`, the link in `README.md` and `docs/VIDEO.md` point to v2. Checked on the live site:
+    the player loads and plays v2, no console errors. A new video changes the same places (the length is also written out in words there).
 
 ## Next steps
-
-0. **Video link: waits for the owner**, who uploads v2 to YouTube. Then change `VIDEO_ID` and both "2:10" in `app/src/routes/Landing.tsx`, the link and
-   "Video, 2:10" in `README.md`, "v1" in `docs/VIDEO.md`; push, watch CI, and play the video once on the live site. Until then the site keeps v1.
 
 1. **Rent price: closed, no decision open** (2026-12-23). It was an event of 2026-12-22: the state passed the 7.0 GB target and a rule's first payment
    went up to 192 XLM. The network's target is now 11.0 GB; on 2026-12-23 00:40 UTC the average state was 7.334 GB and a first payment cost 0.047 XLM
