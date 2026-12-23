@@ -1,27 +1,88 @@
-# Halyard
+<p align="center">
+  <img src="docs/images/cover.png" width="100%" alt="Halyard. Give your AI agent a budget, not your keys. Testnet only. Not audited. Not for real funds. On the right, a closed round vault door with the Halyard sail in its centre.">
+</p>
 
 > **Testnet only. Not audited. Not for real funds.**
 
-[![CI](https://github.com/devorun/halyard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/devorun/halyard/actions/workflows/ci.yml)
+Halyard is a vault for your AI agent's money: the agent gets its own key, and the blockchain itself refuses any payment above the budget
+you set or to an address you have not approved.
 
-**Give your AI agent a budget, not your keys.** Halyard is a smart account (a "vault") on Stellar. You own it with a
-post-quantum key (ML-DSA-65). Your agent gets its own key with a budget per time window, a list of recipients it may pay and,
-if you want, a cap per payment. The chain enforces these limits, and one owner signature takes the agent's rights away.
+<p align="center">
+  <a href="https://halyard-stellar.vercel.app/"><img src="docs/images/button-rob.png" height="46" alt="Try to rob a vault"></a>&nbsp;
+  <a href="https://youtu.be/Pty7i3OD2rg"><img src="docs/images/button-video.png" height="46" alt="Watch the video, 2:25"></a>&nbsp;
+  <a href="https://halyard-stellar.vercel.app/proof"><img src="docs/images/button-proof.png" height="46" alt="See the on-chain proof"></a>
+</p>
 
-**What is different:** compared with [four similar Stellar projects](docs/COMPARISON.md), Halyard brings together a post-quantum
-owner key, an agent budget and a list of approved recipients on a standard OpenZeppelin smart account.
+<p align="center">
+  <img src="docs/images/rob-the-vault.gif" width="640" alt="Animation of a real run: a thief with the agent's key asks for 1,000 XLM to an unknown address and presses Rob the vault. The answer is Refused. The vault held 1,000 XLM before and holds 1,000 XLM after.">
+</p>
 
-**Who it is for:** developers and teams whose AI agents or bots have to pay (today that usually means handing over a key to the
-whole balance), and Stellar users who want a post-quantum owner key.
+<p align="center">
+  <sub>A real run on Stellar testnet, waits shortened. XLM is Stellar's currency; here it is free test money.
+  <a href="https://stellar.expert/explorer/testnet/tx/4884f6cba219ebb5b1be8b147e150004780a0daf7e7755a4bb144fe0a4028c20">See the refused transaction</a>.</sub>
+</p>
 
-| [**Try to rob a vault**](https://halyard-stellar.vercel.app/) | [**Video, 2:25**](https://youtu.be/Pty7i3OD2rg) | [**On-chain proof**](https://halyard-stellar.vercel.app/proof) | [**Connect your agent**](#connect-your-agent) |
-|---|---|---|---|
-| one button, real testnet transactions, no wallet | the whole idea on real transactions | every ✅ and ❌ is a testnet transaction | an MCP server for Claude Code, Cursor, ... |
+## The problem and the answer
+
+- **Problem:** an AI agent or bot that has to pay usually gets a key to the whole balance. If the key leaks or the agent is fooled, all of it can go.
+- **Answer:** the agent gets its own key with a budget per time window, a list of approved recipients and, if you want, a cap per payment.
+- **Who enforces it:** the vault's contracts (programs on the Stellar blockchain), not the agent, and not a server of ours: there is none.
+- **You stay the owner:** one signature takes the agent's rights away. Your key is post-quantum: made to resist quantum computers.
+- **Who it is for:** developers and teams whose agents have to pay ([connect yours](#connect-your-agent)), and Stellar users who want a post-quantum owner key.
+
+## How it works
+
+```mermaid
+flowchart TB
+  owner["<b>Owner key</b><br/>ML-DSA-65, post-quantum"]
+  agent["<b>Agent key</b><br/>Ed25519, limited"]
+
+  subgraph chain["Checked on-chain, by contracts on Stellar"]
+    vault["<b>Vault</b><br/>OpenZeppelin smart account<br/>checks who signed"]
+    rule["<b>Agent rule</b><br/>this key, one token, transfers only"]
+    limit["<b>Spending limit</b><br/>within the budget?"]
+    list["<b>Allowlist</b><br/>approved recipient?"]
+    cap["<b>Max payment</b> (optional)<br/>within the cap?"]
+    all{"All yes?"}
+  end
+
+  paid["<b>Paid</b><br/>to an approved recipient"]
+  refused["<b>Refused</b><br/>the money stays in the vault"]
+
+  owner -->|"adds or removes the rule"| vault
+  agent -->|"asks for a payment"| vault
+  vault --> rule
+  rule --> limit & list & cap
+  limit & list & cap --> all
+  all -->|"yes"| paid
+  all -->|"no"| refused
+
+  classDef key fill:#0F2E2A,stroke:#2DD4BF,color:#F5F7F8
+  classDef box fill:#16191E,stroke:#59616C,color:#F5F7F8
+  classDef ok fill:#0D3325,stroke:#34D399,color:#F5F7F8
+  classDef bad fill:#3A1620,stroke:#FB7185,color:#F5F7F8
+  class owner,agent key
+  class vault,rule,limit,list,cap,all box
+  class paid ok
+  class refused bad
+```
+
+- **Vault.** A smart account: an account whose rules are a program on the chain. It is OpenZeppelin's standard one.
+- **Owner rule.** One ML-DSA-65 key (a post-quantum signature standard, FIPS 204), checked on-chain by a verifier contract that uses Stellar
+  Protocol 30's host functions. Only this key can change rules, and it has no limits.
+- **Agent rule.** An Ed25519 key (the usual kind on Stellar) that may only call `transfer` on one token, within three policies (contracts that can
+  refuse a payment): OpenZeppelin's rolling spending limit, our recipient allowlist and our optional max-payment cap.
+- **No backend.** The site is static; transactions are built and signed in the browser or the command line and go to the public
+  testnet RPC (the network's access point).
+
+Built on OpenZeppelin's `stellar-accounts` and Starseal's ML-DSA verifier; which code is ours and which is not:
+[contracts and tests](docs/RUNNING.md#contracts-and-tests-no-network), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). What
+each signature covers, line by line: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Quickstart
 
 **The shortest way (about a minute).** Open [the site](https://halyard-stellar.vercel.app/) and press "Try to rob this vault". Your
-browser sets up a vault on testnet and you play a thief who has the agent's key: you choose the address and the amount. The chain refuses, and the
+browser sets up a vault on testnet (the practice network, with free test money) and you play a thief who has the agent's key: you choose the address and the amount. The chain refuses, and the
 refused transaction has a link.
 
 **Step by step, still nothing to install (about 3 minutes).** Open [/app](https://halyard-stellar.vercel.app/app) and go down the page: Create
@@ -50,14 +111,34 @@ CLI: `npm run demo -- --regression`. All commands: [docs/RUNNING.md](docs/RUNNIN
 | [USDC](docs/proof/usdc-2026-12-22.json) | The same policies on Circle's testnet USDC | 16/16 |
 | [MCP server](docs/MCP.md#recorded-run-no-model) | An MCP client pays and is refused (fixed calls, no model) | 17/17 |
 | [Prompt-injection trials](docs/MCP.md#prompt-injection-trials) | Three real models; none was fooled, so none tested the chain | 16/16 |
-| [x402](docs/X402.md) | Paying an HTTP endpoint, **only with our local, patched facilitator** | 11/11 |
+| [x402](docs/X402.md) | Paying an HTTP endpoint (x402 is a protocol for paid web requests), **only with our local, patched facilitator** | 11/11 |
 | [Showcase vault](docs/RUNNING.md#showcase-vault-live-status-on-the-site) | The live status on the site; its rule stays active | 8/8 |
 
 `npm run proof:verify` re-checks all of them. The JSON records are in [docs/proof/](docs/proof/).
 
+## Screenshots
+
+**The panel**, [/app](https://halyard-stellar.vercel.app/app): one accepted payment (bottom) and three refused ones, each with its transaction.
+
+<p align="center">
+  <img src="docs/images/screen-panel.png" width="100%" alt="Four results in the panel. Accepted: the agent pays A 10 XLM. Refused: 41 XLM to A, more than the budget left, error 3221; 5 XLM to C, not on the list, error 15; 990 XLM to an attacker with the stolen agent key, error 15.">
+</p>
+
+**The proof page**, [/proof](https://halyard-stellar.vercel.app/proof): what we expected, what the chain did, and the transaction.
+
+<p align="center">
+  <img src="docs/images/screen-proof.png" width="100%" alt="Rows 17 to 24 of the reference run on the proof page: two agent payments accepted, then six attempts refused, with expected and actual result, error code, transaction hash, ledger and time.">
+</p>
+
+**The robbery**, on [the home page](https://halyard-stellar.vercel.app/): the balance is read from the chain before and after.
+
+<p align="center">
+  <img src="docs/images/screen-robbery.png" width="420" alt="Result card of the robbery: Refused. This address is not on the list. In the vault before: 1,000 XLM. In the vault after: 1,000 XLM. Error 15, RecipientNotAllowed, with a link to the refused transaction.">
+</p>
+
 ## Connect your agent
 
-Any MCP client that starts local servers can pay from a Halyard vault on testnet (stdio only, no port, nothing on npm):
+MCP is the protocol that AI apps such as Claude Code and Cursor use to call outside tools. Any MCP client that starts local servers can pay from a Halyard vault on testnet (stdio only, no port, nothing on npm):
 
 ```sh
 npm run mcp:setup     # asks for a password, then about a minute: a new vault, rules for XLM and USDC, the settings to copy
@@ -78,51 +159,24 @@ files does not get the owner key. Run both commands in a terminal of your own, n
 can still read the password while you type it. Details, transcripts and [what stays risky](docs/MCP.md#the-owner-key-and-its-password):
 [docs/MCP.md](docs/MCP.md).
 
-## How it works
+## What is different
 
-- **Owner rule.** One ML-DSA-65 key (FIPS 204), checked on-chain by a verifier contract that uses Stellar Protocol 30's host
-  functions. Only this key can change rules.
-- **Agent rule.** An Ed25519 key that may only call `transfer` on one token, within three policies: OpenZeppelin's rolling spending
-  limit, our recipient allowlist and our optional max-payment cap.
-- **No backend.** The site is static; transactions are built and signed in the browser or the command line and go to the public
-  testnet RPC.
-
-Built on OpenZeppelin's `stellar-accounts` and Starseal's ML-DSA verifier; which code is ours and which is not:
-[contracts and tests](docs/RUNNING.md#contracts-and-tests-no-network), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). What
-each signature covers, line by line: [docs/SECURITY.md](docs/SECURITY.md). Next to similar projects: [docs/COMPARISON.md](docs/COMPARISON.md).
+Compared with [four similar Stellar projects](docs/COMPARISON.md), Halyard brings together a post-quantum owner key, an agent budget and a
+list of approved recipients on a standard OpenZeppelin smart account. The comparison also says what the others do better.
 
 ## Limits (what is mocked or not done yet)
 
-Every point in full: [docs/LIMITS.md](docs/LIMITS.md).
-
-**What Halyard does not protect against**
+The most important ones. **The full list is in [docs/LIMITS.md](docs/LIMITS.md).**
 
 - **Not audited.** We reviewed it ourselves, with AI agents ([docs/REVIEW.md](docs/REVIEW.md)); that is not an audit.
-- **Prompt injection is not prevented**, only bounded: a fooled agent, or a stolen agent key, can pay listed recipients up to the
-  budget of every window until you revoke the rule. Our three trials are too few to say how often models are fooled.
-- **A stolen owner key** controls everything. In the panel, keys live in the browser tab's memory; a compromised browser can read them.
-- **A stolen agent key can block the agent** for one window with 815 tiny payments. No funds are lost; the owner replaces the rule.
-- **The cap is per transfer**, so a payment can be split; the spending limit is what bounds the total.
-- **Rules are fixed when created.** To change the list or the cap, replace the whole rule. Removing single policies weakens it: an agent
-  rule without the allowlist can pay anyone, and one without policies has no limits.
-- **Rule expiry is optional**, and off in the demo, the showcase vault and `mcp:setup`. Windows and expiry are counted in ledgers, so
-  clock times are approximate.
-
-**What is simplified, mocked or missing**
-
-- **The demo agent is rule-based**, not a model. A, B, C and the "attacker" are test accounts we create, and by default the "old account" that
-  migrates into the vault is a temporary one funded by Friendbot.
-- **x402 works only with our local, patched facilitator.** No hosted one accepts a Halyard agent's payment today.
-- **USDC is in the client, the scripts and the MCP server, not in the panel.** It is Circle's testnet asset without value. One rule covers one token.
-- **Wallet migration** moves native XLM only. Tested with the real Varial extension; Fordefi, Klever and Bitget are untested. Varial's scan
-  may warn about the site.
-- **Rust account tests use a mock ML-DSA verifier**, because that SDK version's test host lacks the host functions. Real ML-DSA is covered by the
-  verifier's own tests and every testnet run. Test tokens are test assets, and `W…` addresses are tested on testnet only.
-- **Refused payments are normally never sent.** The demos send them on purpose, with hand-built resources, so that the refusal is on-chain. If
-  two policies refuse, the one that runs first gives the error code.
-- **Testnet moves.** It can be reset, its entries expire (extended until about 2027-03-22), and its rent price can jump: on
-  2026-12-22 it rose several hundred times and a rule's first payment cost up to 192 test XLM in fees. The network's size target was then raised; on
-  2026-12-23 the same step cost 0.047 XLM. It can happen again. Above a transaction's fee limit, about 429 XLM, no new vault can be set up.
+- **Prompt injection is not prevented**, only bounded. Hidden instructions can still fool an agent; a fooled agent, or a stolen agent key, can
+  pay listed recipients up to the budget of every window until you revoke the rule.
+- **A stolen owner key controls everything.** In the panel, keys live in the browser tab's memory; a compromised browser can read them.
+- **x402 works only with our local, patched facilitator** (the service that settles an x402 payment). No hosted one accepts a Halyard agent's
+  payment today.
+- **The demo agent is rule-based**, not a model. The recipients and the "attacker" are test accounts we create.
+- **Rust account tests use a mock ML-DSA verifier.** Real ML-DSA is covered by the verifier's own tests and every testnet run.
+- **Testnet moves.** It can be reset, and its fees can jump, as they did on 2026-12-22.
 
 ## Documentation
 
@@ -142,5 +196,7 @@ Every point in full: [docs/LIMITS.md](docs/LIMITS.md).
 **Next:** x402 with hosted facilitators needs the event check fixed upstream
 ([#3764](https://github.com/x402-foundation/x402/issues/3764), [#4788](https://github.com/x402-foundation/x402/issues/4788), open pull request
 [#4796](https://github.com/x402-foundation/x402/pull/4796)) and a higher fee ceiling; `npm run x402:probe` repeats our test.
+
+[![CI](https://github.com/devorun/halyard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/devorun/halyard/actions/workflows/ci.yml)
 
 License: [MIT](LICENSE). [CLAUDE.md](CLAUDE.md) holds the rules for the AI coding assistant used in this repository.
