@@ -83,7 +83,7 @@ Built on OpenZeppelin's `stellar-accounts` and Starseal's ML-DSA verifier; which
 [contracts and tests](docs/RUNNING.md#contracts-and-tests-no-network), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). What
 each signature covers, line by line: [docs/SECURITY.md](docs/SECURITY.md).
 
-## Quickstart
+## How to run
 
 **The shortest way (about a minute).** Open [the site](https://halyard-stellar.vercel.app/) and press "Try to rob this vault". Your
 browser sets up a vault on testnet and you play a thief who has the agent's key: you choose the address and the amount. The chain refuses, and the
